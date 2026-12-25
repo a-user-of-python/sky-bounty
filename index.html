@@ -15,7 +15,8 @@
 <title>Sky Bounty</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;
+  html,body{margin:0;height:100%;height:100dvh;height:var(--vvh,100dvh);
+    overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;
     touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
     background:#0b1626;color:#f4f7fb;
     font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -26,7 +27,9 @@
 
   /* ---------- top bar ---------- */
   #topbar{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:10px;
-    padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;pointer-events:none}
+    padding:calc(env(safe-area-inset-top,0px) + 10px)
+      calc(env(safe-area-inset-right,0px) + 14px) 10px
+      calc(env(safe-area-inset-left,0px) + 14px);pointer-events:none}
   #topbar>*{pointer-events:auto;flex:none}
   .chip{background:rgba(6,14,26,.78);border:1px solid rgba(255,196,86,.55);border-radius:10px;
     padding:8px 14px;font-weight:700;font-size:17px;letter-spacing:.02em;backdrop-filter:blur(6px)}
@@ -39,7 +42,10 @@
 
   /* ---------- screens / panels ---------- */
   .screen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
-    padding:76px 14px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    padding:calc(env(safe-area-inset-top,0px) + 76px)
+      calc(env(safe-area-inset-right,0px) + 14px)
+      calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))
+      calc(env(safe-area-inset-left,0px) + 14px)}
   .panel{background:rgba(7,15,28,.88);border:1px solid rgba(255,196,86,.4);border-radius:18px;
     padding:22px 22px 18px;max-width:640px;width:100%;max-height:100%;overflow-y:auto;backdrop-filter:blur(10px);
     box-shadow:0 24px 60px rgba(0,0,0,.55)}
@@ -118,7 +124,7 @@
     font-size:13px;font-weight:900;letter-spacing:.14em;text-shadow:0 1px 4px #000;white-space:nowrap}
   #lockbox.locking .corner{border-color:#ffc456}
   #lockbox.locking .locktxt{color:#ffc456}
-  #gauges{position:absolute;left:14px;bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  #gauges{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     display:grid;gap:8px}
   .gauge{background:rgba(6,14,26,.72);border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:7px 13px;
     font-variant-numeric:tabular-nums;backdrop-filter:blur(6px)}
@@ -128,7 +134,7 @@
   #hullwrap{width:190px}
   #hullbar{height:11px;background:rgba(255,255,255,.16);border-radius:6px;overflow:hidden;margin-top:5px}
   #hullfill{height:100%;width:100%;background:#7ee2a0;border-radius:6px;transition:width .15s}
-  #weapons{position:absolute;right:14px;bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  #weapons{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     display:grid;gap:8px;justify-items:end}
   #warn{position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:26px;font-weight:900;
     letter-spacing:.14em;color:#ff5348;text-shadow:0 2px 10px #000;text-transform:uppercase}
@@ -136,17 +142,17 @@
     color:#ffc456;text-shadow:0 2px 10px #000;text-align:center;letter-spacing:.03em;white-space:nowrap}
   #dmg{position:fixed;inset:0;z-index:14;pointer-events:none;opacity:0;
     background:radial-gradient(ellipse at center,transparent 42%,rgba(255,30,20,.55) 100%)}
-  #radar{position:absolute;right:14px;top:calc(env(safe-area-inset-top,0px) + 66px);width:118px;height:118px;
+  #radar{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 66px);width:118px;height:118px;
     border-radius:50%;background:rgba(4,18,14,.62);border:1px solid rgba(126,226,160,.55)}
 
   /* ---------- touch controls ---------- */
   #touch{position:fixed;inset:0;z-index:18;pointer-events:none;user-select:none;-webkit-user-select:none}
-  #stick{position:absolute;left:20px;bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  #stick{position:absolute;left:calc(20px + env(safe-area-inset-left,0px));bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,255,255,.45);
     background:rgba(6,14,26,.4);pointer-events:auto;touch-action:none}
   #sticknub{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;
     background:rgba(255,196,86,.85);border:2px solid #fff;transform:translate(-50%,-50%)}
-  .tbtns{position:absolute;right:16px;bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  .tbtns{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     display:grid;grid-template-columns:64px 64px;gap:12px;pointer-events:none}
   .tbtn{pointer-events:auto;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.55);
     background:rgba(6,14,26,.55);color:#fff;font-size:13px;font-weight:900;letter-spacing:.05em;touch-action:none}
@@ -171,7 +177,87 @@
     .tbtn{font-size:11.5px}
   }
   @media (pointer:coarse){#btn-mouse{display:none}}
-  body.gamepad-active .gp-focus,body.kb-nav .gp-focus{outline:3px solid #ffc456!important;outline-offset:2px}
+  /* SwiftUI-style focus halo: ring + glow + slight emphasis, shown whenever
+     the player is navigating by controller or keyboard. */
+  body.gamepad-active .gp-focus,body.kb-nav .gp-focus{
+    outline:3px solid #ffc456!important;outline-offset:3px;
+    box-shadow:0 0 0 6px rgba(255,196,86,.28),0 0 26px rgba(255,196,86,.55)!important;
+    filter:brightness(1.14);position:relative;z-index:2}
+  .glyph{display:inline-flex;align-items:center;justify-content:center;flex:none;
+    min-width:30px;height:30px;padding:0 8px;margin:0 2px;border-radius:8px;
+    background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.65);
+    color:#fff;font-size:14.5px;font-weight:900;line-height:1;vertical-align:middle;
+    box-shadow:0 2px 0 rgba(0,0,0,.45)}
+  .glyph.face{border-radius:50%;width:32px;height:32px;padding:0;font-size:16px}
+  .glyph.ps-cross{color:#9fc2ff}.glyph.ps-circle{color:#ff9d9d}
+  .glyph.ps-square{color:#ffb3e2}.glyph.ps-triangle{color:#9fe8b4}
+  .glyph.wide{min-width:44px}
+  #pad-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);
+    transform:translateX(-50%);z-index:65;display:flex;align-items:center;gap:9px;
+    background:rgba(6,14,26,.94);border:1.5px solid #7ee2a0;border-radius:12px;
+    padding:10px 16px;font-size:16.5px;font-weight:800;color:#fff;
+    box-shadow:0 14px 36px rgba(0,0,0,.55);max-width:92vw;text-align:center}
+  #pad-toast.warn{border-color:#ffb35c}
+  #hud-pad-prompts{position:absolute;left:50%;transform:translateX(-50%);
+    bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:96vw;
+    font-size:14px;font-weight:800;color:#e8f0fa;text-shadow:0 1px 5px #000}
+  #hud-pad-prompts .prompt{display:inline-flex;align-items:center;gap:5px;
+    background:rgba(6,14,26,.62);border-radius:10px;padding:4px 9px 4px 5px}
+  #menu-pad-hints,#pause-pad-hints{margin-top:12px;font-size:14.5px;font-weight:700;
+    color:#dbe7f5;line-height:2.15}
+  .profile-groups{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+  @media (max-width:760px){.profile-groups{grid-template-columns:1fr}}
+  .profile-group{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.18);
+    border-radius:14px;padding:13px 15px}
+  .profile-group h3{margin:0 0 9px;font-size:15px;letter-spacing:.09em;
+    text-transform:uppercase;color:#ffc456}
+  .bind-row{display:flex;align-items:center;gap:9px;padding:5px 0;font-size:15px;
+    line-height:1.4;color:#e8f0fa}
+  .bind-row .grow{flex:1}
+  .bind-row .apple-name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:12.5px;color:#9fb2ca}
+  .bind-row.missing{color:#ffb35c}
+  .face-diamond{display:grid;grid-template-columns:repeat(3,44px);
+    grid-template-rows:repeat(3,44px);justify-content:center;margin:2px auto 6px}
+  .face-diamond .glyph{justify-self:center;align-self:center}
+  .face-diamond .pos-y{grid-column:2;grid-row:1}.face-diamond .pos-x{grid-column:1;grid-row:2}
+  .face-diamond .pos-b{grid-column:3;grid-row:2}.face-diamond .pos-a{grid-column:2;grid-row:3}
+  .pad-test-body{font-family:inherit;white-space:normal}
+  .pad-test-body .test-head{font-weight:900;font-size:15px;color:#fff;margin-bottom:4px}
+  .pad-test-body .test-meta{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:12.5px;color:#b9c9de;word-break:break-word;margin-bottom:9px}
+  .test-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+  @media (max-width:640px){.test-grid{grid-template-columns:1fr}}
+  .test-el{display:flex;align-items:center;gap:8px;padding:4px 7px;border-radius:8px;
+    font-size:14px;color:#d8f3dc}
+  .test-el .apple-name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:12.5px;color:#9fb2ca}
+  .test-el .val{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:800}
+  .test-el.pressed{background:rgba(126,226,160,.28);outline:1.5px solid #7ee2a0;color:#fff}
+  .test-el.absent{opacity:.55}
+  .stick-plots{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 4px}
+  .stick-plot-wrap{text-align:center;font-size:13px;font-weight:800;color:#b9c9de}
+  .stick-plot{position:relative;width:104px;height:104px;border-radius:50%;
+    border:2px solid rgba(255,255,255,.45);background:rgba(0,0,0,.35);margin:0 auto 5px}
+  .stick-plot:before,.stick-plot:after{content:"";position:absolute;background:rgba(255,255,255,.22)}
+  .stick-plot:before{left:50%;top:6%;width:1.5px;height:88%}
+  .stick-plot:after{top:50%;left:6%;height:1.5px;width:88%}
+  .stick-dot{position:absolute;width:22px;height:22px;border-radius:50%;
+    background:#ffc456;border:2px solid #fff;transform:translate(-50%,-50%)}
+  .stick-dot.pressed{background:#7ee2a0}
+  @media (min-width:820px){
+    #jet-list,#upgrade-list,#bounty-list,#skin-list{grid-template-columns:1fr 1fr}
+    #scr-hangar .panel{max-width:840px}
+  }
+  @media (max-width:640px){
+    #hud-pad-prompts{font-size:12px;gap:7px;bottom:calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #hud-pad-prompts .glyph{min-width:25px;height:25px;font-size:12.5px}
+  }
+  .ai-controls .seg button{min-height:44px}
+  .ai-controls .peace-btn{min-height:44px}
+  .ai-controls input[type=range]{height:44px}
+  .iconbtn{min-height:44px}.btn{min-height:44px}.tab{min-height:44px}
   #pad-chip{border-color:rgba(126,226,160,.7);max-width:40vw;overflow:hidden;
     text-overflow:ellipsis;white-space:nowrap}
   /* Touch controls stay available even with a pad connected: if a pad's axes
@@ -191,7 +277,7 @@
   #rotate .box{max-width:420px}
   #rotate .phone{font-size:54px;display:inline-block;transform:rotate(90deg);margin-bottom:10px}
   #rotate h2{margin-bottom:8px}
-  .thr-btns{position:absolute;left:26px;bottom:calc(268px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  .thr-btns{position:absolute;left:calc(26px + env(safe-area-inset-left,0px));bottom:calc(268px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     display:grid;gap:10px;pointer-events:none}
   .thr-btns .tbtn{width:58px;height:58px;font-size:13px}
   .help-table{width:100%;border-collapse:collapse;font-size:15.5px;line-height:1.5}
@@ -326,6 +412,7 @@
   <div id="warn" class="hidden"></div>
   <div id="toast" class="hidden"></div>
   <canvas id="radar" width="236" height="236"></canvas>
+  <div id="hud-pad-prompts" class="hidden"></div>
   <div id="gauges">
     <div class="gauge"><span class="v" id="g-speed">0</span><span class="u">KT</span><div class="l">Speed</div></div>
     <div class="gauge"><span class="v" id="g-alt">0</span><span class="u">FT</span><div class="l">Altitude</div></div>
@@ -336,6 +423,16 @@
     <div class="gauge"><span class="v" id="g-msl">4</span><span class="u">MISSILES</span><div class="l" id="g-lock">No lock</div></div>
     <div class="gauge"><span class="v" id="g-thr">60%</span><span class="u">THROTTLE</span><div class="l">Q / E adjust</div></div>
     <div class="gauge"><span class="v" id="g-flare">6</span><span class="u">FLARES</span><div class="l" id="g-radar">Radar: all</div></div>
+  </div>
+</div>
+<div id="pad-toast" class="hidden" role="status"></div>
+<div id="gl-overlay" class="hidden" role="alert" style="position:fixed;inset:0;z-index:80;
+  display:flex;align-items:center;justify-content:center;background:rgba(5,10,20,.92);
+  padding:24px;text-align:center">
+  <div class="box" style="max-width:440px">
+    <h2 id="gl-overlay-title">Graphics interrupted — restoring…</h2>
+    <p class="sub" id="gl-overlay-sub">Your progress is saved. Hang tight while the GPU comes back.</p>
+    <button class="btn primary hidden" id="gl-reload">Reload the game</button>
   </div>
 </div>
 <div id="marker" class="hidden"><div class="diamond"></div><div class="dist" id="marker-dist"></div></div>
@@ -408,9 +505,10 @@
       <button class="btn danger" id="m-reset">Reset progress</button>
     </div>
     <div id="menu-ai"></div>
+    <p id="menu-pad-hints"></p>
     <p id="menu-pad-status" class="none">No controller detected — press any button on your controller to connect it. Touch and keyboard work too.</p>
-    <p class="controls-note" id="save-note">Progress lives in this session. Copy a save code to keep it between visits.</p>
-    <p class="version-line">Sky Bounty v2.2</p>
+    <p class="controls-note" id="save-note">Progress saves automatically on this device where storage is allowed. Save codes remain as backup/transfer.</p>
+    <p class="version-line">Sky Bounty v2.3</p>
   </div>
 </section>
 
@@ -496,39 +594,9 @@
   <div class="panel wide">
     <h2>Controls &amp; Fullscreen</h2>
     <p class="sub" id="help-standalone"></p>
-    <div class="pad-diagram" aria-label="Controller diagram">
-      <div class="col">
-        <span><b>LT</b> hold — Focus aim</span><span><b>LB</b> — Flares</span>
-        <span><b>Left stick</b> — Pitch + roll</span><span><b>L3</b> — Tracking cam</span>
-        <span><b>D-pad ↑↓</b> — Throttle</span><span><b>D-pad ←→</b> — Radar filter</span>
-        <span><b>View</b> — Objectives</span>
-      </div>
-      <div class="padbody">○&nbsp;&nbsp;○<br>SKY BOUNTY<br>pad layout</div>
-      <div class="col r">
-        <span>Shoot (cannon) — <b>RT</b></span><span>Missile — <b>RB</b></span>
-        <span>Camera look — <b>Right stick</b></span><span>Look back / recenter — <b>R3</b></span>
-        <span>Boost — <b>A</b> hold</span><span>Airbrake — <b>B</b> hold</span>
-        <span>Switch target — <b>X</b> · Camera — <b>Y</b></span><span>Pause — <b>Start</b></span>
-      </div>
-    </div>
+    <p class="sub" id="controls-pad-name">Controller layout</p>
+    <div id="controls-profile" aria-label="Controller layout for the connected controller"></div>
     <table class="help-table">
-      <tr><td>Controller — flight</td><td><b>Left stick</b> pitch + roll (damped, sensitivity &
-        invert in Settings) · <b>Right stick</b> camera look-around, release to recenter ·
-        <b>A</b> hold afterburner · <b>B</b> hold airbrake ·
-        <b>D-pad ↑/↓</b> throttle steps · <b>Y</b> camera (Chase / Nose / Far) ·
-        <b>L3</b> target-tracking camera · <b>R3</b> hold look back, tap recenter ·
-        <b>Start</b> pause · <b>View/Back</b> objectives &amp; map.</td></tr>
-      <tr><td>Controller — combat</td><td><b>RT</b> hold to shoot the cannon — it fires with or without LT held, lock or no lock
-        (lead pipper + aim magnetism) · <b>LT</b> hold <b>Focus Aim</b>: camera pushes in, lock completes
-        faster and holds off-boresight, lead gunsight + gentle nose assist, edge arrow to
-        off-screen targets · <b>RB</b> launch missile (homing if locked, straight if not) ·
-        <b>LB</b> flares to break incoming missiles (watch the ⚠ direction arrow) ·
-        <b>X</b> switch locked target · <b>D-pad ←/→</b> radar filter all/air/ground.
-        Menus: left stick / D-pad ↑↓ move focus, ←→ adjusts sliders and mission
-        chapters, <b>A</b> confirm, <b>B</b> back, <b>LB/RB</b> switch tabs,
-        <b>LT/RT</b> fast-scroll. Rumble on fire/damage/lock if your pad supports it.
-        If a stick ever misbehaves, the live <b>Controller test</b> readout below
-        (also in Settings) shows exactly what your controller is sending.</td></tr>
       <tr><td>Touch</td><td>Drag anywhere on the left side of the screen to fly — the
         stick appears under your thumb and pitches &amp; banks (bank to turn).
         THR +/− sets throttle. Touch controls stay on screen even with a
@@ -539,7 +607,8 @@
         <b>Shift</b> afterburner · <b>Ctrl</b> brake · <b>Space</b> / left mouse cannon ·
         <b>F</b> hold or <b>right mouse</b> hold = Focus Aim · <b>G</b> or <b>Enter</b> missile ·
         <b>V</b> flares · <b>X</b> switch target · <b>Q/E</b> throttle · <b>R</b> cruise throttle ·
-        <b>C</b> camera (Chase / Nose / Far) · <b>T</b> mouse steering · <b>M</b> mute ·
+        <b>C</b> camera (Chase / Nose / Far) · <b>H</b> tracking camera · <b>B</b> hold look back,
+        tap recenter · <b>T</b> mouse steering · <b>M</b> mute ·
         <b>P</b> pause · <b>Tab</b> objectives. Menus: arrows move focus,
         ←/→ adjusts sliders, <b>Enter</b> confirm, <b>Esc</b> back.</td></tr>
       <tr><td>iPhone controller tip</td><td>Pair your Xbox/PlayStation controller in iOS Settings → Bluetooth,
@@ -564,10 +633,10 @@
     <h2 style="margin-top:18px;font-size:21px">Controller test</h2>
     <p class="sub">Live readout of every axis and button your controller sends.
       Wiggle the sticks — the numbers should move. Screenshot this if they don't.</p>
-    <pre class="pad-test-body">Looking for a controller…</pre>
+    <div class="pad-test-body">Looking for a controller…</div>
     <div class="row-btns">
       <button class="btn primary" id="help-fullscreen">Enter fullscreen</button>
-      <button class="btn" data-back>← Back</button>
+      <button class="btn" data-back data-default-focus>← Back</button>
     </div>
     <p class="controls-note" id="help-fs-note"></p>
   </div>
@@ -585,6 +654,7 @@
       <button class="big-btn" id="p-restart"><span>Restart mission</span><span class="go">›</span></button>
       <button class="big-btn" id="p-quit"><span>Abandon &amp; return to menu</span><span class="go">›</span></button>
     </div>
+    <p id="pause-pad-hints"></p>
     <p class="controls-note"><b>W A S D</b> pitch &amp; bank · <b>Shift</b> afterburner · <b>Space</b> cannon ·
       <b>G</b> missile · <b>Q</b>/<b>E</b> throttle · <b>T</b> mouse steering</p>
   </div>
@@ -726,8 +796,10 @@ CHAPTERS.forEach(function(ch,ci){
 function missionById(id){for(var i=0;i<MISSIONS.length;i++)if(MISSIONS[i].id===id)return MISSIONS[i];return null;}
 var SET={quality:"auto",difficulty:"normal",aiScale:50,peacefulFree:false,
   realism:{stall:"auto",gloc:"auto",energy:"auto",missiles:"auto",damage:"auto",assist:"auto"},
-  touchSens:1,padSens:1,invertY:false,
+  touchSens:1,padSens:1,invertY:false,fpsCap:"auto",muted:false,
   autoLevel:true,music:true,aimAssist:0.6,rumble:true,padDeadzone:0.12};
+var APP_VERSION="2.3",SAVE_KEY="sky-bounty-save-v1";
+var autosaveOk=null,autosaveAt=null,autosaveTimer=null;
 /* A corrupt or percent-stored setting must never silently kill the sticks:
    deadzone 12 (percent) or sensitivity NaN would zero every axis while
    buttons keep working. Clamp everything numeric into sane ranges. */
@@ -741,6 +813,8 @@ function sanitizeSettings(){
   SET.touchSens=num(SET.touchSens,1,0.2,2.5);
   SET.aimAssist=num(SET.aimAssist,0.6,0,1);
   SET.aiScale=num(SET.aiScale,50,0,100);
+  if(["auto","30","60"].indexOf(String(SET.fpsCap))<0)SET.fpsCap="auto";
+  SET.fpsCap=String(SET.fpsCap);SET.muted=!!SET.muted;
   if(!SET.realism||typeof SET.realism!=="object")
     SET.realism={stall:"auto",gloc:"auto",energy:"auto",
       missiles:"auto",damage:"auto",assist:"auto"};
@@ -803,7 +877,7 @@ function losBlocked(a,b){ /* terrain between two points (masking) */
     if(heightAt(x,z)>y+2)return true;}
   return false;
 }
-function persistSettings(){S.settings=JSON.parse(JSON.stringify(SET));}
+function persistSettings(){S.settings=JSON.parse(JSON.stringify(SET));autosaveSoon();}
 function setDifficulty(name){
   if(DIFF_PRESETS[name]==null)return;
   SET.difficulty=name;SET.aiScale=DIFF_PRESETS[name];persistSettings();
@@ -861,7 +935,12 @@ function updateMusic(){
   if(!want&&musicTimer){clearInterval(musicTimer);musicTimer=null;}
 }
 function audioInit(){
-  if(AC){if(AC.state==="suspended")AC.resume();return;}
+  if(AC){
+    if(AC.state==="suspended"||AC.state==="interrupted"){
+      var pr=AC.resume();if(pr&&pr.catch)pr.catch(function(){});
+    }
+    return;
+  }
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
     engineOsc=AC.createOscillator();engineOsc.type="sawtooth";engineOsc.frequency.value=55;
@@ -1162,6 +1241,7 @@ function buildWorld(){
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   document.getElementById("scene").appendChild(renderer.domElement);
+  initContextLossRecovery(renderer.domElement);
   try{
     var gl=renderer.getContext(),ext=gl.getExtension("WEBGL_debug_renderer_info");
     var rname=ext?String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)):"";
@@ -1200,10 +1280,61 @@ function buildWorld(){
 
   rebuildWorld(worldCfg);
   applyQuality();
-  addEventListener("resize",function(){
-    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth,innerHeight);
+  resizeRenderer();
+  addEventListener("resize",resizeRenderer);
+  addEventListener("orientationchange",function(){setTimeout(resizeRenderer,120);});
+  if(window.visualViewport)
+    visualViewport.addEventListener("resize",resizeRenderer);
+}
+function viewportSize(){
+  var vv=window.visualViewport;
+  return{w:Math.round(vv?vv.width:innerWidth),
+         h:Math.round(vv?vv.height:innerHeight)};
+}
+function resizeRenderer(){
+  var size=viewportSize();
+  document.documentElement.style.setProperty("--vvh",size.h+"px");
+  if(!renderer||!camera)return;
+  camera.aspect=size.w/Math.max(1,size.h);camera.updateProjectionMatrix();
+  renderer.setSize(size.w,size.h);
+  applyQuality();   /* pixel ratio capped by the quality setting */
+}
+var glRestoreTimer=null,glWasFlying=false;
+function initContextLossRecovery(canvas){
+  canvas.addEventListener("webglcontextlost",function(ev){
+    ev.preventDefault();               /* allow the browser to restore */
+    glWasFlying=(mode==="flying");
+    autosaveNow();                     /* never lose progress to a GPU reset */
+    if(glWasFlying)pauseGame();
+    var ov=$("gl-overlay");if(ov)ov.classList.remove("hidden");
+    var btn=$("gl-reload");if(btn)btn.classList.add("hidden");
+    var sub=$("gl-overlay-sub");
+    if(sub)sub.textContent="Your progress is saved. Hang tight while the GPU comes back.";
+    clearTimeout(glRestoreTimer);
+    glRestoreTimer=setTimeout(function(){
+      var t=$("gl-overlay-title"),b=$("gl-reload"),sb=$("gl-overlay-sub");
+      if(t)t.textContent="Graphics still interrupted";
+      if(sb)sb.textContent="The GPU did not come back on its own. "+
+        "Your progress is saved — reload to keep flying.";
+      if(b)b.classList.remove("hidden");
+    },4000);
   });
+  canvas.addEventListener("webglcontextrestored",function(){
+    clearTimeout(glRestoreTimer);
+    var ov=$("gl-overlay");if(ov)ov.classList.add("hidden");
+    try{
+      resizeRenderer();applyQuality();
+      if(renderer.compile)renderer.compile(scene,camera);
+      renderer.render(scene,camera);
+    }catch(e){}
+    if(glWasFlying&&mode==="paused"){
+      showScreen("scr-pause");         /* resume from the pause menu */
+      toast("Graphics restored — resume when ready");
+    }
+    glWasFlying=false;
+  });
+  var reloadBtn=$("gl-reload");
+  if(reloadBtn)reloadBtn.onclick=function(){location.reload();};
 }
 function rebuildWorld(cfg){
   worldCfg={biome:cfg.biome||"forest",seed:cfg.seed||42,
@@ -1470,8 +1601,9 @@ function adaptiveQuality(dt){
   fpsT+=dt;
   if(fpsT<2.5)return;
   fpsT=0;
-  if(fpsEMA<42&&autoScale>0.45){autoScale=Math.max(0.45,autoScale-0.18);applyQuality();}
-  else if(fpsEMA>57&&autoScale<1){autoScale=Math.min(1,autoScale+0.12);applyQuality();}
+  var target=SET.fpsCap==="30"?30:60;
+  if(fpsEMA<target*0.7&&autoScale>0.45){autoScale=Math.max(0.45,autoScale-0.18);applyQuality();}
+  else if(fpsEMA>target*0.95&&autoScale<1){autoScale=Math.min(1,autoScale+0.12);applyQuality();}
 }
 /* ============================== jet models ============================== */
 /* Nose points along -Z. Built from lathe/extrude shapes per jet definition. */
@@ -1721,6 +1853,7 @@ function spawnParticles(pos,color,count,speed,life,size,grav){
   p.life=life;p.maxLife=life;p.grav=grav||0;
 }
 function explode(pos,big){
+  if(player&&pos.distanceTo(player.pos)<700)haptic("explosion");
   spawnParticles(pos,0xffb35c,big?70:40,big?46:30,big?1.5:1.0,big?5:3.6,-14);
   spawnParticles(pos,0xff6b3c,big?50:30,big?30:20,big?1.1:0.8,big?6.5:4.5,-6);
   spawnParticles(pos,0x9aa4ae,big?40:24,big?16:11,big?2.4:1.8,big?8:6,4);
@@ -1796,9 +1929,34 @@ function rumble(strong,weak,ms){
   if(!SET.rumble||!padRef)return;
   try{
     var act=padRef.vibrationActuator;
-    if(act&&act.playEffect)act.playEffect("dual-rumble",
-      {duration:ms||120,strongMagnitude:strong||0.4,weakMagnitude:weak||0.2});
+    if(act&&act.playEffect){
+      var pr=act.playEffect("dual-rumble",
+        {duration:ms||120,strongMagnitude:strong||0.4,weakMagnitude:weak||0.2});
+      if(pr&&pr.catch)pr.catch(function(){});
+    }
+    /* No actuator (e.g. iOS Safari has no vibration API): degrade silently. */
   }catch(e){}
+}
+/* Distinct, subtle haptic patterns per event (behind the rumble toggle).
+   Focus movement deliberately has NO haptic. */
+var HAPTIC_PATTERNS={
+  confirm:[[0.18,0.28,45]],
+  lock:[[0.3,0.55,70],[0.3,0.55,70]],
+  cannon:[[0.1,0.26,38]],
+  missile:[[0.45,0.3,90],[0.2,0.15,80]],
+  flare:[[0.22,0.32,80]],
+  damage:[[0.75,0.4,170]],
+  explosion:[[0.9,0.55,260],[0.45,0.3,180]],
+  win:[[0.35,0.4,110],[0.5,0.45,140]]
+};
+function haptic(kind){
+  var pat=HAPTIC_PATTERNS[kind];if(!pat||!SET.rumble)return;
+  var delay=0;
+  pat.forEach(function(pulse){
+    if(delay===0)rumble(pulse[0],pulse[1],pulse[2]);
+    else setTimeout(function(){rumble(pulse[0],pulse[1],pulse[2]);},delay);
+    delay+=pulse[2]+55;
+  });
 }
 function deployFlares(){
   if(mode!=="flying"||!player||player.dead||player.flareCd>0)return;
@@ -1818,11 +1976,11 @@ function deployFlares(){
     }
   });
   toast(broke?"Flares away — missile decoyed!":"Flares away");
-  sfx("missile");rumble(0.25,0.35,110);updateHUD(true);
+  sfx("missile");haptic("flare");updateHUD(true);
 }
 var camMode=0; /* 0 chase, 1 cockpit, 2 far */
 var lockManualT=0;
-var keys={};
+var keys={};var bKeyDownAt=0;
 var lockTarget=null,lockProgress=0,lockBeepT=0,lockGrace=0;
 var reducedMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
 var V1=new THREE.Vector3(),V2=new THREE.Vector3(),V3=new THREE.Vector3(),Q1=new THREE.Quaternion();
@@ -2025,9 +2183,9 @@ function setupMission(def){
     drones(def.count+2,def.type==="cannon"?40:50);
     ms.need=enemies.length;
     setObjective(def.brief+" ("+ms.need+")",
-      def.type==="missile"?"Cannon disabled — lock on and fire missiles (G / RB / FIRE)":
+      def.type==="missile"?"Cannon disabled — lock on and fire missiles (G / "+glyphLabel("rightShoulder")+" / FIRE)":
       def.type==="cannon"?"Missiles disabled — get close and use the cannon":
-      "Hold F / LT / AIM to focus · G / RB / FIRE launches a missile · Space / RT is the cannon");
+      "Hold F / "+glyphLabel("leftTrigger")+" / AIM to focus · G / "+glyphLabel("rightShoulder")+" / FIRE launches a missile · Space / "+glyphLabel("rightTrigger")+" is the cannon");
   }else if(def.type==="strike"){
     grounds(def.count+1);
     if(ch>=1)drones(2,44);
@@ -2182,11 +2340,13 @@ function enterFlight(){
   document.getElementById("btn-pause").classList.remove("hidden");
   updateTouchVisibility();
   audioInit();updateTopBar();updateHUD(true);checkRotate();
+  setWakeLockWanted(true);
 }
 function endMission(win,reason){
   if(!missionState||missionState.finished)return;
   missionState.finished=true;
   clearHeldInputs();
+  setWakeLockWanted(false);
   mode="summary";engineSound(0,false,false);
   document.getElementById("hud").classList.add("hidden");
   document.getElementById("touch").classList.add("hidden");
@@ -2253,24 +2413,25 @@ function endMission(win,reason){
   }else nextBtn.classList.add("hidden");
   document.getElementById("sum-retry").textContent=
     missionState.type==="endless"?"Run it again":freeFlight?"Fly again":"Retry mission";
-  showScreen("scr-summary");updateTopBar();
+  showScreen("scr-summary");updateTopBar();autosaveNow();
 }
 function quitToMenu(){
   clearHeldInputs();returnToScreen=null;
+  setWakeLockWanted(false);autosaveNow();checkForUpdate();
   mode="menu";mission=null;freeFlight=false;missionState=null;
   clearEntities();makePlayer();
   document.getElementById("hud").classList.add("hidden");
   document.getElementById("touch").classList.add("hidden");
   document.getElementById("btn-pause").classList.add("hidden");
   hideMarker();hideLock();engineSound(0,false,false);
-  refreshMenu();showScreen("scr-menu");updateTopBar();
+  refreshMenu();renderPadPrompts();showScreen("scr-menu");updateTopBar();
 }
 /* ============================== combat ============================== */
 function earnCash(n,label){
   n=Math.round(n*diff().reward);
   if(S.ngPlus)n*=2;
   S.cash+=n;if(missionState)missionState.earned+=n;
-  toast("+"+fmt$(n)+(label?" · "+label:""));sfx("cash");updateTopBar();
+  toast("+"+fmt$(n)+(label?" · "+label:""));sfx("cash");updateTopBar();autosaveSoon();
 }
 function earnXP(n){
   var before=rankFor(S.xp)[1];
@@ -2280,13 +2441,13 @@ function earnXP(n){
     var bonus=400+RANKS.findIndex(function(r){return r[1]===after;})*200;
     S.cash+=bonus;
     toast("Rank up: "+after+" · +"+fmt$(bonus));
-    sfx("win");rumble(0.7,0.4,260);
+    sfx("win");haptic("win");
   }
-  updateTopBar();
+  updateTopBar();autosaveSoon();
 }
 function damagePlayer(dmg,sourcePos){
   if(player.dead||player.invuln>0||mode!=="flying")return;
-  player.hull-=dmg;player.lastDamage=elapsed;rumble(0.75,0.4,180);
+  player.hull-=dmg;player.lastDamage=elapsed;haptic("damage");
   shake=Math.min(1.2,shake+dmg*0.03);
   var dmgEl=document.getElementById("dmg");
   dmgEl.style.opacity=Math.min(0.95,0.35+dmg*0.03);
@@ -2532,7 +2693,7 @@ function playerFire(dt){
     if(nb)nb.drop=realism().bulletDrop;
     S.stats.shots++;
     spawnParticles(V3,0xffe9a8,7,4,0.12,3.8,0);
-    rumble(0.12,0.3,45);
+    haptic("cannon");
     sfx("shot");
   }
 }
@@ -2548,7 +2709,7 @@ function tryFireMissile(){
     if(straight)straight.broken=true;
     toast("Missile away — no lock, flying straight");
   }else launchMissile(V1,lockTarget,true,85);
-  rumble(0.5,0.3,160);
+  haptic("missile");
   updateHUD(true);
 }
 function updateLock(dt){
@@ -2575,7 +2736,7 @@ function updateLock(dt){
       lockProgress=Math.min(1,lockProgress+dt/st.lockTime);
       lockBeepT-=dt;
       if(lockProgress<1&&lockBeepT<=0){sfx("lock");lockBeepT=0.34-lockProgress*0.2;}
-      if(wasM<1&&lockProgress>=1)sfx("locked");
+      if(wasM<1&&lockProgress>=1){sfx("locked");haptic("lock");}
       return;
     }
     lockManualT=0;lockTarget=null;lockProgress=0;
@@ -2616,7 +2777,7 @@ function updateLock(dt){
       lockProgress=Math.max(0,lockProgress-dt*0.9);
     lockBeepT-=dt;
     if(lockProgress<1&&lockBeepT<=0){sfx("lock");lockBeepT=0.34-lockProgress*0.2;}
-    if(was<1&&lockProgress>=1){sfx("locked");rumble(0.35,0.5,140);}
+    if(was<1&&lockProgress>=1){sfx("locked");haptic("lock");}
   }
 }
 function segHitDist2(a,b,c){ /* squared distance from point c to segment a-b */
@@ -2900,7 +3061,7 @@ function updatePlayer(dt){
     else player.gTime=Math.max(0,(player.gTime||0)-dt*1.6);
     player.gVig=THREE.MathUtils.clamp(((player.gTime||0)-0.55)/1.7,0,1);
     if(player.gTime>2.7){player.gTime=0;player.glocT=1.15;player.gVig=1;
-      toast("G-LOC — ease off the stick!");sfx("hurt");rumble(0.8,0.5,300);}
+      toast("G-LOC — ease off the stick!");sfx("hurt");haptic("damage");}
     if(pitchRate<-0.95)player.redTime=(player.redTime||0)+dt;
     else player.redTime=Math.max(0,(player.redTime||0)-dt*2);
     player.redVig=THREE.MathUtils.clamp(((player.redTime||0)-0.4)/1.1,0,1);
@@ -3173,11 +3334,11 @@ function updateHUD(force){
     (input.trackingCam?" · tracking":"");
   $("g-thr").textContent=Math.round(player.throttle*100)+"%";
   $("g-lock").textContent=lockTarget?
-    (lockProgress>=1?"LOCKED — G / RB to fire":"Locking "+lockTarget.name+"…"):"No lock";
+    (lockProgress>=1?"LOCKED — G / "+glyphLabel("rightShoulder")+" to fire":"Locking "+lockTarget.name+"…"):"No lock";
   var warn=$("warn");
   var incoming=missiles.some(function(m){return m.life>0&&!m.friendly&&!m.broken;});
   if(player.glocT>0){warn.textContent="⚠ G-LOC";warn.classList.remove("hidden");}
-  else if(incoming){warn.textContent="⚠ Missile incoming — flare (LB/V) or beam it";
+  else if(incoming){warn.textContent="⚠ Missile incoming — flare ("+glyphLabel("leftShoulder")+"/V) or beam it";
     warn.classList.remove("hidden");}
   else if(player.stallingNow&&!player.dead){
     warn.textContent="⚠ STALL — nose down, add throttle";warn.classList.remove("hidden");}
@@ -3398,7 +3559,7 @@ function updateCamera(dt){
   if(!player.dead)player.mesh.visible=true;
   /* right-stick look-around with smooth recenter; R3 look-back */
   var yawTarget=input.lookBack?Math.PI:input.lookX*1.15;
-  var pitchTarget=input.lookBack?0:-input.lookY*0.55;
+  var pitchTarget=input.lookBack?0:input.lookY*0.55; /* lookY: up positive */
   camYawOff+=(yawTarget-camYawOff)*Math.min(1,dt*(input.lookX||input.lookBack?7:3.2));
   camPitchOff+=(pitchTarget-camPitchOff)*Math.min(1,dt*(input.lookY?7:3.2));
   var effQ=camQ.clone().multiply(new THREE.Quaternion()
@@ -3438,21 +3599,37 @@ function updateCamera(dt){
 var SCREENS=["scr-menu","scr-missions","scr-hangar","scr-upgrades","scr-bounties","scr-stats","scr-objectives","scr-settings","scr-help","scr-pause","scr-summary"];
 var currentScreen=null,returnToScreen=null,menuFocusMemory={};
 function showScreen(id){
-  if(currentScreen&&currentScreen!==id)
-    menuFocusMemory[currentScreen]=menuFocusIdx;
+  if(currentScreen&&currentScreen!==id){
+    var curBtns=menuButtons();
+    menuFocusMemory[currentScreen]={idx:menuFocusIdx,
+      key:curBtns[menuFocusIdx]?focusKeyOf(curBtns[menuFocusIdx]):null};
+  }
   SCREENS.forEach(function(s){$(s).classList.toggle("hidden",s!==id);});
   currentScreen=id;
-  if(id&&menuFocusMemory[id]!=null)menuFocusIdx=menuFocusMemory[id];
-  else{
-    /* Land on the primary action (Resume, Missions…), not whatever seg
-       button happens to be first in the DOM. */
+  var mem=id?menuFocusMemory[id]:null;
+  if(mem){focusScrollWanted=true;
+    menuFocusIdx=mem.idx;
+    if(mem.key){
+      var btns2=menuButtons();
+      for(var j=0;j<btns2.length;j++)
+        if(focusKeyOf(btns2[j])===mem.key){menuFocusIdx=j;break;}
+    }
+  }else{
+    /* Default focus = the primary action (Resume, Missions…), like
+       SwiftUI's prefersDefaultFocus, not whatever is first in the DOM. */
     menuFocusIdx=0;
     var btns=menuButtons();
     for(var i=0;i<btns.length;i++)
-      if(btns[i].classList&&btns[i].classList.contains("primary")){
+      if(btns[i].hasAttribute&&btns[i].hasAttribute("data-default-focus")){
         menuFocusIdx=i;break;}
+    if(!btns[menuFocusIdx]||!btns[menuFocusIdx].hasAttribute("data-default-focus"))
+      for(var j=0;j<btns.length;j++)
+        if(btns[j].classList&&btns[j].classList.contains("primary")){
+          menuFocusIdx=j;break;}
   }
   refreshMenuFocus();
+  if(typeof updatePadTestPanels==="function"){
+    padTestNextAt=0;updatePadTestPanels();}
 }
 function refreshMenu(){
   var done=Object.keys(S.missionsDone).length;
@@ -3552,7 +3729,7 @@ function renderStats(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-skin]"),function(btn){
     btn.onclick=function(){
       S.skin=btn.getAttribute("data-skin");makePlayer();sfx("cash");
-      toast("Paint scheme equipped");renderStats();refreshMenu();
+      toast("Paint scheme equipped");renderStats();refreshMenu();refreshMenuFocus();autosaveSoon();
     };
   });
 }
@@ -3624,6 +3801,9 @@ function segRow(id,name,desc,options,current){
 }
 function renderSettings(){
   $("settings-list").innerHTML=
+    '<div class="set-row"><div class="grow"><div class="name">Autosave</div>'+
+      '<div class="desc" id="autosave-status">'+autosaveStatusText()+'</div></div>'+
+      '<span class="set-val">'+(autosaveOk===false?"Codes only":"On")+'</span></div>'+
     segRow("quality","Graphics quality",
       "Auto targets 60 fps and scales resolution, shadows, forests and water reflections to your GPU.",
       [["auto","Auto"],["high","High"],["medium","Medium"],["low","Low"]],SET.quality)+
@@ -3638,6 +3818,9 @@ function renderSettings(){
       'Cash and XP rewards scale with it. Free flight caps at '+freeCap()+' hostiles.</div></div>'+
       '<input type="range" id="set-ai" min="0" max="100" step="1" value="'+SET.aiScale+'">'+
       '<span class="set-val" id="set-ai-val">'+aiValText()+"</span></div>"+
+    segRow("fpsCap","Frame rate cap",
+      "Auto follows your display (up to 120 fps). 30 or 60 reduces heat and battery use on phones.",
+      [["auto","Auto"],["60","60"],["30","30"]],SET.fpsCap)+
     segRow("peacefulFree","Peaceful free flight",
       "Free Flight with no hostiles at all — just ring challenges, low gates and the view.",
       [["false","Off"],["true","On"]],SET.peacefulFree)+
@@ -3682,7 +3865,7 @@ function renderSettings(){
     segRow("sound","Sound","Engine, weapons, lock tones and explosions.",
       [["true","On"],["false","Off"]],!muted)+
     '<div class="set-row"><div class="grow"><div class="name">Focus-aim assist</div>'+
-      '<div class="desc">How strongly Focus Aim (LT / F / AIM) nudges your nose to the lead point.</div></div>'+
+      '<div class="desc">How strongly Focus Aim ('+glyphLabel("leftTrigger")+' / F / AIM) nudges your nose to the lead point.</div></div>'+
       '<input type="range" id="set-assist" min="0" max="1" step="0.05" value="'+SET.aimAssist+'">'+
       '<span class="set-val" id="set-assist-val">'+Math.round(SET.aimAssist*100)+"%</span></div>"+
     '<div class="set-row"><div class="grow"><div class="name">Controller deadzone</div>'+
@@ -3700,7 +3883,7 @@ function renderSettings(){
     '<div class="set-row"><div class="grow"><div class="name">Controller test</div>'+
       '<div class="desc">Live readout of every axis and button. Wiggle the sticks — '+
       'the numbers should move. Screenshot this if they don\'t.</div>'+
-      '<pre class="pad-test-body">Looking for a controller…</pre></div></div>';
+      '<div class="pad-test-body">Looking for a controller…</div></div></div>';
   padTestNextAt=0;updatePadTestPanels();
   Array.prototype.forEach.call(document.querySelectorAll("[data-seg]"),function(seg){
     var key=seg.getAttribute("data-seg");
@@ -3708,7 +3891,7 @@ function renderSettings(){
       btn.onclick=function(){
         audioInit();sfx("click");
         var val=btn.getAttribute("data-val");
-        if(key==="sound"){muted=val!=="true";
+        if(key==="sound"){muted=val!=="true";SET.muted=muted;
           $("btn-mute").textContent="Sound: "+(muted?"Off":"On");
           if(muted)engineSound(0,false,false);}
         else if(key==="ngPlus"){S.ngPlus=val==="true";
@@ -3746,7 +3929,7 @@ function renderSettings(){
       SET[pair[1]]=parseFloat(el.value);
       $(pair[0]+"-val").textContent=pair[1]==="aimAssist"?
         Math.round(SET[pair[1]]*100)+"%":SET[pair[1]].toFixed(2);
-      S.settings=JSON.parse(JSON.stringify(SET));
+      persistSettings();
     });
   });
   [["set-touch","touchSens"],["set-pad","padSens"]].forEach(function(pair){
@@ -3754,7 +3937,7 @@ function renderSettings(){
     el.addEventListener("input",function(){
       SET[pair[1]]=parseFloat(el.value);
       $(pair[0]+"-val").textContent=SET[pair[1]].toFixed(2)+"×";
-      S.settings=JSON.parse(JSON.stringify(SET));
+      persistSettings();
     });
   });
 }
@@ -3783,7 +3966,7 @@ function renderHangar(){
         toast(j.name+" purchased");
       }
       S.jet=id;makePlayer();sfx("click");
-      renderHangar();updateTopBar();
+      renderHangar();updateTopBar();refreshMenuFocus();autosaveSoon();
     };
   });
 }
@@ -3809,7 +3992,7 @@ function renderUpgrades(){
       if(S.cash<cost){toast("Need "+fmt$(cost)+" for "+u.name);sfx("lock");return;}
       S.cash-=cost;S.upgrades[id]=lvl+1;sfx("cash");
       toast(u.name+" level "+S.upgrades[id]);
-      makePlayer();renderUpgrades();updateTopBar();
+      makePlayer();renderUpgrades();updateTopBar();refreshMenuFocus();autosaveSoon();
     };
   });
 }
@@ -3830,7 +4013,7 @@ function renderBounties(){
       audioInit();sfx("click");
       var id=btn.getAttribute("data-bounty");
       S.trackedBounty=S.trackedBounty===id?null:id;
-      renderBounties();refreshMenu();
+      renderBounties();refreshMenu();refreshMenuFocus();autosaveSoon();
       if(S.trackedBounty)toast("Ace tracked — they will be in Free Flight");
     };
   });
@@ -3879,8 +4062,13 @@ function openObjectives(){
   }
   row("Rank: "+rankFor(S.xp)[1],S.xp+" XP · "+totalStars()+" stars · "+
     Object.keys(S.missionsDone).length+"/50 missions");
-  row("Controls recap","LT/F/AIM focus · RT/Space/GUN cannon · RB/G/FIRE missile · "+
-    "LB/V/FLARE flares · A/Shift/BOOST boost · X switch target · Y/C camera");
+  row("Controls recap",glyphLabel("leftTrigger")+"/F/AIM focus · "+
+    glyphLabel("rightTrigger")+"/Space/GUN cannon · "+
+    glyphLabel("rightShoulder")+"/G/FIRE missile · "+
+    glyphLabel("leftShoulder")+"/V/FLARE flares · "+
+    glyphLabel("buttonA")+"/Shift/BOOST boost · "+
+    glyphLabel("buttonX")+" switch target · "+glyphLabel("buttonY")+"/C camera · "+
+    glyphLabel("buttonMenu")+" pause/settings");
   $("objectives-body").innerHTML='<div class="list">'+rows+"</div>";
   showScreen("scr-objectives");
   $("touch").classList.add("hidden");
@@ -3898,6 +4086,7 @@ function resumeGame(){
   if(mode!=="paused")return;
   clearHeldInputs();returnToScreen=null;
   mode="flying";showScreen(null);updateTouchVisibility();audioInit();checkRotate();
+  setWakeLockWanted(true);
 }
 addEventListener("keydown",function(ev){
   var tag=ev.target&&ev.target.tagName;
@@ -3910,10 +4099,10 @@ addEventListener("keydown",function(ev){
   if(k==="m"){toggleMute();return;}
   if(k==="t"){toggleMouseSteer();return;}
   if(mode!=="flying"){
-    if(k==="arrowdown"){menuNav(1);return;}
-    if(k==="arrowup"){menuNav(-1);return;}
-    if(k==="arrowright"){menuAdjust(1);return;}
-    if(k==="arrowleft"){menuAdjust(-1);return;}
+    if(k==="arrowdown"){menuMove(0,1);return;}
+    if(k==="arrowup"){menuMove(0,-1);return;}
+    if(k==="arrowright"){menuMove(1,0);return;}
+    if(k==="arrowleft"){menuMove(-1,0);return;}
     if(k==="enter"||k===" "){menuConfirm();ev.preventDefault();return;}
     if(k==="escape"){menuBack();return;}
     if(k==="p"&&mode==="paused"){
@@ -3931,11 +4120,19 @@ addEventListener("keydown",function(ev){
   if(k==="g"||k==="enter")tryFireMissile();
   if(k==="v")deployFlares();
   if(k==="x")switchLockTarget();
+  if(k==="h"){input.trackingCam=!input.trackingCam;
+    toast("Tracking camera "+(input.trackingCam?"on":"off"));sfx("click");}
+  if(k==="b")bKeyDownAt=elapsed;
   if(k==="q"&&player)player.throttle=Math.max(0.15,player.throttle-0.15);
   if(k==="e"&&player)player.throttle=Math.min(1,player.throttle+0.15);
   if(k==="r"&&player)player.throttle=0.8;
 });
-addEventListener("keyup",function(ev){keys[ev.key.toLowerCase()]=false;keys[ev.key]=false;});
+addEventListener("keyup",function(ev){
+  keys[ev.key.toLowerCase()]=false;keys[ev.key]=false;
+  if(ev.key.toLowerCase()==="b"&&bKeyDownAt&&elapsed-bKeyDownAt<0.35&&mode==="flying"){
+    camYawOff=0;camPitchOff=0;toast("Camera recentered");}
+  if(ev.key.toLowerCase()==="b")bKeyDownAt=0;
+});
 function pollKeys(){
   var flying=mode==="flying";
   input.pitch=flying?((keys["w"]||keys["arrowup"])?1:0)-((keys["s"]||keys["arrowdown"])?1:0):0;
@@ -3944,6 +4141,8 @@ function pollKeys(){
   input.boost=!!(keys["shift"]||touchBoost||padBoost);
   input.brake=!!(keys["control"]||padBrake);
   input.focusAim=!!(flying&&(keys["f"]||touchAim||padFocus||mouseFocus));
+  if(flying&&keys["b"])input.lookBack=true;
+  else if(!padLookBack)input.lookBack=false;
 }
 addEventListener("mousemove",function(ev){
   if(!input.mouseSteer)return;
@@ -3968,13 +4167,13 @@ function toggleMouseSteer(){
   if(input.mouseSteer)toast("Mouse steering on — move to fly, click to fire");
 }
 function toggleMute(){
-  muted=!muted;updateMusic();
+  muted=!muted;SET.muted=muted;persistSettings();updateMusic();
   $("btn-mute").textContent="Sound: "+(muted?"Off":"On");
   if(muted)engineSound(0,false,false);
 }
 /* touch controls */
 var touchFire=false,touchBoost=false,touchAim=false,mouseFocus=false;
-var padFire=false,padBoost=false,padBrake=false,padFocus=false,thrHold=0;
+var padFire=false,padBoost=false,padBrake=false,padFocus=false,padLookBack=false,thrHold=0;
 var stickPointerId=null,stickOriginX=0,stickOriginY=0;
 function resetStickVisual(){
   var stick=$("stick"),nub=$("sticknub");
@@ -3986,7 +4185,7 @@ function resetStickVisual(){
 function clearHeldInputs(){
   keys={};
   touchFire=false;touchBoost=false;touchAim=false;mouseFocus=false;
-  padFire=false;padBoost=false;padBrake=false;padFocus=false;thrHold=0;
+  padFire=false;padBoost=false;padBrake=false;padFocus=false;padLookBack=false;thrHold=0;
   stickPointerId=null;
   input.stickX=0;input.stickY=0;input.stickActive=false;
   input.padPitch=0;input.padRoll=0;input.lookX=0;input.lookY=0;
@@ -3999,7 +4198,14 @@ function clearHeldInputs(){
 }
 addEventListener("blur",clearHeldInputs);
 document.addEventListener("visibilitychange",function(){
-  if(document.hidden)clearHeldInputs();});
+  if(document.hidden){clearHeldInputs();autosaveNow();}
+  else{
+    audioInit();                       /* resume after interruption */
+    if(wakeLockWanted)requestWakeLock();
+  }
+});
+addEventListener("pointerdown",function(){audioInit();});
+addEventListener("keydown",function(){audioInit();});
 function bindHold(id,on,off){
   var el=$(id),activeId=null;
   function start(ev){
@@ -4074,33 +4280,166 @@ function initTouch(){
   });
 }
 
-/* ============================== save codes ============================== */
+/* ============================== save codes + autosave ==============================
+   Progress autosaves to localStorage where the origin allows it (e.g. the
+   GitHub Pages build) and loads on boot. Where storage is blocked
+   (sandboxed iframe, private mode) everything falls back silently to the
+   copyable save codes, which stay as backup/transfer either way. */
 function saveCode(){
   S.settings=JSON.parse(JSON.stringify(SET));
   try{return btoa(unescape(encodeURIComponent(JSON.stringify(S))));}
   catch(e){return "";}
 }
-function loadCode(code){
+function parseSaveCode(code){
   try{
-    var data=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-    if(typeof data.cash!=="number"||!data.owned||!data.upgrades)return false;
-    S=Object.assign(freshState(),data);
-    if(!S.owned[S.jet])S.jet="kestrel";
-    if(S.settings){SET=Object.assign(SET,S.settings);
-      if(S.settings.aiScale==null&&DIFF_PRESETS[SET.difficulty]!=null)
-        SET.aiScale=DIFF_PRESETS[SET.difficulty];
-      SET.realism=Object.assign({stall:"auto",gloc:"auto",energy:"auto",
-        missiles:"auto",damage:"auto",assist:"auto"},S.settings.realism||{});
-      sanitizeSettings();
-      autoScale=1;applyQuality();updateMusic();}
+    var data=JSON.parse(decodeURIComponent(escape(atob(String(code).trim()))));
+    if(typeof data.cash!=="number"||!data.owned||!data.upgrades)return null;
+    return data;
+  }catch(e){return null;}
+}
+function applySaveData(data,rebuild){
+  S=Object.assign(freshState(),data);
+  if(!S.owned[S.jet])S.jet="kestrel";
+  if(S.settings){SET=Object.assign(SET,S.settings);
+    if(S.settings.aiScale==null&&DIFF_PRESETS[SET.difficulty]!=null)
+      SET.aiScale=DIFF_PRESETS[SET.difficulty];
+    SET.realism=Object.assign({stall:"auto",gloc:"auto",energy:"auto",
+      missiles:"auto",damage:"auto",assist:"auto"},S.settings.realism||{});
+    sanitizeSettings();
+    muted=!!SET.muted;
+    autoScale=1;applyQuality();updateMusic();}
+  if(rebuild&&typeof scene!=="undefined"&&scene){
     makePlayer();refreshMenu();updateTopBar();
-    return true;
-  }catch(e){return false;}
+    var mb=$("btn-mute");
+    if(mb)mb.textContent="Sound: "+(muted?"Off":"On");
+  }
+}
+function loadCode(code){
+  var data=parseSaveCode(code);
+  if(!data)return false;
+  applySaveData(data,true);
+  autosaveNow();          /* importing a code also writes the autosave */
+  return true;
+}
+function storageGet(){
+  try{return window.localStorage.getItem(SAVE_KEY);}catch(e){return null;}
+}
+function autosaveStatusText(){
+  if(autosaveOk===false)
+    return "Autosave unavailable in this browser context — use save codes to keep progress.";
+  if(autosaveAt)
+    return "Saved ✓ "+autosaveAt.toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"})+
+      " — progress persists automatically, no code needed.";
+  return "Progress saves automatically on this device. Save codes remain as backup/transfer.";
+}
+function updateSaveNote(){
+  var note=$("save-note");
+  if(note&&!note.querySelector("textarea"))note.textContent=autosaveStatusText();
+  var el=$("autosave-status");
+  if(el)el.textContent=autosaveStatusText();
+}
+function autosaveNow(){
+  clearTimeout(autosaveTimer);autosaveTimer=null;
+  try{
+    window.localStorage.setItem(SAVE_KEY,JSON.stringify(
+      {v:APP_VERSION,savedAt:Date.now(),code:saveCode()}));
+    autosaveOk=true;autosaveAt=new Date();
+  }catch(e){autosaveOk=false;}
+  updateSaveNote();
+  return autosaveOk;
+}
+function autosaveSoon(){
+  if(autosaveTimer)return;
+  autosaveTimer=setTimeout(function(){autosaveTimer=null;autosaveNow();},300);
+}
+function clearAutosave(){
+  clearTimeout(autosaveTimer);autosaveTimer=null;
+  try{window.localStorage.removeItem(SAVE_KEY);}catch(e){autosaveOk=false;}
+  autosaveAt=null;updateSaveNote();
+}
+function loadAutosave(){
+  var raw=storageGet();
+  if(!raw)return false;
+  var code=raw;
+  try{var wrapped=JSON.parse(raw);if(wrapped&&wrapped.code)code=wrapped.code;}
+  catch(e){}
+  var data=parseSaveCode(code);
+  if(!data)return false;
+  applySaveData(data,false);
+  autosaveOk=true;
+  return true;
 }
 
+/* ============================== wake lock ==============================
+   Keep the screen awake in flight; release in menus/results. Feature-
+   detected and silent where unsupported (e.g. older iOS Safari). */
+var wakeLockSentinel=null,wakeLockWanted=false;
+function requestWakeLock(){
+  if(!wakeLockWanted||wakeLockSentinel)return;
+  try{
+    if(!navigator.wakeLock||!navigator.wakeLock.request)return;
+    var pr=navigator.wakeLock.request("screen");
+    if(pr&&pr.then)pr.then(function(sentinel){
+      wakeLockSentinel=sentinel;
+      if(sentinel&&sentinel.addEventListener)
+        sentinel.addEventListener("release",function(){
+          if(wakeLockSentinel===sentinel)wakeLockSentinel=null;});
+      if(!wakeLockWanted)releaseWakeLock();
+    }).catch(function(){});
+  }catch(e){}
+}
+function releaseWakeLock(){
+  var sentinel=wakeLockSentinel;wakeLockSentinel=null;
+  try{
+    if(sentinel&&sentinel.release){
+      var pr=sentinel.release();
+      if(pr&&pr.catch)pr.catch(function(){});
+    }
+  }catch(e){}
+}
+function setWakeLockWanted(wanted){
+  wakeLockWanted=!!wanted;
+  if(wakeLockWanted)requestWakeLock();else releaseWakeLock();
+}
 
-/* ============================== menu navigation ============================== */
-var menuFocusIdx=0;
+/* ============================== update check ==============================
+   On boot and on returning to the main menu, quietly check whether a newer
+   build is live. Non-blocking toast only; silent offline; never loops. */
+var updateNotifiedFor=null,lastUpdateCheckAt=0;
+function versionNewer(a,b){
+  var pa=String(a).split(".").map(Number),pb=String(b).split(".").map(Number);
+  for(var i=0;i<Math.max(pa.length,pb.length);i++){
+    if((pa[i]||0)>(pb[i]||0))return true;
+    if((pa[i]||0)<(pb[i]||0))return false;
+  }
+  return false;
+}
+function checkForUpdate(){
+  var now=Date.now();
+  if(now-lastUpdateCheckAt<60000)return;
+  lastUpdateCheckAt=now;
+  try{
+    if(typeof fetch!=="function")return;
+    var url="index.html?sb-update-check="+now;
+    fetch(url,{cache:"no-store"}).then(function(res){
+      return res&&res.ok?res.text():"";
+    }).then(function(text){
+      var m=String(text||"").match(/Sky Bounty v(\d+\.\d+(?:\.\d+)?)/);
+      if(m&&versionNewer(m[1],APP_VERSION)&&updateNotifiedFor!==m[1]){
+        updateNotifiedFor=m[1];
+        showPadToast("Update available — close and reopen to get v"+m[1]);
+      }
+    }).catch(function(){});
+  }catch(e){}
+}
+
+/* ============================== menu navigation ==============================
+   SwiftUI-style focus engine: directional (spatial) focus movement by
+   geometry, focus sections (tabs / difficulty / list / menu / actions),
+   a visible halo, default focus on the primary action, per-screen focus
+   memory, and focus that only moves on player input (or when the focused
+   element disappears, to the nearest sensible replacement). */
+var menuFocusIdx=0,menuNavUsed=false,lastFocusKey=null,lastFocusScreen=null,focusScrollWanted=false;
 function menuButtons(){
   var scope=null;
   SCREENS.forEach(function(id){
@@ -4111,23 +4450,125 @@ function menuButtons(){
     scope.querySelectorAll("button,input[type=range]"),function(b){
       return !b.disabled&&b.offsetParent!==null;});
 }
+function focusKeyOf(el){
+  if(!el)return null;
+  if(el.id)return "#"+el.id;
+  var attrs=["data-mission","data-jet","data-upgrade","data-bounty","data-skin",
+    "data-chapter","data-ai-diff","data-val","data-peaceful","data-back"];
+  for(var i=0;i<attrs.length;i++)
+    if(el.hasAttribute&&el.hasAttribute(attrs[i])){
+      var seg=el.closest?el.closest("[data-seg]"):null;
+      return attrs[i]+"="+(el.getAttribute(attrs[i])||"")+
+        (seg?"@"+seg.getAttribute("data-seg"):"")+
+        "|"+(el.textContent||"").trim().slice(0,24);
+    }
+  if(el.hasAttribute&&el.hasAttribute("data-ai-slider"))return "ai-slider";
+  return (el.tagName||"")+"|"+(el.textContent||"").trim().slice(0,32);
+}
+function focusSectionOf(el){
+  if(!el||!el.closest)return"main";
+  if(el.closest(".tabs"))return"tabs";
+  if(el.closest(".ai-controls"))return"difficulty";
+  if(el.closest(".row-btns"))return"actions";
+  if(el.closest(".menu-btns"))return"menu";
+  var list=el.closest(".list");
+  if(list)return list.id||"list";
+  if(el.closest(".set-row"))return"settings";
+  return"main";
+}
 function refreshMenuFocus(){
   var btns=menuButtons();
   Array.prototype.forEach.call(document.querySelectorAll(".gp-focus"),function(el){
     el.classList.remove("gp-focus");});
   if(!btns.length)return;
+  /* If the focused element was re-rendered away (buy, toggle, chapter
+     change), keep focus on its replacement by identity, not by index. */
+  if(lastFocusKey&&lastFocusScreen===currentScreen){
+    var cur=btns[((menuFocusIdx%btns.length)+btns.length)%btns.length];
+    if(!cur||focusKeyOf(cur)!==lastFocusKey){
+      for(var i=0;i<btns.length;i++)
+        if(focusKeyOf(btns[i])===lastFocusKey){menuFocusIdx=i;break;}
+    }
+  }
   menuFocusIdx=((menuFocusIdx%btns.length)+btns.length)%btns.length;
-  btns[menuFocusIdx].classList.add("gp-focus");
-  if(document.body.classList.contains("gamepad-active")||menuNavUsed)
-    btns[menuFocusIdx].scrollIntoView({block:"nearest"});
+  var el=btns[menuFocusIdx];
+  el.classList.add("gp-focus");
+  lastFocusKey=focusKeyOf(el);lastFocusScreen=currentScreen;
+  if(focusScrollWanted&&(document.body.classList.contains("gamepad-active")||menuNavUsed))
+    el.scrollIntoView({block:"nearest"});
+  focusScrollWanted=false;
 }
-var menuNavUsed=false;
-function menuNav(dir){
+function setMenuFocus(idx){
+  var btns=menuButtons();if(!btns.length)return;
+  focusScrollWanted=true;
+  menuFocusIdx=((idx%btns.length)+btns.length)%btns.length;
+  lastFocusKey=focusKeyOf(btns[menuFocusIdx]);lastFocusScreen=currentScreen;
+  refreshMenuFocus();
+}
+/* Touch/mouse tap sets focus, so a controller continues from there. */
+document.addEventListener("pointerdown",function(ev){
+  var t=ev.target;
+  if(!t||!t.closest)return;
+  var el=t.closest("button,input[type=range]");
+  if(!el)return;
+  var idx=menuButtons().indexOf(el);
+  if(idx>=0)setMenuFocus(idx);
+},true);
+function menuNav(dir){ /* sequential move (fallback / legacy callers) */
   menuNavUsed=true;document.body.classList.add("kb-nav");
-  menuFocusIdx+=dir;refreshMenuFocus();sfx("click");
+  setMenuFocus(menuFocusIdx+dir);sfx("click");
 }
-/* Left/right in menus: adjust the focused slider, switch mission chapter,
-   or move focus on plain menus. */
+/* Directional focus movement: nearest focusable element in the pressed
+   direction by geometry. Grids (missions, hangar, upgrades), settings rows
+   and segmented controls all navigate spatially; sections bias the score
+   so movement between header/list/footer stays sensible. Falls back to a
+   sequential step when nothing lies that way (single-column lists). */
+function menuMove(dx,dy){
+  menuNavUsed=true;document.body.classList.add("kb-nav");
+  var btns=menuButtons(),cur=btns[menuFocusIdx];
+  if(!cur)return;
+  if(dx!==0&&cur.tagName==="INPUT"&&cur.type==="range"){
+    menuAdjust(dx);return;
+  }
+  if(dx!==0&&currentScreen==="scr-missions"&&
+     cur.hasAttribute&&cur.hasAttribute("data-chapter")){
+    missionChapter=(missionChapter+dx+5)%5;
+    renderMissions();sfx("click");
+    /* keep focus on the newly selected chapter tab */
+    var tabs=menuButtons();
+    for(var t=0;t<tabs.length;t++)
+      if(tabs[t].getAttribute&&
+         tabs[t].getAttribute("data-chapter")===String(missionChapter)){
+        setMenuFocus(t);break;}
+    return;
+  }
+  var cr=cur.getBoundingClientRect();
+  var cx=cr.left+cr.width/2,cy=cr.top+cr.height/2;
+  var curSection=focusSectionOf(cur);
+  var best=-1,bestScore=1e12;
+  btns.forEach(function(el,i){
+    if(i===menuFocusIdx)return;
+    var r=el.getBoundingClientRect();
+    if(r.width===0&&r.height===0)return;
+    var ex=r.left+r.width/2,ey=r.top+r.height/2;
+    var primary=dx!==0?(ex-cx)*dx:(ey-cy)*dy;
+    var perp=dx!==0?Math.abs(ey-cy):Math.abs(ex-cx);
+    if(primary<12)return;                 /* not actually that way */
+    var score=primary+perp*2.4;
+    if(focusSectionOf(el)!==curSection)score+=36;
+    /* prefer candidates whose span overlaps ours on the cross axis */
+    var overlap=dx!==0?
+      Math.min(cr.bottom,r.bottom)-Math.max(cr.top,r.top):
+      Math.min(cr.right,r.right)-Math.max(cr.left,r.left);
+    if(overlap>0)score-=Math.min(60,overlap);
+    if(score<bestScore){bestScore=score;best=i;}
+  });
+  if(best>=0){setMenuFocus(best);sfx("click");return;}
+  /* Nothing that way: sequential step with wrap (list ends, 1-column). */
+  menuNav(dx!==0?dx:dy);
+}
+/* Left/right: adjust the focused slider, switch mission chapter from the
+   chapter tabs, otherwise spatial focus movement. */
 function menuAdjust(dir){
   menuNavUsed=true;document.body.classList.add("kb-nav");
   var btns=menuButtons(),el=btns[menuFocusIdx];
@@ -4143,18 +4584,34 @@ function menuAdjust(dir){
     sfx("click");
     return;
   }
+  menuMove(dir,0);
+}
+/* Shoulder buttons navigate left/right to a different section (Apple HIG):
+   mission chapters, or header/list/footer focus sections elsewhere. */
+function menuSectionNav(dir){
+  menuNavUsed=true;document.body.classList.add("kb-nav");
   if(currentScreen==="scr-missions"){
     missionChapter=(missionChapter+dir+5)%5;
     renderMissions();sfx("click");
     return;
   }
-  menuNav(dir);
+  var btns=menuButtons();if(!btns.length)return;
+  var sections=[];
+  btns.forEach(function(el){
+    var sec=focusSectionOf(el);
+    if(sections.indexOf(sec)<0)sections.push(sec);});
+  if(sections.length<2)return;
+  var curSec=focusSectionOf(btns[menuFocusIdx]);
+  var nextSec=sections[(sections.indexOf(curSec)+dir+sections.length)%sections.length];
+  for(var i=0;i<btns.length;i++)
+    if(focusSectionOf(btns[i])===nextSec){setMenuFocus(i);sfx("click");return;}
 }
 function menuConfirm(){
   var btns=menuButtons(),el=btns[menuFocusIdx];
   if(!el)return;
   audioInit();
   if(el.tagName==="INPUT")return;   /* sliders adjust with left/right */
+  haptic("confirm");
   el.click();
 }
 function menuBack(){
@@ -4164,36 +4621,101 @@ function menuBack(){
     if(btns[i].hasAttribute("data-back")){btns[i].click();return;}
   if(mode==="paused")resumeGame();
 }
+/* Menu button (Apple HIG): pauses gameplay, resumes from pause, opens
+   Settings from menus, and returns from Settings. */
+function menuButtonAction(){
+  if(mode==="flying"){pauseGame();return;}
+  if(currentScreen==="scr-settings"){menuBack();return;}
+  if(mode==="paused"&&currentScreen==="scr-pause"){resumeGame();return;}
+  if(mode==="paused"&&currentScreen==="scr-objectives"){resumeGame();return;}
+  returnToScreen=(currentScreen&&currentScreen!=="scr-menu")?currentScreen:null;
+  renderSettings();showScreen("scr-settings");sfx("click");
+}
 
 /* ============================== gamepad ==============================
+   Controller support mirrors Apple's documented model in web code (a web
+   game cannot call SwiftUI / the GameController framework directly):
+   - GCExtendedGamepad profile abstraction: named elements (buttonA/B/X/Y
+     positional diamond, shoulders, analog triggers, dpad, thumbsticks with
+     Apple sign convention y-up, thumbstick buttons, buttonMenu,
+     buttonOptions, buttonHome), optional elements nil-safe.
+   - Apple HIG "Game controls": A activates, B cancels/returns, shoulders
+     navigate sections, both thumbsticks + dpad move selection, Menu opens
+     settings/pauses, Home is reserved for the system and never bound,
+     X/Y/triggers have no UI activation behavior, and onscreen prompts
+     match the connected controller's brand and follow the pad in use.
+   - GCController-style connection lifecycle toasts + auto-pause.
    iOS Safari hands out Gamepad SNAPSHOTS: a cached Gamepad object keeps its
-   axes frozen at whatever they were when it was captured, forever. So this
-   polls navigator.getGamepads() FRESH every frame, scans every slot, and
-   reads axes+buttons from that fresh snapshot only. The Gamepad object
-   itself is never cached for input (padRef is refreshed each poll and used
-   only for rumble). Mapping string is never trusted: standard or not, axes
-   [0,1] are the left stick and [2,3] the right; extra axes (triggers on
-   4/5 on some pads) never shift the stick indices. */
-var padPrev=[],padId=null,padIndex=-1,padSnapshot=null;
-var padNavDirX=0,padNavDirY=0,padNavNextAt=0;
-function padButton(pad,i){
-  var b=pad.buttons&&pad.buttons[i];if(!b)return false;
-  return typeof b==="object"?!!b.pressed||b.value>0.35:b>0.35;
+   axes frozen forever. So this polls navigator.getGamepads() FRESH every
+   frame, scans every slot, and reads only that fresh snapshot. The mapping
+   string is never trusted: axes [0,1] are the left stick, [2,3] the right. */
+var PAD_GLYPHS={
+  xbox:{brandName:"Xbox",buttonA:"A",buttonB:"B",buttonX:"X",buttonY:"Y",
+    leftShoulder:"LB",rightShoulder:"RB",leftTrigger:"LT",rightTrigger:"RT",
+    buttonOptions:"View",buttonMenu:"Menu",
+    leftThumbstickButton:"LS",rightThumbstickButton:"RS",buttonHome:"Xbox"},
+  playstation:{brandName:"PlayStation",buttonA:"✕",buttonB:"○",buttonX:"□",
+    buttonY:"△",leftShoulder:"L1",rightShoulder:"R1",
+    leftTrigger:"L2",rightTrigger:"R2",buttonOptions:"Create",
+    buttonMenu:"Options",leftThumbstickButton:"L3",
+    rightThumbstickButton:"R3",buttonHome:"PS"},
+  switch:{brandName:"Nintendo Switch Pro",buttonA:"B",buttonB:"A",
+    buttonX:"Y",buttonY:"X",leftShoulder:"L",rightShoulder:"R",
+    leftTrigger:"ZL",rightTrigger:"ZR",buttonOptions:"−",buttonMenu:"+",
+    leftThumbstickButton:"L stick",rightThumbstickButton:"R stick",
+    buttonHome:"Home"},
+  generic:{brandName:"Controller",buttonA:"A",buttonB:"B",buttonX:"X",
+    buttonY:"Y",leftShoulder:"L1",rightShoulder:"R1",
+    leftTrigger:"L2",rightTrigger:"R2",buttonOptions:"Options",
+    buttonMenu:"Menu",leftThumbstickButton:"L3",
+    rightThumbstickButton:"R3",buttonHome:"Home"}
+};
+var activePadBrand="generic",activeProfile=null,activePadIndex=-1,activePadId=null;
+var knownPads={},prevProfilesByIndex={},padSnapshot=null;
+var padNavDirX=0,padNavDirY=0,padNavNextAt=0,r3DownAt=0,padToastT=null;
+function padBrandOf(id){
+  var s=String(id||"").toLowerCase();
+  if(/xbox|xinput|microsoft|045e/.test(s))return"xbox";
+  if(/dualsense|dualshock|playstation|sony|054c/.test(s))return"playstation";
+  if(/switch|nintendo|057e|pro controller/.test(s))return"switch";
+  return"generic";
 }
-/* Analog triggers: a light pull must count. The old 0.35 threshold (plus
-   relying on the pressed flag, which some pads only set near full travel)
-   ate half of all RT pulls. 0.15, value-first, no lock/focus condition. */
-function padTrigger(pad,i){
-  var b=pad.buttons&&pad.buttons[i];
-  if(b)return typeof b==="object"?(b.value>0.15||!!b.pressed):b>0.15;
-  var ax=pad.axes&&pad.axes[i===6?4:5]; /* non-standard: triggers on axes 4/5 */
-  return ax!==undefined&&ax>-0.7;
+function glyphLabel(el,brand){
+  var g=PAD_GLYPHS[brand||activePadBrand]||PAD_GLYPHS.generic;
+  if(el==="leftThumbstick")return"Left stick";
+  if(el==="rightThumbstick")return"Right stick";
+  if(el==="dpadUp")return"D-pad ↑";
+  if(el==="dpadDown")return"D-pad ↓";
+  if(el==="dpadLeft")return"D-pad ←";
+  if(el==="dpadRight")return"D-pad →";
+  if(el==="dpad")return"D-pad";
+  return g[el]||el;
 }
-/* Radial deadzone with rescaling: direction preserved, gentle near centre,
-   full deflection = full authority. Deadzone value is clamped here too, so
-   a corrupt setting can never eat the whole stick. */
-function padStick(pad,i,j){
-  var x=pad.axes?pad.axes[i]:0,y=pad.axes?pad.axes[j]:0;
+function glyphChip(el,brand){
+  var label=glyphLabel(el,brand),cls="glyph";
+  if(/^button[ABXY]$/.test(el))cls+=" face";
+  if(label.length>2)cls+=" wide";
+  if((brand||activePadBrand)==="playstation"){
+    if(el==="buttonA")cls+=" ps-cross";
+    if(el==="buttonB")cls+=" ps-circle";
+    if(el==="buttonX")cls+=" ps-square";
+    if(el==="buttonY")cls+=" ps-triangle";
+  }
+  return '<span class="'+cls+'" aria-label="'+label+'">'+label+"</span>";
+}
+function promptHtml(el,label){
+  return '<span class="prompt">'+glyphChip(el)+" "+label+"</span>";
+}
+function escapeHtml(s){
+  return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function padShortName(id){
+  return String(id||"Controller").replace(/\s*\(.*$/,"").trim()||"Controller";
+}
+/* Radial deadzone with rescaling. The deadzone value is clamped here too,
+   so a corrupt setting can never eat the whole stick. */
+function padStickValues(x,y){
   x=isFinite(x)?Math.max(-1,Math.min(1,x)):0;
   y=isFinite(y)?Math.max(-1,Math.min(1,y)):0;
   var dz=SET.padDeadzone;
@@ -4205,8 +4727,96 @@ function padStick(pad,i,j){
   var scaled=Math.min(1,(mag-dz)/(1-dz))/mag;
   return[x*scaled,y*scaled];
 }
-function padShortName(id){
-  return String(id||"Controller").replace(/\s*\(.*$/,"").trim()||"Controller";
+function padStick(pad,i,j){
+  return padStickValues(pad.axes?pad.axes[i]:0,pad.axes?pad.axes[j]:0);
+}
+function padButtonState(pad,i,threshold){
+  if(!pad.buttons||i>=pad.buttons.length||pad.buttons[i]==null)return null;
+  var b=pad.buttons[i];
+  var value=typeof b==="object"?(isFinite(b.value)?b.value:0):(b?1:0);
+  var pressed=typeof b==="object"?!!b.pressed:value>0;
+  return{value:value,isPressed:pressed||value>(threshold==null?0.35:threshold)};
+}
+function padTriggerState(pad,i){
+  var st=padButtonState(pad,i,0.15);
+  if(st)return st;
+  var ax=pad.axes?pad.axes[i===6?4:5]:undefined; /* non-standard trigger axes */
+  if(ax===undefined||!isFinite(ax))return null;
+  var value=Math.max(0,Math.min(1,(ax+1)/2));
+  return{value:value,isPressed:value>0.15};
+}
+function padThumbstickState(pad,i,j){
+  if(!pad.axes||pad.axes.length<=j)return null;
+  var rawX=isFinite(pad.axes[i])?pad.axes[i]:0;
+  var rawY=isFinite(pad.axes[j])?pad.axes[j]:0;
+  var v=padStickValues(rawX,rawY);
+  /* Apple sign convention internally: y up positive (web y is down). */
+  return{x:v[0],y:-v[1],rawX:rawX,rawY:-rawY};
+}
+/* Build a GCExtendedGamepad-shaped profile from a fresh web snapshot.
+   Optional elements (thumbstick buttons, buttonOptions, buttonHome) are
+   null when the pad does not report them — every consumer is nil-safe. */
+function extendedGamepadProfile(pad,idx){
+  var dpadUp=padButtonState(pad,12),dpadDown=padButtonState(pad,13);
+  var dpadLeft=padButtonState(pad,14),dpadRight=padButtonState(pad,15);
+  return{
+    id:pad.id||"Controller",index:idx,mapping:pad.mapping||"",
+    brand:padBrandOf(pad.id),name:padShortName(pad.id),
+    buttonA:padButtonState(pad,0),buttonB:padButtonState(pad,1),
+    buttonX:padButtonState(pad,2),buttonY:padButtonState(pad,3),
+    leftShoulder:padButtonState(pad,4),rightShoulder:padButtonState(pad,5),
+    leftTrigger:padTriggerState(pad,6),rightTrigger:padTriggerState(pad,7),
+    buttonOptions:padButtonState(pad,8),buttonMenu:padButtonState(pad,9),
+    leftThumbstickButton:padButtonState(pad,10),
+    rightThumbstickButton:padButtonState(pad,11),
+    buttonHome:padButtonState(pad,16),
+    dpad:{up:dpadUp,down:dpadDown,left:dpadLeft,right:dpadRight,
+      x:((dpadRight&&dpadRight.isPressed)?1:0)-((dpadLeft&&dpadLeft.isPressed)?1:0),
+      y:((dpadUp&&dpadUp.isPressed)?1:0)-((dpadDown&&dpadDown.isPressed)?1:0)},
+    leftThumbstick:padThumbstickState(pad,0,1),
+    rightThumbstick:padThumbstickState(pad,2,3),
+    rawAxes:Array.prototype.slice.call(pad.axes||[]),
+    rawButtons:Array.prototype.map.call(pad.buttons||[],function(b){
+      return b==null?0:(typeof b==="object"?b.value:(b?1:0));})
+  };
+}
+var PROFILE_BUTTONS=["buttonA","buttonB","buttonX","buttonY","leftShoulder",
+  "rightShoulder","leftTrigger","rightTrigger","buttonOptions","buttonMenu",
+  "leftThumbstickButton","rightThumbstickButton"];
+/* Did this pad produce input this frame? Home is system-reserved and never
+   counts. Used so prompts/glyphs follow the pad the player is using. */
+function profileActivity(profile,prev){
+  var edge=false,active=false;
+  PROFILE_BUTTONS.forEach(function(el){
+    var now=profile[el]&&profile[el].isPressed;
+    var was=prev&&prev[el]&&prev[el].isPressed;
+    if(now&&!was)edge=true;
+    if(now)active=true;
+  });
+  ["up","down","left","right"].forEach(function(dir){
+    var now=profile.dpad[dir]&&profile.dpad[dir].isPressed;
+    var was=prev&&prev.dpad[dir]&&prev.dpad[dir].isPressed;
+    if(now&&!was)edge=true;
+    if(now)active=true;
+  });
+  ["leftThumbstick","rightThumbstick"].forEach(function(el){
+    var st=profile[el];if(!st)return;
+    var mag=Math.hypot(st.x,st.y);
+    var pst=prev?prev[el]:null;
+    var pmag=pst?Math.hypot(pst.x,pst.y):0;
+    var delta=pst?Math.hypot(st.x-pst.x,st.y-pst.y):mag;
+    if(mag>0.5&&pmag<=0.5)edge=true;
+    if(mag>0.35&&(delta>0.06||!pst))active=true;
+  });
+  return{edge:edge,active:active||edge};
+}
+function showPadToast(html,warn){
+  var el=$("pad-toast");if(!el)return;
+  el.innerHTML=html;
+  el.classList.toggle("warn",!!warn);
+  el.classList.remove("hidden");
+  clearTimeout(padToastT);
+  padToastT=setTimeout(function(){el.classList.add("hidden");},2800);
 }
 function setPadActive(active,name){
   input.padActive=active;
@@ -4220,8 +4830,9 @@ function setPadActive(active,name){
   var status=$("menu-pad-status");
   if(status){
     if(active&&name){
-      status.textContent="Controller connected: "+padShortName(name)+
-        " — left stick + A/B navigate menus, left stick flies.";
+      status.textContent="Controller connected: "+padShortName(name)+" — "+
+        glyphLabel("buttonA")+" select · "+glyphLabel("buttonB")+" back · "+
+        "either stick moves · "+glyphLabel("buttonMenu")+" settings/pause.";
       status.classList.remove("none");
     }else{
       status.textContent="No controller detected — press any button on your "+
@@ -4230,171 +4841,369 @@ function setPadActive(active,name){
     }
   }
   if(!active){padFire=false;padBoost=false;padBrake=false;padFocus=false;
+    padLookBack=false;
     input.padPitch=0;input.padRoll=0;input.lookX=0;input.lookY=0;
-    input.lookBack=false;padPrev=[];padSnapshot=null;
+    input.lookBack=false;padSnapshot=null;activeProfile=null;
     padNavDirX=0;padNavDirY=0;}
   updateTouchVisibility();
 }
-var r3DownAt=0;
+/* Onscreen prompts always match the connected (active) controller. */
+function renderPadPrompts(){
+  var menu=$("menu-pad-hints");
+  if(menu)menu.innerHTML=
+    glyphChip("buttonA")+" Select &nbsp;"+glyphChip("buttonB")+" Back &nbsp;"+
+    glyphChip("leftShoulder")+glyphChip("rightShoulder")+" Section &nbsp;"+
+    glyphChip("buttonMenu")+" Settings &nbsp;"+
+    '<span class="glyph wide">Sticks</span> Move';
+  var pause=$("pause-pad-hints");
+  if(pause)pause.innerHTML=
+    glyphChip("buttonA")+" Select &nbsp;"+glyphChip("buttonB")+" Back &nbsp;"+
+    glyphChip("buttonMenu")+" Resume &nbsp;"+
+    glyphChip("buttonOptions")+" Objectives";
+  var hud=$("hud-pad-prompts");
+  if(hud){
+    hud.innerHTML=promptHtml("rightTrigger","Cannon")+
+      promptHtml("leftTrigger","Focus")+
+      promptHtml("rightShoulder","Missile")+
+      promptHtml("leftShoulder","Flares")+
+      promptHtml("buttonA","Boost")+
+      promptHtml("buttonMenu","Pause");
+    hud.classList.toggle("hidden",!input.padActive);
+  }
+  renderControls();
+  padTestNextAt=0;updatePadTestPanels();
+}
+function bindRow(el,action,appleName,missingNote){
+  var missing=missingNote!=null;
+  return '<div class="bind-row'+(missing?" missing":"")+'">'+glyphChip(el)+
+    '<span class="grow">'+action+
+    (missing?' <b>'+missingNote+"</b>":"")+"</span>"+
+    '<span class="apple-name">'+appleName+"</span></div>";
+}
+function renderControls(){
+  var host=$("controls-profile");if(!host)return;
+  var p=activeProfile;
+  var head=$("controls-pad-name");
+  if(head)head.textContent=p?
+    "Showing prompts for your "+PAD_GLYPHS[p.brand].brandName+
+      " controller: "+p.name:
+    "No controller connected — showing the generic layout. Press any "+
+      "button on your controller and these prompts will match it.";
+  function missing(el,alternate){
+    return(p&&!p[el])?"Not on this controller — use "+alternate+".":null;
+  }
+  host.innerHTML='<div class="profile-groups">'+
+    '<div class="profile-group"><h3>Face buttons</h3>'+
+      '<div class="face-diamond" aria-label="Face button diamond, positional">'+
+      '<span class="pos-y">'+glyphChip("buttonY")+"</span>"+
+      '<span class="pos-x">'+glyphChip("buttonX")+"</span>"+
+      '<span class="pos-b">'+glyphChip("buttonB")+"</span>"+
+      '<span class="pos-a">'+glyphChip("buttonA")+"</span></div>"+
+      bindRow("buttonA","Boost (hold) · menus: activate","buttonA")+
+      bindRow("buttonB","Airbrake (hold) · menus: cancel / back","buttonB")+
+      bindRow("buttonX","Switch locked target","buttonX")+
+      bindRow("buttonY","Camera: Chase / Nose / Far","buttonY")+
+    "</div>"+
+    '<div class="profile-group"><h3>Shoulders &amp; triggers</h3>'+
+      bindRow("leftShoulder","Flares · menus: previous section","leftShoulder")+
+      bindRow("rightShoulder","Launch missile · menus: next section","rightShoulder")+
+      bindRow("leftTrigger","Focus Aim (hold, analog) · menus: fast-scroll up","leftTrigger")+
+      bindRow("rightTrigger","Cannon (hold, analog — fires with or without Focus Aim) · menus: fast-scroll down","rightTrigger")+
+    "</div>"+
+    '<div class="profile-group"><h3>Thumbsticks</h3>'+
+      bindRow("leftThumbstick","Pitch + roll · menus: move selection","leftThumbstick")+
+      bindRow("rightThumbstick","Camera look-around · menus: move selection","rightThumbstick")+
+      bindRow("leftThumbstickButton","Target-tracking camera","leftThumbstickButton",
+        missing("leftThumbstickButton","the H key"))+
+      bindRow("rightThumbstickButton","Look back (hold), tap to recenter camera","rightThumbstickButton",
+        missing("rightThumbstickButton","the B key"))+
+    "</div>"+
+    '<div class="profile-group"><h3>D-pad, Menu &amp; system</h3>'+
+      bindRow("dpadUp","Throttle up · menus: move selection","dpad.up")+
+      bindRow("dpadDown","Throttle down · menus: move selection","dpad.down")+
+      bindRow("dpadLeft","Radar filter · menus: move / adjust","dpad.left")+
+      bindRow("dpadRight","Radar filter · menus: move / adjust","dpad.right")+
+      bindRow("buttonMenu","Pause in flight · resume from pause · Settings in menus","buttonMenu",
+        missing("buttonMenu","the P key or on-screen PAUSE"))+
+      bindRow("buttonOptions","Objectives","buttonOptions",
+        missing("buttonOptions","the Tab key"))+
+      bindRow("buttonHome","Reserved for the system — never used by the game","buttonHome")+
+    "</div></div>"+
+    '<p class="sub">Menus follow the platform conventions: '+
+    glyphLabel("buttonA")+" activates, "+glyphLabel("buttonB")+
+    " cancels or goes back, shoulders jump between sections (mission "+
+    "chapters, tabs, lists), and either thumbstick or the D-pad moves the "+
+    "focus halo. "+glyphLabel("buttonX")+", "+glyphLabel("buttonY")+
+    " and the triggers never activate or cancel anything in menus "+
+    "(triggers only fast-scroll long lists). Rumble patterns for lock, "+
+    "cannon, missile, damage and explosions follow the Settings toggle "+
+    "where the browser supports them. If a stick ever misbehaves, the live "+
+    "Controller test below (also in Settings) shows exactly what your "+
+    "controller is sending.</p>";
+  padTestNextAt=0;updatePadTestPanels();
+}
 function pollGamepad(dt){
   var pads=null;
   try{pads=navigator.getGamepads?navigator.getGamepads():null;}catch(e){pads=null;}
-  var pad=null,idx=-1;
+  var profiles={},rawPads={};
   if(pads)for(var i=0;i<pads.length;i++)
-    if(pads[i]&&pads[i].connected){pad=pads[i];idx=i;break;}
-  padRef=pad;
-  if(!pad){
-    if(input.padActive){
-      padId=null;padIndex=-1;
+    if(pads[i]&&pads[i].connected){
+      profiles[i]=extendedGamepadProfile(pads[i],i);
+      rawPads[i]=pads[i];
+    }
+  var indices=Object.keys(profiles).map(Number);
+  /* --- connection lifecycle (GCController-notification style) --- */
+  var disconnectedActive=null;
+  Object.keys(knownPads).forEach(function(k){
+    var idx=+k;
+    if(!profiles[idx]){
+      if(idx===activePadIndex)disconnectedActive=knownPads[k];
+      delete knownPads[k];delete prevProfilesByIndex[idx];
+    }
+  });
+  var newlyConnected=[];
+  indices.forEach(function(idx){
+    if(knownPads[idx]!==profiles[idx].id){
+      knownPads[idx]=profiles[idx].id;
+      newlyConnected.push(profiles[idx]);
+    }
+  });
+  if(!indices.length){
+    padRef=null;
+    if(input.padActive||disconnectedActive){
+      var goneName=disconnectedActive?padShortName(disconnectedActive):"Controller";
+      activePadIndex=-1;activePadId=null;activePadBrand="generic";
       setPadActive(false);
-      toast("Controller disconnected");
-      if(mode==="flying")pauseGame();
+      renderPadPrompts();
+      showPadToast(escapeHtml(goneName)+
+        " disconnected — press any button to reconnect",true);
+      if(mode==="flying"){
+        pauseGame();
+        $("pause-obj").textContent="Controller disconnected. Touch, "+
+          "keyboard, or reconnect your controller, then resume.";
+      }
+      refreshMenuFocus();
     }
     return;
   }
-  if(!input.padActive||padId!==pad.id||padIndex!==idx){
-    var isNew=!input.padActive||padId!==pad.id;
-    padId=pad.id;padIndex=idx;padPrev=[];
-    setPadActive(true,pad.id);
-    if(isNew)toast("Controller connected: "+padShortName(pad.id));
+  /* --- choose the active pad: the last one that produced input --- */
+  var activity={};
+  indices.forEach(function(idx){
+    activity[idx]=profileActivity(profiles[idx],prevProfilesByIndex[idx]);
+  });
+  var chosen=activePadIndex;
+  if(!profiles[chosen]){
+    chosen=indices[0];
+    indices.forEach(function(idx){if(activity[idx].edge)chosen=idx;});
+    if(disconnectedActive&&mode==="flying")
+      showPadToast(escapeHtml(padShortName(disconnectedActive))+
+        " disconnected — now using "+escapeHtml(profiles[chosen].name),true);
+  }else if(!activity[chosen].active){
+    indices.forEach(function(idx){
+      if(idx!==chosen&&activity[idx].active)chosen=idx;});
+  }
+  var switched=chosen!==activePadIndex||activePadId!==profiles[chosen].id;
+  var prev=prevProfilesByIndex[chosen]||null;
+  activePadIndex=chosen;
+  activeProfile=profiles[chosen];
+  activePadId=activeProfile.id;
+  activePadBrand=activeProfile.brand;
+  padRef=rawPads[chosen];
+  var p=activeProfile;
+  if(switched||!input.padActive){
+    setPadActive(true,p.id);
+    renderPadPrompts();
     refreshMenuFocus();
   }
-  function edge(i){var now=padButton(pad,i),was=!!padPrev[i];padPrev[i]=now;return now&&!was;}
-  function held(i){return padButton(pad,i);}
-  /* standard mapping: 0 A 1 B 2 X 3 Y 4 LB 5 RB 6 LT 7 RT 8 View 9 Start
-     10 L3 11 R3 12-15 D-pad */
-  var aEdge=edge(0),bEdge=edge(1),xEdge=edge(2),yEdge=edge(3);
-  var lbEdge=edge(4),rbEdge=edge(5),viewEdge=edge(8),startEdge=edge(9);
-  var l3Edge=edge(10),r3Edge=edge(11);
-  var upEdge=edge(12),dnEdge=edge(13),lfEdge=edge(14),rtEdge=edge(15);
-  edge(6);edge(7);
-  var ls=padStick(pad,0,1),rs=padStick(pad,2,3);
-  input.padRoll=ls[0];
-  input.padPitch=-ls[1];
-  input.lookX=rs[0];
-  input.lookY=rs[1];
-  padSnapshot={id:pad.id,mapping:pad.mapping||"",index:idx,
-    axes:Array.prototype.slice.call(pad.axes||[]),
-    buttons:Array.prototype.map.call(pad.buttons||[],function(b){
-      return typeof b==="object"?b.value:(b?1:0);}),
+  newlyConnected.forEach(function(np){
+    showPadToast(glyphChip("buttonA",np.brand)+" "+
+      escapeHtml(np.name)+" connected");
+  });
+  function held(el){return !!(p[el]&&p[el].isPressed);}
+  function edge(el){
+    return held(el)&&!(prev&&prev[el]&&prev[el].isPressed);
+  }
+  function dpadEdge(dir){
+    return !!(p.dpad[dir]&&p.dpad[dir].isPressed)&&
+      !(prev&&prev.dpad[dir]&&prev.dpad[dir].isPressed);
+  }
+  var ls=p.leftThumbstick||{x:0,y:0},rs=p.rightThumbstick||{x:0,y:0};
+  input.padRoll=ls.x;
+  input.padPitch=ls.y;      /* Apple y-up: stick up = pitch up */
+  input.lookX=rs.x;
+  input.lookY=rs.y;         /* Apple y-up */
+  padSnapshot={id:p.id,mapping:p.mapping,index:p.index,brand:p.brand,
+    name:p.name,axes:p.rawAxes,buttons:p.rawButtons,profile:p,
     pitch:input.padPitch,roll:input.padRoll,
     lookX:input.lookX,lookY:input.lookY};
   if(mode==="flying"){
-    padFire=padTrigger(pad,7);  /* RT shoot — always, LT or not */
-    padFocus=padTrigger(pad,6); /* LT focus aim */
-    padBoost=held(0);           /* A afterburner */
-    padBrake=held(1);           /* B airbrake */
-    input.lookBack=held(11);    /* R3 hold look back */
-    if(rbEdge)tryFireMissile();
-    if(lbEdge)deployFlares();
-    if(xEdge)switchLockTarget();
-    if(yEdge)cycleCamera();
-    if(l3Edge){input.trackingCam=!input.trackingCam;
+    padFire=held("rightTrigger");   /* cannon — always, Focus Aim or not */
+    padFocus=held("leftTrigger");   /* Focus Aim */
+    padBoost=held("buttonA");       /* afterburner */
+    padBrake=held("buttonB");       /* airbrake */
+    padLookBack=held("rightThumbstickButton");
+    input.lookBack=padLookBack||!!keys["b"];
+    if(edge("rightShoulder"))tryFireMissile();
+    if(edge("leftShoulder"))deployFlares();
+    if(edge("buttonX"))switchLockTarget();
+    if(edge("buttonY"))cycleCamera();
+    if(edge("leftThumbstickButton")){
+      input.trackingCam=!input.trackingCam;
       toast("Tracking camera "+(input.trackingCam?"on":"off"));sfx("click");}
-    if(r3Edge)r3DownAt=elapsed;
-    if(!held(11)&&r3DownAt&&elapsed-r3DownAt<0.35){
+    if(edge("rightThumbstickButton"))r3DownAt=elapsed;
+    if(!held("rightThumbstickButton")&&r3DownAt&&elapsed-r3DownAt<0.35){
       camYawOff=0;camPitchOff=0;toast("Camera recentered");}
-    if(!held(11))r3DownAt=0;
+    if(!held("rightThumbstickButton"))r3DownAt=0;
     if(player){
-      if(upEdge)player.throttle=THREE.MathUtils.clamp(
+      if(dpadEdge("up"))player.throttle=THREE.MathUtils.clamp(
         Math.round((player.throttle+0.15)*20)/20,0.15,1);
-      if(dnEdge)player.throttle=THREE.MathUtils.clamp(
+      if(dpadEdge("down"))player.throttle=THREE.MathUtils.clamp(
         Math.round((player.throttle-0.15)*20)/20,0.15,1);
     }
-    if(lfEdge||rtEdge){
-      radarFilter=(radarFilter+(rtEdge?1:2))%3;
+    if(dpadEdge("left")||dpadEdge("right")){
+      radarFilter=(radarFilter+(dpadEdge("right")?1:2))%3;
       toast("Radar filter: "+["all targets","air only","ground only"][radarFilter]);
       sfx("click");updateHUD(true);
     }
-    if(viewEdge)openObjectives();
-    if(startEdge)pauseGame();
+    if(edge("buttonOptions"))openObjectives();
+    if(edge("buttonMenu"))menuButtonAction();
+    /* buttonHome is reserved for the system: never bound. */
   }else{
     padFire=false;padBoost=false;padBrake=false;padFocus=false;
-    input.lookBack=false;
-    if(upEdge)menuNav(-1);
-    else if(dnEdge)menuNav(1);
-    if(lfEdge)menuAdjust(-1);
-    else if(rtEdge)menuAdjust(1);
-    /* Left-stick menu nav on REAL time, not capped game dt: at low frame
-       rates a dt-based repeat timer stalls for over a second and the stick
-       feels dead. First step immediate, then repeat after a short delay. */
-    var dirY=ls[1]>0.55?1:(ls[1]<-0.55?-1:0);
-    var dirX=ls[0]>0.55?1:(ls[0]<-0.55?-1:0);
+    padLookBack=false;
+    if(!keys["b"])input.lookBack=false;
+    /* HIG UI mapping: dpad + BOTH thumbsticks move selection. */
+    if(dpadEdge("up"))menuMove(0,-1);
+    else if(dpadEdge("down"))menuMove(0,1);
+    if(dpadEdge("left"))menuMove(-1,0);
+    else if(dpadEdge("right"))menuMove(1,0);
+    /* Discrete move commands on REAL time, not capped game dt: crossing
+       the threshold is one move, then a timed repeat. */
+    function stickDir(st){
+      return{x:st.x>0.55?1:(st.x<-0.55?-1:0),
+             y:st.y<-0.55?1:(st.y>0.55?-1:0)}; /* Apple y-up: down = -y */
+    }
+    var dl=stickDir(ls),dr=stickDir(rs);
+    var dirX=Math.abs(ls.x)>=Math.abs(rs.x)?dl.x:dr.x;
+    var dirY=Math.abs(ls.y)>=Math.abs(rs.y)?dl.y:dr.y;
     var now=performance.now();
     if(dirY!==padNavDirY||dirX!==padNavDirX){
       padNavDirY=dirY;padNavDirX=dirX;
-      if(dirY)menuNav(dirY);
-      if(dirX)menuAdjust(dirX);
+      if(dirY)menuMove(0,dirY);
+      if(dirX)menuMove(dirX,0);
       padNavNextAt=now+380;
     }else if((dirY||dirX)&&now>=padNavNextAt){
-      if(dirY)menuNav(dirY);
-      if(dirX)menuAdjust(dirX);
+      if(dirY)menuMove(0,dirY);
+      if(dirX)menuMove(dirX,0);
       padNavNextAt=now+160;
     }
-    if(lbEdge||rbEdge){ /* switch tabs: mission chapters */
-      if(!$("scr-missions").classList.contains("hidden")){
-        missionChapter=(missionChapter+(rbEdge?1:4))%5;renderMissions();sfx("click");
-      }else menuNav(rbEdge?4:-4);
-    }
-    if(padTrigger(pad,7)||padTrigger(pad,6)){ /* fast scroll long lists */
+    /* Shoulders navigate to a different section. */
+    if(edge("leftShoulder"))menuSectionNav(-1);
+    else if(edge("rightShoulder"))menuSectionNav(1);
+    /* Triggers have no UI activation behavior; fast-scroll is the only
+       enhancement and it never activates anything. */
+    if(held("rightTrigger")||held("leftTrigger")){
       var panel=document.querySelector(".screen:not(.hidden) .panel");
-      if(panel)panel.scrollTop+=(padTrigger(pad,7)?1:-1)*900*dt;
+      if(panel)panel.scrollTop+=(held("rightTrigger")?1:-1)*900*dt;
     }
-    if(aEdge)menuConfirm();
-    if(bEdge)menuBack();
-    if(startEdge&&mode==="paused")resumeGame();
-    if(viewEdge&&mode==="paused")openObjectives();
+    if(edge("buttonA"))menuConfirm();       /* A activates */
+    if(edge("buttonB"))menuBack();          /* B cancels / returns */
+    /* buttonX / buttonY: no expected UI behavior — deliberately unbound. */
+    if(edge("buttonOptions")&&mode==="paused")openObjectives();
+    if(edge("buttonMenu"))menuButtonAction();
+    /* buttonHome is reserved for the system: never bound. */
   }
+  indices.forEach(function(idx){prevProfilesByIndex[idx]=profiles[idx];});
 }
-/* Connect/disconnect are handled by pollGamepad's fresh scan every frame.
-   The event's gamepad object is a snapshot — never read axes from it. */
 
-/* Live controller readout (Settings + Controls). If a stick misbehaves on
-   real hardware, this shows exactly what the browser is reporting. */
-var PAD_BUTTON_NAMES=["A","B","X","Y","LB","RB","LT","RT","View","Start",
-  "L3","R3","D-Up","D-Down","D-Left","D-Right","Home"];
+/* Live controller readout (Settings + Controls): Apple element names with
+   the connected pad's glyphs, pressed elements highlighted, stick
+   positions plotted, axes in Apple sign convention (y up). */
 var padTestNextAt=0;
-function padTestText(){
+function testElRow(el,state,note){
+  if(!state)return '<div class="test-el absent">'+glyphChip(el)+
+    '<span class="apple-name">'+el+'</span><span class="val">not present'+
+    (note?" — "+note:"")+"</span></div>";
+  return '<div class="test-el'+(state.isPressed?" pressed":"")+'">'+
+    glyphChip(el)+'<span class="apple-name">'+el+'</span>'+
+    '<span class="val">'+state.value.toFixed(2)+
+    (state.isPressed?" pressed":"")+"</span></div>";
+}
+function stickPlot(label,st,btnState){
+  var x=st?st.x:0,y=st?st.y:0;
+  return '<div class="stick-plot-wrap"><div class="stick-plot">'+
+    '<div class="stick-dot'+(btnState&&btnState.isPressed?" pressed":"")+
+    '" style="left:'+(50+x*40)+'%;top:'+(50-y*40)+'%"></div></div>'+
+    label+" x "+x.toFixed(2)+" · y "+y.toFixed(2)+"</div>";
+}
+function padTestHtml(){
   var dz=isFinite(SET.padDeadzone)?SET.padDeadzone:0.12;
-  var tail="\nDeadzone "+dz.toFixed(2)+" · Pad sensitivity "+
-    (isFinite(SET.padSens)?SET.padSens:1).toFixed(2)+"× · Invert Y "+
-    (SET.invertY?"on":"off")+
-    "\nComputed pitch "+input.combinedPitch.toFixed(2)+
+  var tail='<div class="test-meta">Deadzone '+dz.toFixed(2)+
+    " · Pad sensitivity "+(isFinite(SET.padSens)?SET.padSens:1).toFixed(2)+
+    "× · Invert Y "+(SET.invertY?"on":"off")+
+    "<br>Computed pitch "+input.combinedPitch.toFixed(2)+
     " · roll "+input.combinedRoll.toFixed(2)+
-    " · camera "+input.lookX.toFixed(2)+" / "+input.lookY.toFixed(2);
-  if(!padSnapshot||!input.padActive){
-    return "No controller detected.\n"+
-      "Press any button on your controller — iOS only reveals it to the "+
-      "page after that first press.\nAxes: —\nButtons down: —"+tail;
+    " · camera x "+input.lookX.toFixed(2)+" · y "+input.lookY.toFixed(2)+
+    " (Apple sign: y up)</div>";
+  var p=activeProfile;
+  if(!p||!input.padActive){
+    return '<div class="test-head">No controller detected</div>'+
+      '<div class="test-meta">Press any button on your controller — iOS '+
+      "only reveals it to the page after that first press.<br>"+
+      "buttonA "+glyphLabel("buttonA")+" · buttonB "+glyphLabel("buttonB")+
+      " · leftThumbstick x — · y —</div>"+tail;
   }
-  var s=padSnapshot;
-  var axes=s.axes.map(function(v,i){
-    return "["+i+"] "+(isFinite(v)?v:0).toFixed(2);}).join("  ");
-  var down=[];
-  s.buttons.forEach(function(v,i){
-    if(v>0.15)down.push(i+" ("+(PAD_BUTTON_NAMES[i]||"?")+" "+
-      v.toFixed(2)+")");});
-  return "Pad: "+s.id+
-    "\nMapping: "+(s.mapping||"(empty — non-standard, axes 0-3 used)")+
-    " · Index: "+s.index+
-    "\nAxes: "+(axes||"—")+
-    "\nButtons down: "+(down.length?down.join(", "):"none")+
-    "\nLeft stick -> pitch "+s.pitch.toFixed(2)+" · roll "+s.roll.toFixed(2)+
-    " · Right stick -> look "+s.lookX.toFixed(2)+" / "+s.lookY.toFixed(2)+tail;
+  var appleAxes=p.rawAxes.map(function(v,i){
+    var val=isFinite(v)?v:0;
+    if(i===1||i===3)val=-val;   /* web y-down -> Apple y-up */
+    return "["+i+"] "+val.toFixed(2);}).join("  ");
+  return '<div class="test-head">'+escapeHtml(p.name)+" · "+
+    PAD_GLYPHS[p.brand].brandName+" prompts</div>"+
+    '<div class="test-meta">Pad: '+escapeHtml(p.id)+
+    "<br>Mapping: "+escapeHtml(p.mapping||"(empty — non-standard, axes 0-3 used)")+
+    " · Index: "+p.index+" · Buttons: "+p.rawButtons.length+
+    " · Axes: "+p.rawAxes.length+
+    "<br>Axes (Apple sign, y up): "+(appleAxes||"—")+"</div>"+
+    '<div class="stick-plots">'+
+      stickPlot("leftThumbstick",p.leftThumbstick,p.leftThumbstickButton)+
+      stickPlot("rightThumbstick",p.rightThumbstick,p.rightThumbstickButton)+
+    "</div>"+
+    '<div class="test-grid">'+
+      testElRow("buttonA",p.buttonA)+testElRow("buttonB",p.buttonB)+
+      testElRow("buttonX",p.buttonX)+testElRow("buttonY",p.buttonY)+
+      testElRow("leftShoulder",p.leftShoulder)+
+      testElRow("rightShoulder",p.rightShoulder)+
+      testElRow("leftTrigger",p.leftTrigger)+
+      testElRow("rightTrigger",p.rightTrigger)+
+      testElRow("dpadUp",p.dpad.up)+testElRow("dpadDown",p.dpad.down)+
+      testElRow("dpadLeft",p.dpad.left)+testElRow("dpadRight",p.dpad.right)+
+      testElRow("leftThumbstickButton",p.leftThumbstickButton,"use H key")+
+      testElRow("rightThumbstickButton",p.rightThumbstickButton,"use B key")+
+      testElRow("buttonOptions",p.buttonOptions,"use Tab key")+
+      testElRow("buttonMenu",p.buttonMenu,"use P key")+
+      testElRow("buttonHome",p.buttonHome,"system-reserved, never bound")+
+    "</div>"+
+    '<div class="test-meta">dpad x '+p.dpad.x+" · y "+p.dpad.y+
+    " · leftThumbstick x "+(p.leftThumbstick?p.leftThumbstick.x:0).toFixed(2)+
+    " · y "+(p.leftThumbstick?p.leftThumbstick.y:0).toFixed(2)+
+    " · rightThumbstick x "+(p.rightThumbstick?p.rightThumbstick.x:0).toFixed(2)+
+    " · y "+(p.rightThumbstick?p.rightThumbstick.y:0).toFixed(2)+
+    "<br>Left stick → pitch "+input.padPitch.toFixed(2)+
+    " · roll "+input.padRoll.toFixed(2)+"</div>"+tail;
 }
 function updatePadTestPanels(){
   var now=performance.now();
   if(now<padTestNextAt)return;
-  padTestNextAt=now+120;
+  padTestNextAt=now+100;
   var els=document.querySelectorAll(".pad-test-body");
   if(!els.length)return;
   var anyVisible=false;
   Array.prototype.forEach.call(els,function(el){
     if(el.offsetParent!==null)anyVisible=true;});
   if(!anyVisible)return;
-  var text=padTestText();
+  var html=padTestHtml();
   Array.prototype.forEach.call(els,function(el){
-    if(el.offsetParent!==null&&el.textContent!==text)el.textContent=text;});
+    if(el.offsetParent!==null&&el.innerHTML!==html)el.innerHTML=html;});
 }
 
 /* ============================== rotate / fullscreen / standalone ============================== */
@@ -4482,10 +5291,11 @@ function wireUI(){
   $("m-hangar").onclick=function(){audioInit();sfx("click");renderHangar();showScreen("scr-hangar");};
   $("m-upgrades").onclick=function(){audioInit();sfx("click");renderUpgrades();showScreen("scr-upgrades");};
   $("m-bounties").onclick=function(){audioInit();sfx("click");renderBounties();showScreen("scr-bounties");};
-  $("m-help").onclick=function(){audioInit();sfx("click");showScreen("scr-help");};
+  $("m-help").onclick=function(){audioInit();sfx("click");renderControls();showScreen("scr-help");};
   Array.prototype.forEach.call(document.querySelectorAll("[data-back]"),function(btn){
     btn.onclick=function(){sfx("click");
       if(returnToScreen){var back=returnToScreen;returnToScreen=null;
+        if(back==="scr-menu")refreshMenu();
         showScreen(back);syncAiControls();}
       else{refreshMenu();showScreen("scr-menu");}};
   });
@@ -4513,9 +5323,11 @@ function wireUI(){
   $("m-reset").onclick=function(){
     if(this.dataset.armed){
       S=freshState();SET=JSON.parse(JSON.stringify(S.settings));sanitizeSettings();
+      muted=false;$("btn-mute").textContent="Sound: On";
+      clearAutosave();
       autoScale=1;applyQuality();makePlayer();refreshMenu();updateTopBar();
       this.textContent="Reset progress";delete this.dataset.armed;
-      $("save-note").textContent="Progress reset. Fresh cash, starter jet, clean slate.";
+      $("save-note").textContent="Progress reset — autosave cleared. Fresh cash, starter jet, clean slate.";
       sfx("click");
     }else{
       this.dataset.armed="1";this.textContent="Tap again to confirm reset";
@@ -4558,9 +5370,17 @@ function wireUI(){
 }
 
 /* ============================== main loop ============================== */
-var lastT=performance.now(),acc=0,hudT=0;
+var lastT=performance.now(),acc=0,hudT=0,lastRenderAt=0;
 function frame(now){
   requestAnimationFrame(frame);
+  /* Frame-rate cap: Auto = display rate (up to 120), 60/30 for heat and
+     battery. Gamepad polling stays at display rate for low input latency. */
+  var cap=SET.fpsCap==="30"?30:(SET.fpsCap==="60"?60:0);
+  if(cap&&now-lastRenderAt<1000/cap-1){
+    try{pollGamepad(0);}catch(e){}
+    return;
+  }
+  lastRenderAt=now;
   try{
     var rawDt=(now-lastT)/1000;
     var dt=Math.min(0.05,rawDt);lastT=now;
@@ -4615,12 +5435,17 @@ function frame(now){
 }
 function init(){
   sanitizeSettings();
+  loadAutosave();
+  sanitizeSettings();
   buildWorld();
   initPools();
   makePlayer();
   wireUI();initTouch();initPlatform();
-  refreshMenu();showScreen("scr-menu");updateTopBar();
+  $("btn-mute").textContent="Sound: "+(muted?"Off":"On");
+  refreshMenu();renderPadPrompts();updateSaveNote();
+  showScreen("scr-menu");updateTopBar();
   requestAnimationFrame(frame);
+  setTimeout(checkForUpdate,1500);
 }
 /* test hooks (also handy in the console) */
 window.SKYBOUNTY={state:function(){return S;},mode:function(){return mode;},
@@ -4641,6 +5466,18 @@ window.SKYBOUNTY={state:function(){return S;},mode:function(){return mode;},
   camYaw:function(){return camYawOff;},camPitch:function(){return camPitchOff;},
   camMode:function(){return camMode;},
   padSnapshot:function(){return padSnapshot;},
+  padProfile:function(){return activeProfile;},
+  padBrand:function(){return activePadBrand;},
+  glyphLabel:glyphLabel,menuMove:menuMove,menuSectionNav:menuSectionNav,
+  menuButtonAction:menuButtonAction,menuButtons:menuButtons,
+  focusIdx:function(){return menuFocusIdx;},
+  currentScreen:function(){return currentScreen;},
+  renderControls:renderControls,renderPadPrompts:renderPadPrompts,
+  version:function(){return APP_VERSION;},
+  autosaveNow:autosaveNow,loadAutosave:loadAutosave,clearAutosave:clearAutosave,
+  checkForUpdate:checkForUpdate,
+  wakeLock:function(){return{wanted:wakeLockWanted,held:!!wakeLockSentinel};},
+  resizeRenderer:resizeRenderer,playerFire:playerFire,frame:frame,
   damagePlayer:damagePlayer,updateCamera:updateCamera,
   menuAdjust:menuAdjust,clearHeldInputs:clearHeldInputs,
   renderer:function(){return renderer;},
