@@ -385,21 +385,222 @@
     .controls-note{display:none}
     #objective{top:calc(env(safe-area-inset-top,0px) + 60px)}
   }
+  /* ================= v2.4: HUD declutter + responsive UI scale =================
+     Reserved, non-overlapping zones. Center of the screen stays clear except
+     crosshair / target markers / jet. --ui is set from the viewport (and the
+     HUD Scale setting); phone landscape is the 1.0 baseline, larger displays
+     scale up. Declutter by showing less, never by shrinking text tiny. */
+  :root{--ui:1;--ui-menu:1;--hud-opacity:1;
+    --safe-t:env(safe-area-inset-top,0px);--safe-r:env(safe-area-inset-right,0px);
+    --safe-l:env(safe-area-inset-left,0px);
+    --safe-b:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  /* menus scale up on tablet/desktop/TV, centered column, never edge-to-edge */
+  .screen{padding:calc(var(--safe-t) + 74px*var(--ui-menu))
+    calc(var(--safe-r) + 16px) calc(18px + var(--safe-b)) calc(var(--safe-l) + 16px)}
+  .panel{max-width:min(94vw,calc(640px*var(--ui-menu)));
+    padding:calc(22px*var(--ui-menu)) calc(22px*var(--ui-menu)) calc(18px*var(--ui-menu))}
+  .panel.wide{max-width:min(94vw,calc(780px*var(--ui-menu)))}
+  .panel.left{max-width:min(94vw,calc(600px*var(--ui-menu)))}
+  h1{font-size:calc(44px*var(--ui-menu))}
+  h2{font-size:calc(28px*var(--ui-menu))}
+  .sub{font-size:calc(16px*var(--ui-menu))}
+  .big-btn{font-size:calc(19px*var(--ui-menu));padding:calc(14px*var(--ui-menu)) calc(16px*var(--ui-menu));
+    min-height:max(44px,calc(52px*var(--ui-menu)))}
+  .big-btn small{font-size:calc(14px*var(--ui-menu))}
+  .btn,.tab{font-size:calc(16px*var(--ui-menu));min-height:max(44px,calc(46px*var(--ui-menu)))}
+  .card .name{font-size:calc(18px*var(--ui-menu))}
+  .card .desc{font-size:calc(14.5px*var(--ui-menu))}
+  .set-row .name{font-size:calc(17px*var(--ui-menu))}
+  .set-row .desc{font-size:calc(14px*var(--ui-menu))}
+  .seg button{font-size:calc(15px*var(--ui-menu));min-height:max(44px,calc(46px*var(--ui-menu)))}
+  .controls-note{font-size:calc(14.5px*var(--ui-menu))}
+  .chip{font-size:calc(17px*var(--ui-menu));padding:calc(8px*var(--ui-menu)) calc(14px*var(--ui-menu));
+    white-space:nowrap;max-width:38vw;overflow:hidden;text-overflow:ellipsis}
+  .iconbtn{font-size:calc(17px*var(--ui-menu));min-height:max(44px,calc(46px*var(--ui-menu)))}
+  .glyph{min-width:calc(30px*var(--ui));height:calc(30px*var(--ui));
+    font-size:calc(14.5px*var(--ui));border-radius:calc(8px*var(--ui))}
+  .glyph.face{width:calc(32px*var(--ui));height:calc(32px*var(--ui));font-size:calc(16px*var(--ui))}
+  .glyph.wide{min-width:calc(44px*var(--ui))}
+  /* flight: meta pills (cash/rank/sound/mouse) live in menus/pause/results only */
+  body.flying #topbar .meta{display:none}
+  body.flying #topbar .spacer{display:none}
+  body.flying #topbar{justify-content:flex-start;gap:8px}
+  #btn-pause{min-width:max(44px,calc(48px*var(--ui)));border-radius:50%;
+    width:max(44px,calc(48px*var(--ui)));height:max(44px,calc(48px*var(--ui)));padding:0}
+  #pad-chip{font-size:calc(14px*var(--ui));padding:calc(7px*var(--ui)) calc(11px*var(--ui));
+    transition:opacity .5s}
+  #pad-chip.faded{opacity:0;visibility:hidden}
+  body.flying.touch-visible #pad-chip{display:none}
+  /* HUD only exists in flight; pause/menus get a clean scene + panel */
+  body:not(.flying) #hud,body:not(.flying) #marker,body:not(.flying) #lockbox,
+  body:not(.flying) #lead,body:not(.flying) #edgearrow,body:not(.flying) #mslarrow,
+  body:not(.flying) #elabels{display:none!important}
+  #crosshair{width:calc(42px*var(--ui));height:calc(42px*var(--ui))}
+  /* gun heat: slim bar under the crosshair, only while heat exists */
+  #heatwrap{position:absolute;left:50%;top:calc(50% + 36px*var(--ui));
+    transform:translateX(-50%);width:calc(132px*var(--ui));text-align:center;
+    pointer-events:none}
+  #heatbar{height:calc(7px*var(--ui));background:rgba(6,14,26,.65);
+    border:1px solid rgba(255,255,255,.55);border-radius:999px;overflow:hidden}
+  #heatfill{height:100%;width:0%;background:#7ee2a0;border-radius:999px}
+  #heatwrap.amber #heatfill{background:#ffc456}
+  #heatwrap.red #heatfill{background:#ff5348}
+  #heat-text{display:none;font-size:calc(12px*var(--ui));font-weight:900;
+    letter-spacing:.14em;color:#ff6b60;text-shadow:0 1px 5px #000;margin-bottom:3px}
+  #heatwrap.overheated #heat-text{display:block}
+  #heatwrap.overheated #heatbar{animation:heatflash .45s ease-in-out infinite}
+  @keyframes heatflash{0%,100%{border-color:#ff5348}50%{border-color:#fff}}
+  @media (prefers-reduced-motion:reduce){#heatwrap.overheated #heatbar{animation:none}}
+  /* top-center stack: objective line, warning zone, toast zone (reserved) */
+  #objective{top:calc(var(--safe-t) + 10px*var(--ui));left:50%;transform:translateX(-50%);
+    display:flex;align-items:baseline;gap:10px;justify-content:center;
+    max-width:min(580px,calc(100vw - 520px*var(--ui)));
+    padding:calc(7px*var(--ui)) calc(14px*var(--ui));border-radius:999px;
+    font-size:calc(15.5px*var(--ui));white-space:nowrap;overflow:hidden;
+    opacity:var(--hud-opacity);transition:opacity .45s,visibility .45s}
+  #objective.faded{opacity:0;visibility:hidden}
+  #obj-text{overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}
+  #objective .sub2{flex:1 1 0;min-width:0}
+  #objective .sub2{font-size:calc(13px*var(--ui));overflow:hidden;text-overflow:ellipsis}
+  #objective .sub2:empty{display:none}
+  #warn{top:calc(var(--safe-t) + 54px*var(--ui));left:50%;transform:translateX(-50%);
+    max-width:min(680px,calc(100vw - 260px*var(--ui)));text-align:center;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;
+    font-size:clamp(15px,calc(18px*var(--ui)),22px);letter-spacing:.03em;
+    background:rgba(70,8,6,.82);border:1.5px solid #ff5348;border-radius:999px;
+    padding:calc(6px*var(--ui)) calc(16px*var(--ui));backdrop-filter:blur(6px)}
+  #toast{top:calc(var(--safe-t) + 102px*var(--ui));left:50%;transform:translateX(-50%);
+    max-width:min(620px,calc(100vw - 260px*var(--ui)));white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;
+    font-size:calc(16px*var(--ui));line-height:1.3;
+    background:rgba(6,14,26,.78);border:1px solid rgba(255,196,86,.55);
+    border-radius:999px;padding:calc(6px*var(--ui)) calc(16px*var(--ui));backdrop-filter:blur(6px)}
+  #alert-vignette{position:fixed;inset:0;z-index:13;pointer-events:none;opacity:0;
+    background:radial-gradient(ellipse at center,transparent 52%,rgba(255,40,25,.5) 100%)}
+  body.warn-active #alert-vignette{animation:warnpulse 1s ease-in-out infinite}
+  @keyframes warnpulse{0%,100%{opacity:.25}50%{opacity:.85}}
+  @media (prefers-reduced-motion:reduce){
+    body.warn-active #alert-vignette{animation:none;opacity:.4}
+    #objective{transition:none}}
+  /* compact instruments: one flight box bottom-left, one weapons box bottom-right */
+  #gauges{display:grid;top:auto;left:calc(12px + var(--safe-l));
+    bottom:calc(12px + var(--safe-b));gap:0}
+  #weapons{display:grid;top:auto;right:calc(12px + var(--safe-r));
+    bottom:calc(12px + var(--safe-b));gap:0;justify-items:end}
+  .flightbox{width:calc(224px*var(--ui));background:rgba(6,14,26,.74);
+    border:1px solid rgba(255,255,255,.3);border-radius:calc(12px*var(--ui));
+    padding:calc(8px*var(--ui)) calc(13px*var(--ui));font-variant-numeric:tabular-nums;
+    backdrop-filter:blur(6px);opacity:var(--hud-opacity)}
+  .fb-main{display:flex;align-items:baseline;gap:calc(5px*var(--ui));white-space:nowrap}
+  #weapons .flightbox{width:calc(224px*var(--ui))}
+  .fb-main .v{font-size:calc(23px*var(--ui));font-weight:900;line-height:1.05}
+  .fb-main .u{font-size:calc(11.5px*var(--ui));font-weight:800;color:#ffc456;letter-spacing:.1em}
+  .fb-main .sep{flex:1}
+  .fb-sub{display:flex;align-items:center;gap:calc(8px*var(--ui));margin-top:calc(5px*var(--ui));
+    font-size:calc(12.5px*var(--ui));font-weight:800;color:#c7d5e8;white-space:nowrap}
+  .fb-sub b{color:#fff;font-size:calc(14px*var(--ui))}
+  #hullbar{flex:1;height:calc(8px*var(--ui));margin-top:0}
+  #thrbar{flex:1;height:calc(8px*var(--ui));background:rgba(255,255,255,.16);
+    border-radius:5px;overflow:hidden}
+  #thrfill{height:100%;width:60%;background:#ffc456;border-radius:5px}
+  #g-lock{color:#ffc456;overflow:hidden;text-overflow:ellipsis}
+  #fps-overlay{margin-top:calc(6px*var(--ui));font-family:ui-monospace,Menlo,monospace;
+    font-size:calc(11.5px*var(--ui));font-weight:700;color:#9fe8b4;line-height:1.25}
+  #fps-graph{display:block;width:100%;height:calc(26px*var(--ui));margin-top:2px;
+    background:rgba(0,0,0,.35);border-radius:4px}
+  #g-radar{margin-left:auto;color:#9fb2ca}
+  #radar{right:calc(12px + var(--safe-r));top:calc(var(--safe-t) + 10px*var(--ui));
+    width:calc(94px*var(--ui));height:calc(94px*var(--ui));opacity:var(--hud-opacity)}
+  body.touch-visible #radar{width:calc(78px*var(--ui));height:calc(78px*var(--ui))}
+  /* in touch mode the flight box sits top-left: warning/toast narrow to clear it */
+  body.touch-visible #warn,body.touch-visible #toast{
+    max-width:min(680px,max(260px,calc(100vw - 470px*var(--ui))))}
+  /* controller / keyboard prompts: one row, max 4 chips, bottom-center, unclipped */
+  #hud-pad-prompts{bottom:calc(12px + var(--safe-b));flex-wrap:nowrap;gap:calc(8px*var(--ui));
+    max-width:min(660px,calc(100vw - 500px*var(--ui)));
+    font-size:calc(13.5px*var(--ui));opacity:var(--hud-opacity)}
+  #hud-pad-prompts .prompt{white-space:nowrap;padding:calc(4px*var(--ui)) calc(10px*var(--ui)) calc(4px*var(--ui)) calc(5px*var(--ui))}
+  #hud-pad-prompts .glyph{min-width:calc(27px*var(--ui));height:calc(27px*var(--ui));
+    font-size:calc(13px*var(--ui))}
+  #hud-pad-prompts .glyph.face{width:calc(29px*var(--ui));height:calc(29px*var(--ui))}
+  /* touch controls: right cluster clear of radar (above) and weapons (below);
+     stick bottom-left, throttle above it, flight box moves top-left */
+  #touch{opacity:max(.85,var(--hud-opacity))}
+  body.touch-visible #gauges{top:calc(var(--safe-t) + 10px*var(--ui));bottom:auto}
+  #stick{left:calc(18px + var(--safe-l));bottom:calc(14px + var(--safe-b));
+    width:max(104px,calc(118px*var(--ui)));height:max(104px,calc(118px*var(--ui)))}
+  #sticknub{width:calc(52px*var(--ui));height:calc(52px*var(--ui));min-width:46px;min-height:46px}
+  .thr-btns{left:calc(30px + var(--safe-l));
+    bottom:calc(142px*var(--ui) + var(--safe-b));gap:calc(9px*var(--ui))}
+  .thr-btns .tbtn{width:max(46px,calc(52px*var(--ui)));height:max(46px,calc(52px*var(--ui)));
+    font-size:calc(12.5px*var(--ui))}
+  .tbtns{right:calc(14px + var(--safe-r));bottom:calc(88px*var(--ui) + var(--safe-b));
+    grid-template-columns:calc(62px*var(--ui)) calc(62px*var(--ui));
+    grid-auto-rows:calc(60px*var(--ui));gap:calc(10px*var(--ui));align-items:center;justify-items:center}
+  .tbtn{width:max(50px,calc(58px*var(--ui)));height:max(50px,calc(58px*var(--ui)));
+    font-size:calc(12.5px*var(--ui));white-space:nowrap;padding:0}
+  .tbtn.big{width:max(56px,calc(64px*var(--ui)));height:max(56px,calc(64px*var(--ui)));
+    font-size:calc(14px*var(--ui))}
+  /* target marker distance sits beside the diamond on a pill, never over text */
+  #marker .dist{left:18px;top:-10px;transform:none;background:rgba(6,14,26,.72);
+    border-radius:999px;padding:2px 8px;font-size:calc(13px*var(--ui))}
+  .elabel{font-size:calc(12.5px*var(--ui));background:rgba(6,14,26,.55);
+    border-radius:999px;padding:1px 7px 2px}
+  #lockinfo{font-size:calc(13px*var(--ui))}
+  /* portrait: instruments along the bottom, touch cluster above them,
+     objective left of the radar, prompts in the top stack */
+  @media (orientation:portrait){
+    body.touch-visible #gauges{top:auto;bottom:calc(12px + var(--safe-b))}
+    #stick{bottom:calc(92px*var(--ui) + var(--safe-b))}
+    .thr-btns{bottom:calc(222px*var(--ui) + var(--safe-b))}
+    .tbtns{bottom:calc(92px*var(--ui) + var(--safe-b))}
+    #hud-pad-prompts{bottom:auto;top:calc(var(--safe-t) + 150px*var(--ui));
+      max-width:94vw}
+    #objective{max-width:min(560px,calc(100vw - 230px*var(--ui)))}
+  }
+  @media (max-width:700px){
+    #objective{left:calc(10px + var(--safe-l));transform:none;
+      max-width:calc(100vw - 118px*var(--ui));justify-content:flex-start}
+    #warn,#toast,body.touch-visible #warn,body.touch-visible #toast{max-width:94vw}
+    #warn{top:calc(var(--safe-t) + 96px*var(--ui))}
+    #toast{top:calc(var(--safe-t) + 140px*var(--ui))}
+    #hud-pad-prompts{bottom:auto;top:calc(var(--safe-t) + 188px*var(--ui));max-width:96vw}
+    .flightbox{width:min(46vw,calc(202px*var(--ui)))}
+    #radar{width:calc(80px*var(--ui));height:calc(80px*var(--ui))}
+    body.touch-visible #radar{width:calc(72px*var(--ui));height:calc(72px*var(--ui))}
+    .fb-main .v{font-size:calc(20px*var(--ui))}
+    #hud-pad-prompts .plabel{display:none}
+    .screen{padding-top:calc(var(--safe-t) + 66px*var(--ui-menu))}
+  }
+  /* very short landscape (Safari chrome eating height): tighten every zone */
+  @media (max-height:380px) and (orientation:landscape){
+    #objective{top:calc(var(--safe-t) + 6px)}
+    #warn{top:calc(var(--safe-t) + 46px)}
+    #toast{top:calc(var(--safe-t) + 88px)}
+    #radar{width:72px;height:72px}
+    body.touch-visible #radar{width:62px;height:62px}
+    .tbtns{grid-auto-rows:52px;bottom:calc(80px + var(--safe-b))}
+    .tbtn{width:50px;height:50px}.tbtn.big{width:56px;height:56px}
+    #stick{width:100px;height:100px}
+    .thr-btns{bottom:calc(122px + var(--safe-b))}
+    .thr-btns .tbtn{width:46px;height:46px}
+  }
 </style>
 </head>
 <body>
 <div id="scene"></div>
 <div id="dmg"></div>
+<div id="alert-vignette"></div>
 <div id="gloc"></div>
 <div id="speedlines"></div>
 
 <div id="topbar">
-  <div class="chip"><span class="lbl">Cash</span><span id="cash">$0</span></div>
-  <div class="chip" id="rank-chip"><span class="lbl">Rank</span><span id="rank-name">Cadet</span></div>
-  <div class="chip hidden" id="jet-chip"><span class="lbl">Jet</span><span id="jet-name">Kestrel K-1</span></div>
+  <div class="chip meta" id="cash-chip"><span class="lbl">Cash</span><span id="cash">$0</span></div>
+  <div class="chip meta" id="rank-chip"><span class="lbl">Rank</span><span id="rank-name">Cadet</span></div>
+  <div class="chip meta hidden" id="jet-chip"><span class="lbl">Jet</span><span id="jet-name">Kestrel K-1</span></div>
   <div class="spacer"></div>
-  <button class="iconbtn" id="btn-mouse" title="Mouse steering (T)">Mouse: Off</button>
-  <button class="iconbtn" id="btn-mute" title="Sound (M)">Sound: On</button>
+  <button class="iconbtn meta" id="btn-mouse" title="Mouse steering (T)">Mouse: Off</button>
+  <button class="iconbtn meta" id="btn-mute" title="Sound (M)">Sound: On</button>
   <div class="chip hidden" id="pad-chip" title="Controller connected">PAD</div>
   <button class="iconbtn hidden" id="btn-pause" title="Pause (P)">II</button>
 </div>
@@ -407,6 +608,8 @@
 <!-- HUD -->
 <div id="hud" class="hidden">
   <div id="crosshair"><div class="dot"></div></div>
+  <div id="heatwrap" class="hidden"><div id="heat-text">OVERHEAT</div>
+    <div id="heatbar"><div id="heatfill"></div></div></div>
   <div id="hitmark"></div><div id="dmgnums"></div>
   <div id="objective"><div id="obj-text">Objective</div><div class="sub2" id="obj-sub"></div></div>
   <div id="warn" class="hidden"></div>
@@ -414,15 +617,26 @@
   <canvas id="radar" width="236" height="236"></canvas>
   <div id="hud-pad-prompts" class="hidden"></div>
   <div id="gauges">
-    <div class="gauge"><span class="v" id="g-speed">0</span><span class="u">KT</span><div class="l">Speed</div></div>
-    <div class="gauge"><span class="v" id="g-alt">0</span><span class="u">FT</span><div class="l">Altitude</div></div>
-    <div class="gauge" id="hullwrap"><span class="v" id="g-hull">100</span><span class="u">HULL</span>
-      <div id="hullbar"><div id="hullfill"></div></div></div>
+    <div class="gauge flightbox" id="hullwrap">
+      <div class="fb-main"><span class="v" id="g-speed">0</span><span class="u">KT</span>
+        <span class="sep"></span><span class="v" id="g-alt">0</span><span class="u">FT</span></div>
+      <div class="fb-sub"><span>HULL <b id="g-hull">100</b></span>
+        <div id="hullbar"><div id="hullfill"></div></div></div>
+      <div id="fps-overlay" class="hidden">
+        <div id="fps-text">-- fps · -- ms</div>
+        <canvas id="fps-graph" width="176" height="26"></canvas>
+      </div>
+    </div>
   </div>
   <div id="weapons">
-    <div class="gauge"><span class="v" id="g-msl">4</span><span class="u">MISSILES</span><div class="l" id="g-lock">No lock</div></div>
-    <div class="gauge"><span class="v" id="g-thr">60%</span><span class="u">THROTTLE</span><div class="l">Q / E adjust</div></div>
-    <div class="gauge"><span class="v" id="g-flare">6</span><span class="u">FLARES</span><div class="l" id="g-radar">Radar: all</div></div>
+    <div class="gauge flightbox">
+      <div class="fb-main"><span class="v" id="g-msl">4</span><span class="u">MSL</span>
+        <span class="sep"></span><span class="v" id="g-flare">6</span><span class="u">FLR</span>
+        <span class="sep"></span><span class="v" id="g-thr">60%</span></div>
+      <div class="fb-sub"><span id="g-lock">No lock</span>
+        <div id="thrbar"><div id="thrfill"></div></div>
+        <span id="g-radar">Radar all</span></div>
+    </div>
   </div>
 </div>
 <div id="pad-toast" class="hidden" role="status"></div>
@@ -500,6 +714,7 @@
       On touch: left stick flies, buttons fire. Bank to turn — pull through the vapor cone at full speed.
     </p>
     <div class="row-btns">
+      <button class="btn fs-btn" id="m-fullscreen">⛶ Fullscreen</button>
       <button class="btn" id="m-save">Copy save code</button>
       <button class="btn" id="m-load">Load save code</button>
       <button class="btn danger" id="m-reset">Reset progress</button>
@@ -508,7 +723,7 @@
     <p id="menu-pad-hints"></p>
     <p id="menu-pad-status" class="none">No controller detected — press any button on your controller to connect it. Touch and keyboard work too.</p>
     <p class="controls-note" id="save-note">Progress saves automatically on this device where storage is allowed. Save codes remain as backup/transfer.</p>
-    <p class="version-line">Sky Bounty v2.3</p>
+    <p class="version-line">Sky Bounty v2.4</p>
   </div>
 </section>
 
@@ -599,16 +814,18 @@
     <table class="help-table">
       <tr><td>Touch</td><td>Drag anywhere on the left side of the screen to fly — the
         stick appears under your thumb and pitches &amp; banks (bank to turn).
-        THR +/− sets throttle. Touch controls stay on screen even with a
-        controller connected, so they are always a fallback.
+        THR +/− sets throttle.
         <b>GUN</b> cannon (hold) · <b>FIRE</b> missile · <b>AIM</b> hold = Focus Aim ·
-        <b>FLARE</b> countermeasures · <b>BOOST</b> afterburner · <b>PAUSE</b> pauses.</td></tr>
+        <b>FLARE</b> countermeasures · <b>BOOST</b> afterburner · <b>PAUSE</b> pauses.
+        Use a controller and all control UI hides itself (instruments stay);
+        touch the screen and the touch controls come straight back. That
+        behavior is the <b>Control UI</b> setting — Auto, Always Show, or Never.</td></tr>
       <tr><td>Keyboard / mouse</td><td><b>W A S D</b> or arrows pitch &amp; bank ·
         <b>Shift</b> afterburner · <b>Ctrl</b> brake · <b>Space</b> / left mouse cannon ·
         <b>F</b> hold or <b>right mouse</b> hold = Focus Aim · <b>G</b> or <b>Enter</b> missile ·
         <b>V</b> flares · <b>X</b> switch target · <b>Q/E</b> throttle · <b>R</b> cruise throttle ·
-        <b>C</b> camera (Chase / Nose / Far) · <b>H</b> tracking camera · <b>B</b> hold look back,
-        tap recenter · <b>T</b> mouse steering · <b>M</b> mute ·
+        <b>C</b> camera (Chase / Nose / Far) · <b>H</b> recenter camera · <b>B</b> hold look back,
+        tap recenter · <b>T</b> mouse steering · <b>M</b> mute · <b>U</b> fullscreen ·
         <b>P</b> pause · <b>Tab</b> objectives. Menus: arrows move focus,
         ←/→ adjusts sliders, <b>Enter</b> confirm, <b>Esc</b> back.</td></tr>
       <tr><td>iPhone controller tip</td><td>Pair your Xbox/PlayStation controller in iOS Settings → Bluetooth,
@@ -619,23 +836,31 @@
         pause screen), Peaceful Free Flight,
         sensitivity, invert Y, auto-level, aim assist, rumble, music and sound live in
         <b>Settings</b>. The green circle is your cannon lead point — aim there, not at the jet.
-        Hull repairs slowly once nobody has hit you for a while.</td></tr>
+        The cannon builds heat under sustained fire (bar under the
+        crosshair): burst, don't hose — overheat locks it until it vents.
+        Hull damage persists — there is no magic regen unless you turn
+        <b>Hull regen</b> on in Settings. Destroyed aces and ground targets
+        drop green repair pickups, and flying low over the friendly base
+        tower repairs you.</td></tr>
       <tr><td>Difficulty &amp; realism</td><td>AI Scale (menu, mission list, pause, Settings)
         drives enemy count/accuracy/aggression <b>and</b> realism together: low is arcade
-        (strong aim assist, stall protection, hull regen, forgiving missiles), high is a sim
-        (energy bleed, stall/spin, G-LOC, notching and terrain masking, no regen, damage
+        (strong aim assist, stall protection, forgiving missiles), high is a sim
+        (energy bleed, stall/spin, G-LOC, notching and terrain masking, damage
         degrades your jet). Presets: Easy 25 · Normal 50 · Hard 75 · Ace 100. Individual
         systems can be forced On/Off in Settings. Rewards scale with AI Scale.</td></tr>
-      <tr><td>Fullscreen on iPhone</td><td>iPhone Safari can't fullscreen a page element. For true
-        fullscreen: tap <b>Share → Add to Home Screen</b>, then launch Sky Bounty from its icon —
-        it opens standalone, landscape, edge to edge. It plays fine in a normal tab too.</td></tr>
+      <tr><td>Fullscreen</td><td>The <b>⛶ Fullscreen</b> button (main menu, pause, Settings,
+        or the <b>U</b> key) uses the browser's fullscreen where supported and locks to
+        landscape where allowed. iPhone Safari can't fullscreen a page element: there the
+        button explains the alternative — tap <b>Share → Add to Home Screen</b>, then launch
+        Sky Bounty from its icon for true standalone fullscreen. It plays fine in a normal
+        tab too, and the layout adapts either way.</td></tr>
     </table>
     <h2 style="margin-top:18px;font-size:21px">Controller test</h2>
     <p class="sub">Live readout of every axis and button your controller sends.
       Wiggle the sticks — the numbers should move. Screenshot this if they don't.</p>
     <div class="pad-test-body">Looking for a controller…</div>
     <div class="row-btns">
-      <button class="btn primary" id="help-fullscreen">Enter fullscreen</button>
+      <button class="btn primary fs-btn" id="help-fullscreen">⛶ Enter fullscreen</button>
       <button class="btn" data-back data-default-focus>← Back</button>
     </div>
     <p class="controls-note" id="help-fs-note"></p>
@@ -651,6 +876,7 @@
     <div class="menu-btns">
       <button class="big-btn primary" id="p-resume"><span>Resume</span><span class="go">›</span></button>
       <button class="big-btn" id="p-settings"><span>Settings<small>Sensitivity, deadzone, controller test</small></span><span class="go">›</span></button>
+      <button class="big-btn fs-btn" id="p-fullscreen"><span id="p-fs-label">⛶ Fullscreen</span><span class="go">›</span></button>
       <button class="big-btn" id="p-restart"><span>Restart mission</span><span class="go">›</span></button>
       <button class="big-btn" id="p-quit"><span>Abandon &amp; return to menu</span><span class="go">›</span></button>
     </div>
@@ -708,7 +934,7 @@ var UPGRADES=[
  {id:"engine",name:"Engine",desc:"+8% top speed and stronger afterburner per level.",base:300},
  {id:"armor",name:"Armor Plating",desc:"+18% hull strength per level.",base:300},
  {id:"missiles",name:"Missile Rack",desc:"+2 missiles and faster lock-on per level.",base:350},
- {id:"cannon",name:"Cannon",desc:"+22% cannon damage and faster fire rate per level.",base:350},
+ {id:"cannon",name:"Cannon",desc:"+22% cannon damage, faster fire rate, +12% heat capacity and faster cooling per level.",base:350},
  {id:"radar",name:"Radar",desc:"+25% lock range and a wider lock cone per level.",base:250},
  {id:"flares",name:"Countermeasures",desc:"+3 flares per mission per level. Flares break incoming missile locks.",base:280}
 ];
@@ -797,8 +1023,12 @@ function missionById(id){for(var i=0;i<MISSIONS.length;i++)if(MISSIONS[i].id===i
 var SET={quality:"auto",difficulty:"normal",aiScale:50,peacefulFree:false,
   realism:{stall:"auto",gloc:"auto",energy:"auto",missiles:"auto",damage:"auto",assist:"auto"},
   touchSens:1,padSens:1,invertY:false,fpsCap:"auto",muted:false,
-  autoLevel:true,music:true,aimAssist:0.6,rumble:true,padDeadzone:0.12};
-var APP_VERSION="2.3",SAVE_KEY="sky-bounty-save-v1";
+  autoLevel:true,music:true,aimAssist:0.6,rumble:true,padDeadzone:0.12,
+  /* v2.4 HUD declutter: control UI follows the last input device */
+  controlUi:"auto",touchControls:"auto",padPrompts:"auto",
+  hudScale:"auto",hudOpacity:"100",controlHintShown:false,
+  hullRegen:false,fpsOverlay:false,gunCooldown:true};
+var APP_VERSION="2.4",SAVE_KEY="sky-bounty-save-v1";
 var autosaveOk=null,autosaveAt=null,autosaveTimer=null;
 /* A corrupt or percent-stored setting must never silently kill the sticks:
    deadzone 12 (percent) or sensitivity NaN would zero every axis while
@@ -815,6 +1045,19 @@ function sanitizeSettings(){
   SET.aiScale=num(SET.aiScale,50,0,100);
   if(["auto","30","60"].indexOf(String(SET.fpsCap))<0)SET.fpsCap="auto";
   SET.fpsCap=String(SET.fpsCap);SET.muted=!!SET.muted;
+  if(["auto","always","never"].indexOf(SET.controlUi)<0)SET.controlUi="auto";
+  if(["auto","always","never"].indexOf(SET.touchControls)<0)SET.touchControls="auto";
+  if(["auto","always","off"].indexOf(SET.padPrompts)<0)SET.padPrompts="auto";
+  if(["auto","80","100","120","150"].indexOf(String(SET.hudScale))<0)SET.hudScale="auto";
+  SET.hudScale=String(SET.hudScale);
+  if(["100","85","70"].indexOf(String(SET.hudOpacity))<0)SET.hudOpacity="100";
+  SET.hudOpacity=String(SET.hudOpacity);
+  SET.controlHintShown=!!SET.controlHintShown;
+  /* migration: saves from before the toggle have no hullRegen key and land
+     on Off; an explicit On the player chose is preserved */
+  SET.hullRegen=SET.hullRegen===true;
+  SET.fpsOverlay=SET.fpsOverlay===true;
+  SET.gunCooldown=SET.gunCooldown!==false; /* default ON, explicit Off preserved */
   if(!SET.realism||typeof SET.realism!=="object")
     SET.realism={stall:"auto",gloc:"auto",energy:"auto",
       missiles:"auto",damage:"auto",assist:"auto"};
@@ -854,7 +1097,7 @@ function realism(){
   var t=aiT(),e=rzT("energy"),m=rzT("missiles"),d=rzT("damage"),a=assistT();
   var assistOff=SET.realism&&SET.realism.assist==="off";
   return{t:t,
-    assist:assistOff?0:lerp(1.3,0.06,a),          /* magnetism strength */
+    assist:assistOff?0:lerp(1.3,0.06,a),          /* tracer convergence strength */
     lockConeMult:lerp(1.5,0.78,a),lockTimeMult:lerp(0.5,1.55,a),
     radarMult:lerp(1.3,0.72,a),
     autoLevel:lerp(2.0,0.3,t),
@@ -862,7 +1105,9 @@ function realism(){
     stallSpeed:lerp(0.17,0.31,rzT("stall")),
     gloc:rzT("gloc")>0.55,
     climbBleed:lerp(3,27,e),turnBleed:lerp(0,16,e),cornerK:lerp(0,0.55,e),
-    regen:d>=0.75?0:lerp(5.2,0.7,Math.min(1,d/0.75)),
+    /* hull regen is OFF by default at every AI Scale; only the player's
+       explicit Settings toggle turns it on (then the AI-scaled rate applies) */
+    regen:!SET.hullRegen?0:(d>=0.75?0:lerp(5.2,0.7,Math.min(1,d/0.75))),
     enemyMslSpeed:lerp(205,325,m),enemyMslTurn:lerp(1.15,2.7,m),
     friendlyMslTurn:lerp(3.9,2.9,m),
     flareBreak:lerp(0.98,0.55,m),enemyFlare:lerp(0,0.85,m),
@@ -905,6 +1150,7 @@ function stats(){var j=jetDef(),u=S.upgrades;return{
   radar:j.radar*1.15*(1+.25*u.radar)*realism().radarMult,
   lockCone:(.85+.07*u.radar)*realism().lockConeMult,
   flares:6+3*(u.flares||0),
+  heatCap:1+0.12*(u.cannon||0),coolRate:1+0.1*(u.cannon||0),
   boost:1.55+.06*u.engine};}
 function fmt$(n){return "$"+Math.round(n).toLocaleString("en-US");}
 /* ============================== audio ============================== */
@@ -988,6 +1234,12 @@ function sfx(kind){
     f2.frequency.setValueAtTime(400,t);f2.frequency.exponentialRampToValueAtTime(2400,t+.5);
     var g3=AC.createGain();env(g3,.05,.16,.75);
     s2.connect(f2);f2.connect(g3);g3.connect(AC.destination);s2.start(t);s2.stop(t+.8);
+  }else if(kind==="dry"){
+    var od=AC.createOscillator(),gd=AC.createGain();od.type="square";
+    od.frequency.setValueAtTime(2400,t);
+    od.frequency.exponentialRampToValueAtTime(900,t+.04);
+    env(gd,.002,.06,.05);od.connect(gd);gd.connect(AC.destination);
+    od.start(t);od.stop(t+.06);
   }else if(kind==="lock"||kind==="locked"||kind==="click"||kind==="cash"||kind==="ring"){
     var o2=AC.createOscillator(),g4=AC.createGain();o2.type="sine";
     var base=kind==="locked"?1560:kind==="lock"?1040:kind==="ring"?880:kind==="cash"?1320:660;
@@ -1238,6 +1490,9 @@ function buildWorld(){
   renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
   renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+  /* shadow map refreshes every other frame: half the shadow-pass cost,
+     imperceptible lag, big win while rotating fast over forest/city */
+  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   document.getElementById("scene").appendChild(renderer.domElement);
@@ -1291,9 +1546,31 @@ function viewportSize(){
   return{w:Math.round(vv?vv.width:innerWidth),
          h:Math.round(vv?vv.height:innerHeight)};
 }
+/* Responsive UI scale: phone landscape (~544px short side) is 1.0; tablet,
+   desktop and TV/ultrawide scale HUD + menus up from the short side so text
+   stays natural and readable. Manual HUD Scale overrides Auto. */
+var uiScaleFactor=1;
+function autoUiScale(w,h){
+  var f=Math.sqrt(Math.min(w,h)/544);
+  if(w>=2400&&h>=1000)f=Math.max(f,1.4);       /* ultrawide / TV */
+  return Math.max(0.9,Math.min(1.45,f));
+}
+function applyUiScale(){
+  var size=viewportSize();
+  var manual=parseFloat(SET.hudScale);
+  uiScaleFactor=(SET.hudScale!=="auto"&&isFinite(manual))?
+    Math.max(0.7,Math.min(1.6,manual/100)):autoUiScale(size.w,size.h);
+  var root=document.documentElement.style;
+  root.setProperty("--ui",uiScaleFactor.toFixed(3));
+  root.setProperty("--ui-menu",Math.min(uiScaleFactor,1.3).toFixed(3));
+  var op=parseFloat(SET.hudOpacity);
+  root.setProperty("--hud-opacity",isFinite(op)?String(op/100):"1");
+  return uiScaleFactor;
+}
 function resizeRenderer(){
   var size=viewportSize();
   document.documentElement.style.setProperty("--vvh",size.h+"px");
+  applyUiScale();
   if(!renderer||!camera)return;
   camera.aspect=size.w/Math.max(1,size.h);camera.updateProjectionMatrix();
   renderer.setSize(size.w,size.h);
@@ -1573,70 +1850,120 @@ function rebuildWorld(cfg){
   applyTimeOfDay();
   applyQuality();
 }
-/* ---- quality: Auto/High/Medium/Low + FPS-adaptive pixel ratio ---- */
-var autoScale=1,fpsEMA=60,fpsT=0,isSoftwareGL=false;
+/* ---- quality + dynamic resolution -------------------------------------
+   The quality setting is a ceiling; autoScale (0.45..1) multiplies pixel
+   ratio under it and reacts within ~0.5s to sustained frame-time overruns
+   in small steps (no visible popping), restoring when headroom returns.
+   Fast rotation is exactly when fill-rate spikes, so this is the main
+   anti-stutter lever alongside alternate-frame shadow updates. */
+var autoScale=1,fpsEMA=60,fpsT=0,isSoftwareGL=false,frameMsEMA=16.7;
 function qualityTier(){
-  if(SET.quality==="high")return{pr:3,shadow:2048,trees:1,reflect:1};
-  if(SET.quality==="medium")return{pr:1.75,shadow:1536,trees:0.62,reflect:0.75};
-  if(SET.quality==="low")return{pr:1.15,shadow:1024,trees:0.34,reflect:0.35};
-  if(isSoftwareGL)return{pr:1,shadow:1024,trees:0.3,reflect:0.5};
-  return{pr:2.4*autoScale,shadow:2048,trees:autoScale>0.75?1:0.65,reflect:1};
+  if(SET.quality==="high")return{pr:3*autoScale,shadow:2048,trees:1,reflect:1};
+  if(SET.quality==="medium")return{pr:1.75*autoScale,shadow:1536,trees:0.62,reflect:0.75};
+  if(SET.quality==="low")return{pr:1.15*autoScale,shadow:1024,trees:0.34,reflect:0.35};
+  if(isSoftwareGL)return{pr:1*autoScale,shadow:1024,trees:0.3,reflect:0.5};
+  return{pr:2.4*autoScale,shadow:2048,
+    trees:autoScale>0.8?1:autoScale>0.6?0.7:0.45,
+    reflect:autoScale>0.6?1:0.5};
 }
 function applyQuality(){
   if(!renderer)return;
   var qt=qualityTier();
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,qt.pr));
-  if(sunLight&&sunLight.shadow.mapSize.x!==qt.shadow){
+  /* never realloc the shadow map mid-flight (that itself hitches);
+     size changes apply in menus/pause, cast on/off is cheap anywhere */
+  if(sunLight&&sunLight.shadow.mapSize.x!==qt.shadow&&mode!=="flying"){
     sunLight.shadow.mapSize.set(qt.shadow,qt.shadow);
     if(sunLight.shadow.map){sunLight.shadow.map.dispose();sunLight.shadow.map=null;}
   }
   treeMeshes.forEach(function(m){
     m.count=Math.max(1,Math.floor(m.userData.fullCount*qt.trees));});
-  if(sunLight)sunLight.castShadow=!(isSoftwareGL&&SET.quality==="auto");
+  if(sunLight)sunLight.castShadow=
+    !(isSoftwareGL&&SET.quality==="auto")&&
+    !(SET.quality==="auto"&&autoScale<0.55);
   if(waterMesh)waterMesh.material.uniforms.uReflect.value=qt.reflect;
 }
-function adaptiveQuality(dt){
-  if(SET.quality!=="auto"||mode!=="flying")return;
-  if(dt>0)fpsEMA=fpsEMA*0.96+(1/Math.max(dt,0.001))*0.04;
-  fpsT+=dt;
-  if(fpsT<2.5)return;
+/* pure step logic (unit-testable with synthetic frame times) */
+function dynResStep(scale,frameMs,targetFps){
+  var targetMs=1000/Math.max(1,targetFps||60);
+  if(frameMs>targetMs*1.15)return Math.max(0.45,scale-0.08);
+  if(frameMs<targetMs*0.72)return Math.min(1,scale+0.04);
+  return scale;
+}
+function adaptiveQuality(dt,rawDt){
+  if(mode!=="flying")return;
+  var ms=Math.min(100,Math.max(1,(rawDt||dt)*1000));
+  frameMsEMA=frameMsEMA*0.92+ms*0.08;
+  fpsEMA=1000/Math.max(1,frameMsEMA);
+  fpsT+=rawDt||dt;
+  if(fpsT<0.5)return;
   fpsT=0;
   var target=SET.fpsCap==="30"?30:60;
-  if(fpsEMA<target*0.7&&autoScale>0.45){autoScale=Math.max(0.45,autoScale-0.18);applyQuality();}
-  else if(fpsEMA>target*0.95&&autoScale<1){autoScale=Math.min(1,autoScale+0.12);applyQuality();}
+  var next=dynResStep(autoScale,frameMsEMA,target);
+  if(Math.abs(next-autoScale)>=0.01){autoScale=next;applyQuality();}
 }
 /* ============================== jet models ============================== */
 /* Nose points along -Z. Built from lathe/extrude shapes per jet definition. */
+/* shared geometry/material caches: spawning a drone/ace mid-flight must
+   not build fresh geometries or compile new shader programs (hitch) */
+var matCache={},geoCache={};
+function stdMat(color,rough,metal,emissive,ei){
+  var k=color+"|"+rough+"|"+metal+"|"+(emissive||0)+"|"+(ei||0);
+  if(!matCache[k])matCache[k]=new THREE.MeshStandardMaterial({
+    color:color,roughness:rough,metalness:metal,
+    emissive:emissive||0x000000,emissiveIntensity:ei||0});
+  return matCache[k];
+}
+function basicMat(color,opacity){
+  var k="b|"+color+"|"+(opacity==null?1:opacity);
+  if(!matCache[k])matCache[k]=new THREE.MeshBasicMaterial({color:color,
+    transparent:opacity!=null&&opacity<1,opacity:opacity==null?1:opacity,
+    blending:opacity!=null&&opacity<1?THREE.AdditiveBlending:THREE.NormalBlending,
+    depthWrite:!(opacity!=null&&opacity<1)});
+  return matCache[k];
+}
+function sharedGeo(key,make){
+  if(!geoCache[key])geoCache[key]=make();
+  return geoCache[key];
+}
 function wingMesh(span,chord,sweep,thick,mat){
-  var s=new THREE.Shape();
-  s.moveTo(0,chord*0.5);
-  s.lineTo(span,-chord*0.5-sweep*span*0.55);
-  s.lineTo(span,-chord*0.5-sweep*span*0.55-chord*0.42);
-  s.lineTo(0,-chord*0.5);
-  s.closePath();
-  var g=new THREE.ExtrudeGeometry(s,{depth:thick,bevelEnabled:true,bevelThickness:0.05,
-    bevelSize:0.05,bevelSegments:1});
-  g.rotateX(Math.PI/2); /* shape XY -> XZ plane, thickness vertical */
+  var g=sharedGeo("wing|"+span.toFixed(2)+"|"+chord+"|"+sweep+"|"+thick,function(){
+    var s=new THREE.Shape();
+    s.moveTo(0,chord*0.5);
+    s.lineTo(span,-chord*0.5-sweep*span*0.55);
+    s.lineTo(span,-chord*0.5-sweep*span*0.55-chord*0.42);
+    s.lineTo(0,-chord*0.5);
+    s.closePath();
+    var geo=new THREE.ExtrudeGeometry(s,{depth:thick,bevelEnabled:true,
+      bevelThickness:0.05,bevelSize:0.05,bevelSegments:1});
+    geo.rotateX(Math.PI/2); /* shape XY -> XZ plane, thickness vertical */
+    return geo;
+  });
   var mesh=new THREE.Mesh(g,mat);mesh.castShadow=true;return mesh;
 }
 function buildJet(def,bodyColor,accentColor){
   var sh=def.shape||{sweep:.6,span:1,twin:false,delta:false,canard:false,scale:1};
   var grp=new THREE.Group();
-  var body=new THREE.MeshStandardMaterial({color:bodyColor,roughness:0.42,metalness:0.32});
-  var accent=new THREE.MeshStandardMaterial({color:accentColor,roughness:0.45,metalness:0.4,
-    emissive:accentColor,emissiveIntensity:0.22});
-  var dark=new THREE.MeshStandardMaterial({color:0x14181f,roughness:0.5,metalness:0.6});
+  var body=stdMat(bodyColor,0.42,0.32);
+  var accent=stdMat(accentColor,0.45,0.4,accentColor,0.22);
+  var dark=stdMat(0x14181f,0.5,0.6);
   /* fuselage: lathe profile, nose at -Z after rotation */
   var pts=[];
   var prof=[[0.02,5.2],[0.34,4.4],[0.62,3.2],[0.82,1.6],[0.92,0],[0.9,-1.8],[0.8,-3.4],[0.66,-4.6],[0.6,-5.1]];
   for(var i=0;i<prof.length;i++)pts.push(new THREE.Vector2(prof[i][0],prof[i][1]));
-  var fus=new THREE.Mesh(new THREE.LatheGeometry(pts,18),body);
-  fus.geometry.rotateX(-Math.PI/2); /* +Y profile axis -> -Z nose */
+  var fus=new THREE.Mesh(sharedGeo("fuselage",function(){
+    var geo=new THREE.LatheGeometry(pts,18);
+    geo.rotateX(-Math.PI/2); /* +Y profile axis -> -Z nose */
+    return geo;
+  }),body);
   fus.castShadow=true;grp.add(fus);
   /* canopy */
-  var canopy=new THREE.Mesh(new THREE.SphereGeometry(0.58,16,12),
-    new THREE.MeshPhysicalMaterial({color:0x9fd4ff,roughness:0.08,metalness:0.1,
-      transparent:true,opacity:0.82,emissive:0x2a4a66,emissiveIntensity:0.5}));
+  var canopy=new THREE.Mesh(
+    sharedGeo("canopy",function(){return new THREE.SphereGeometry(0.58,16,12);}),
+    sharedGeo("canopyMat",function(){
+      return new THREE.MeshPhysicalMaterial({color:0x9fd4ff,roughness:0.08,
+        metalness:0.1,transparent:true,opacity:0.82,emissive:0x2a4a66,
+        emissiveIntensity:0.5});}));
   canopy.scale.set(0.82,0.62,2.1);canopy.position.set(0,0.62,-1.7);grp.add(canopy);
   /* spine stripe */
   var stripe=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.1,5.6),accent);
@@ -1716,15 +2043,17 @@ function buildJet(def,bodyColor,accentColor){
 }
 function buildDrone(color){
   var grp=new THREE.Group();
-  var body=new THREE.MeshStandardMaterial({color:0x39424f,roughness:0.5,metalness:0.65});
-  var accent=new THREE.MeshStandardMaterial({color:color,roughness:0.4,metalness:0.3,
-    emissive:color,emissiveIntensity:0.55});
-  var core=new THREE.Mesh(new THREE.SphereGeometry(0.85,14,10),body);
+  var body=stdMat(0x39424f,0.5,0.65);
+  var accent=stdMat(color,0.4,0.3,color,0.55);
+  var core=new THREE.Mesh(
+    sharedGeo("droneCore",function(){return new THREE.SphereGeometry(0.85,14,10);}),body);
   core.scale.set(1,0.72,1.7);core.castShadow=true;grp.add(core);
-  var eye=new THREE.Mesh(new THREE.SphereGeometry(0.34,10,8),
-    new THREE.MeshBasicMaterial({color:0xff3b30}));
+  var eye=new THREE.Mesh(
+    sharedGeo("droneEye",function(){return new THREE.SphereGeometry(0.34,10,8);}),
+    basicMat(0xff3b30));
   eye.position.set(0,0.1,-1.35);grp.add(eye);
-  var ring=new THREE.Mesh(new THREE.TorusGeometry(1.9,0.16,8,24),accent);
+  var ring=new THREE.Mesh(
+    sharedGeo("droneRing",function(){return new THREE.TorusGeometry(1.9,0.16,8,24);}),accent);
   ring.rotation.x=Math.PI/2;ring.castShadow=true;grp.add(ring);
   [-1,1].forEach(function(side){
     var gun=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.13,1.7,8),body);
@@ -1787,7 +2116,7 @@ function buildGroundTarget(kind){
 }
 
 /* ============================== pools ============================== */
-var bullets=[],enemyBullets=[],missiles=[],particles=[],flashes=[],shockwaves=[];
+var bullets=[],enemyBullets=[],missiles=[],particles=[],flashes=[],shockwaves=[],pickups=[];
 function initPools(){
   var bGeo=new THREE.CapsuleGeometry(0.26,3.6,2,6);
   var bMat=new THREE.MeshBasicMaterial({color:0xffe28a});
@@ -1834,6 +2163,51 @@ function initPools(){
     fl2.visible=false;scene.add(fl2);
     flashes.push({mesh:fl2,life:0,max:1,size:10});
   }
+  /* repair pickups: pooled green-cross crates, clearly marked in world+radar */
+  var crateGeo=new THREE.BoxGeometry(7,7,7);
+  var crateMat=new THREE.MeshStandardMaterial({color:0x123d24,roughness:0.5,
+    emissive:0x1d7a3d,emissiveIntensity:0.55});
+  var crossMat=new THREE.MeshBasicMaterial({color:0x7dff9e});
+  var barGeoA=new THREE.BoxGeometry(5.6,1.8,0.6),barGeoB=new THREE.BoxGeometry(1.8,5.6,0.6);
+  for(var pk=0;pk<10;pk++){
+    var crate=new THREE.Group();
+    var box=new THREE.Mesh(crateGeo,crateMat);crate.add(box);
+    [3.8,-3.8].forEach(function(z){
+      var a=new THREE.Mesh(barGeoA,crossMat);a.position.z=z;crate.add(a);
+      var b=new THREE.Mesh(barGeoB,crossMat);b.position.z=z;crate.add(b);
+    });
+    crate.visible=false;scene.add(crate);
+    pickups.push({mesh:crate,pos:new THREE.Vector3(),life:0,amount:30,phase:pk*1.7});
+  }
+}
+function spawnRepairPickup(pos,amount){
+  for(var i=0;i<pickups.length;i++){
+    var pk=pickups[i];if(pk.life>0)continue;
+    pk.life=45;pk.amount=amount||30;
+    pk.pos.copy(pos);
+    pk.pos.y=Math.max(pk.pos.y,heightAt(pk.pos.x,pk.pos.z)+26);
+    pk.mesh.position.copy(pk.pos);pk.mesh.visible=true;
+    return pk;
+  }
+  return null;
+}
+function updatePickups(dt){
+  for(var i=0;i<pickups.length;i++){
+    var pk=pickups[i];if(pk.life<=0)continue;
+    pk.life-=dt;
+    pk.mesh.rotation.y+=dt*1.6;
+    pk.mesh.position.y=pk.pos.y+Math.sin(elapsed*2.2+pk.phase)*2.4;
+    pk.mesh.visible=pk.life>5||Math.floor(elapsed*4)%2===0;
+    if(pk.life<=0){pk.mesh.visible=false;continue;}
+    if(mode==="flying"&&player&&!player.dead&&
+       player.pos.distanceTo(pk.mesh.position)<68){
+      pk.life=0;pk.mesh.visible=false;
+      var healed=Math.min(pk.amount,player.maxHull-player.hull);
+      player.hull+=healed;
+      toast(healed>0.5?"+"+Math.round(healed)+" hull — repair pickup":"Hull already full");
+      sfx("cash");haptic("win");updateHUD(true);
+    }
+  }
 }
 function spawnParticles(pos,color,count,speed,life,size,grav){
   var p=null;
@@ -1873,6 +2247,7 @@ function explode(pos,big){
   sfx(big?"bigboom":"boom");
 }
 function updatePools(dt){
+  updatePickups(dt);
   var i,b;
   for(i=0;i<bullets.length;i++){b=bullets[i];if(b.life<=0)continue;
     b.life-=dt;if(b.drop)b.vel.y-=b.drop*dt;
@@ -1922,9 +2297,9 @@ var camQ=new THREE.Quaternion(),shake=0,elapsed=0;
 var input={pitch:0,roll:0,fire:false,boost:false,brake:false,mouseSteer:false,mouseX:0,mouseY:0,
   stickX:0,stickY:0,stickActive:false,padPitch:0,padRoll:0,padActive:false,
   combinedPitch:0,combinedRoll:0,
-  focusAim:false,lookX:0,lookY:0,trackingCam:false,lookBack:false};
+  focusAim:false,lookX:0,lookY:0,lookBack:false};
 var radarFilter=0; /* 0 all, 1 air, 2 ground */
-var camYawOff=0,camPitchOff=0,padRef=null;
+var camYawOff=0,camPitchOff=0,camMinYSmooth=0,padRef=null;
 function rumble(strong,weak,ms){
   if(!SET.rumble||!padRef)return;
   try{
@@ -1984,6 +2359,12 @@ var keys={};var bKeyDownAt=0;
 var lockTarget=null,lockProgress=0,lockBeepT=0,lockGrace=0;
 var reducedMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
 var V1=new THREE.Vector3(),V2=new THREE.Vector3(),V3=new THREE.Vector3(),Q1=new THREE.Quaternion();
+/* scratch objects for the hot loop: zero per-frame Vector3/Quaternion/Euler
+   allocations in flight, camera, marker and lock updates */
+var V4=new THREE.Vector3(),Q2=new THREE.Quaternion(),EULER1=new THREE.Euler();
+var AXIS_X=new THREE.Vector3(1,0,0),AXIS_Y=new THREE.Vector3(0,1,0),
+    AXIS_Z=new THREE.Vector3(0,0,1);
+var prevPos=new THREE.Vector3(),prevQuat=new THREE.Quaternion(),leadScratch=new THREE.Vector3();
 
 function makePlayer(){
   if(player&&player.mesh)scene.remove(player.mesh);
@@ -1992,9 +2373,11 @@ function makePlayer(){
   var mesh=buildJet(def,skin.body||def.color,skin.accent||def.accent);
   scene.add(mesh);
   player={mesh:mesh,pos:new THREE.Vector3(-500,240,900),quat:new THREE.Quaternion(),
+    renderPos:new THREE.Vector3(-500,240,900),renderQuat:new THREE.Quaternion(),
     speed:78,throttle:0.8,hull:st.maxHull,maxHull:st.maxHull,missiles:st.maxMissiles,
     fireCd:0,mslCd:0,invuln:0,dead:false,trailT:0,smokeT:0,
-    sPitch:0,sRoll:0,sPitchV:0,sRollV:0,lastDamage:-99,flares:st.flares,flareCd:0};
+    sPitch:0,sRoll:0,sPitchV:0,sRollV:0,lastDamage:-99,flares:st.flares,flareCd:0,
+    gunHeat:0,gunOverheated:false,gunCoolDelay:0,gunVentT:0};
   player.quat.setFromEuler(new THREE.Euler(0,Math.PI*0.85,0));
   mesh.position.copy(player.pos);mesh.quaternion.copy(player.quat);
   camQ.copy(player.quat);
@@ -2012,6 +2395,10 @@ function resetPlayerAt(x,y,z,heading){
   player.dead=false;player.invuln=1.2;
   player.fireCd=0;player.mslCd=0;player.mesh.visible=true;
   player.sPitch=0;player.sRoll=0;player.sPitchV=0;player.sRollV=0;
+  player.repairHintShown=false;player.baseRepairToastAt=-99;
+  player.gunHeat=0;player.gunOverheated=false;player.gunCoolDelay=0;
+  if(player.renderPos){player.renderPos.copy(player.pos);
+    player.renderQuat.copy(player.quat);}
   player.lastDamage=-99;
   lockTarget=null;lockProgress=0;
   camQ.copy(player.quat);
@@ -2042,6 +2429,7 @@ function clearEntities(){
   if(transport){scene.remove(transport.mesh);transport=null;}
   bullets.concat(enemyBullets).forEach(function(b){b.life=0;b.mesh.visible=false;});
   missiles.forEach(function(m){m.life=0;m.mesh.visible=false;m.target=null;});
+  pickups.forEach(function(pk){pk.life=0;pk.mesh.visible=false;});
   lockTarget=null;lockProgress=0;
 }
 function spawnDrone(x,y,z,opts){
@@ -2104,6 +2492,14 @@ function showLoading(title,sub,work){
     $("loading-fill").style.width="62%";
     setTimeout(function(){
       work();
+      /* prewarm: compile shaders + first render now, not on first rotation */
+      try{
+        if(renderer&&scene&&camera){
+          if(renderer.compile)renderer.compile(scene,camera);
+          renderer.shadowMap.needsUpdate=true;
+          renderer.render(scene,camera);
+        }
+      }catch(e){}
       $("loading-fill").style.width="100%";
       setTimeout(function(){el.classList.add("hidden");
         $("loading-fill").style.width="8%";},140);
@@ -2334,11 +2730,14 @@ function startEndless(){
 }
 function enterFlight(){
   clearHeldInputs();returnToScreen=null;
-  mode="flying";
+  mode="flying";flightStartedAt=performance.now();
+  promptContextKey="";promptShownUntil=0;
   showScreen(null);
   document.getElementById("hud").classList.remove("hidden");
-  document.getElementById("btn-pause").classList.remove("hidden");
-  updateTouchVisibility();
+  if(!lastInput)lastInput=defaultInput();
+  showObjective();
+  if(input.padActive)showPadChipBriefly();
+  updateTouchVisibility();syncChrome();
   audioInit();updateTopBar();updateHUD(true);checkRotate();
   setWakeLockWanted(true);
 }
@@ -2350,7 +2749,8 @@ function endMission(win,reason){
   mode="summary";engineSound(0,false,false);
   document.getElementById("hud").classList.add("hidden");
   document.getElementById("touch").classList.add("hidden");
-  document.getElementById("btn-pause").classList.add("hidden");
+  document.body.classList.remove("warn-active");
+  syncChrome();
   hideMarker();hideLock();$("lead").classList.add("hidden");updateEnemyLabels();
   var rows=[],reward=0;
   if(missionState.type==="endless"){
@@ -2422,8 +2822,8 @@ function quitToMenu(){
   clearEntities();makePlayer();
   document.getElementById("hud").classList.add("hidden");
   document.getElementById("touch").classList.add("hidden");
-  document.getElementById("btn-pause").classList.add("hidden");
-  hideMarker();hideLock();engineSound(0,false,false);
+  document.body.classList.remove("warn-active");
+  hideMarker();hideLock();engineSound(0,false,false);syncChrome();
   refreshMenu();renderPadPrompts();showScreen("scr-menu");updateTopBar();
 }
 /* ============================== combat ============================== */
@@ -2448,6 +2848,10 @@ function earnXP(n){
 function damagePlayer(dmg,sourcePos){
   if(player.dead||player.invuln>0||mode!=="flying")return;
   player.hull-=dmg;player.lastDamage=elapsed;haptic("damage");
+  if(!SET.hullRegen&&!player.repairHintShown&&player.hull<player.maxHull*0.55){
+    player.repairHintShown=true;
+    toast("Damage persists — green pickups or base tower repair you");
+  }
   shake=Math.min(1.2,shake+dmg*0.03);
   var dmgEl=document.getElementById("dmg");
   dmgEl.style.opacity=Math.min(0.95,0.35+dmg*0.03);
@@ -2466,6 +2870,10 @@ function damagePlayer(dmg,sourcePos){
 }
 function killEnemy(e){
   e.dead=true;explode(e.pos,e.kind==="ace");
+  /* repair drops: aces always, drones sometimes — damage matters, but
+     there is always a way back that is not magic regen */
+  if(e.kind==="ace")spawnRepairPickup(e.pos,40);
+  else if(Math.random()<0.22)spawnRepairPickup(e.pos,20);
   scene.remove(e.mesh);
   if(missionState)missionState.kills++;
   S.kills++;earnXP(e.kind==="ace"?120:25);
@@ -2485,6 +2893,8 @@ function killEnemy(e){
 }
 function killGround(g){
   g.dead=true;explode(g.pos,g.kind==="depot");
+  if(g.kind==="depot")spawnRepairPickup(g.pos,35);
+  else if(Math.random()<0.4)spawnRepairPickup(g.pos,25);
   spawnParticles(g.pos,0xff8c42,40,20,2.2,7,6);
   scene.remove(g.mesh);
   if(missionState)missionState.groundKills++;
@@ -2569,9 +2979,16 @@ function updateObjectiveSub(){
   else if(type==="finale")txt=ms.phase===0?(airLeft+gndLeft)+" hostiles remaining":"One ace remaining";
   $("obj-sub").textContent=txt;
 }
+var objectiveShownAt=0;
+function showObjective(){
+  objectiveShownAt=performance.now();
+  var el=document.getElementById("objective");
+  if(el)el.classList.remove("faded");
+}
 function setObjective(main,sub){
   document.getElementById("obj-text").textContent=main;
   document.getElementById("obj-sub").textContent=sub||"";
+  showObjective();   /* banner: one line, fades after 5s, back on change */
 }
 var toastT=null;
 function toast(msg){
@@ -2661,13 +3078,47 @@ function leadPoint(t,out){
   out.y+=0.5*realism().bulletDrop*tof*tof;   /* pipper accounts for drop */
   return out;
 }
+/* Cannon heat: ~3.5s of continuous fire overheats; lockout until heat
+   falls below 30% (hysteresis). Feedback is unmistakable — heat bar under
+   the crosshair, OVERHEAT text, dry clicks, steam venting — never silent.
+   Cannon upgrades raise capacity + cooling; Easy cools a bit faster;
+   AI Scale never removes the cooldown. Settings toggle can disable it. */
+function updateGunHeat(dt,st){
+  if(!SET.gunCooldown){player.gunHeat=0;player.gunOverheated=false;return;}
+  if(input.fire&&!player.dead)player.gunCoolDelay=0.25;
+  else if(player.gunCoolDelay>0)player.gunCoolDelay-=dt;
+  else if(player.gunHeat>0){
+    var rate=(player.gunOverheated?0.42:player.gunHeat<0.5?0.9:0.55)*
+      st.coolRate*(SET.aiScale<=25?1.25:1);
+    player.gunHeat=Math.max(0,player.gunHeat-rate*dt);
+    if(player.gunOverheated&&player.gunHeat<0.3){
+      player.gunOverheated=false;
+      toast("Cannon cooled — ready");
+      sfx("click");
+    }
+  }
+  if(player.gunOverheated){
+    player.gunVentT-=dt;
+    if(player.gunVentT<=0){
+      player.gunVentT=0.12;
+      V3.set(1,0,0).applyQuaternion(player.quat)
+        .multiplyScalar(player.mesh.userData.span*0.55).add(player.pos);
+      spawnParticles(V3,0xdfe9f2,5,3,0.7,4.2,5);  /* steam vent */
+    }
+  }
+}
 function playerFire(dt){
   var st=stats();
+  updateGunHeat(dt,st);
   if(missionState&&missionState.weapon==="missile"){
     if(input.fire&&player.fireCd<=0){player.fireCd=0.6;toast("Cannon disabled — missiles only");}
     return;
   }
   player.fireCd-=dt;player.mslCd-=dt;
+  if(input.fire&&player.gunOverheated&&player.fireCd<=0&&!player.dead){
+    player.fireCd=0.22;sfx("dry");haptic("lock");  /* dry click, no projectile */
+    return;
+  }
   if(input.fire&&player.fireCd<=0&&!player.dead){
     player.fireCd=1/st.fireRate;
     V1.set(0,0,-1).applyQuaternion(player.quat);
@@ -2679,7 +3130,7 @@ function playerFire(dt){
        in and out of focus aim (strongest in focus). Converge from the muzzle
        so the stream actually meets the pipper. */
     if(lockTarget&&!lockTarget.dead){
-      var lp=leadPoint(lockTarget,new THREE.Vector3());
+      var lp=leadPoint(lockTarget,leadScratch);
       var toLead=lp.sub(V3).normalize();
       var rz=realism();
       var magR=(input.focusAim?0.44:0.32)*Math.min(1.4,rz.assist+0.25);
@@ -2695,6 +3146,14 @@ function playerFire(dt){
     spawnParticles(V3,0xffe9a8,7,4,0.12,3.8,0);
     haptic("cannon");
     sfx("shot");
+    if(SET.gunCooldown){
+      player.gunHeat+=1/(st.fireRate*3.5*st.heatCap);
+      if(player.gunHeat>=1&&!player.gunOverheated){
+        player.gunHeat=1;player.gunOverheated=true;player.gunVentT=0;
+        toast("Cannon overheated — venting");
+        sfx("dry");haptic("damage");
+      }
+    }
   }
 }
 function tryFireMissile(){
@@ -2847,8 +3306,18 @@ function steerToward(e,targetPos,dt,turnRate){
   V2.set(1,0,0).applyQuaternion(e.quat);
   var wantBank=THREE.MathUtils.clamp(-axis.y*1.4,-1,1);
   var bankErr=wantBank-V2.y;
-  Q1.setFromAxisAngle(new THREE.Vector3(0,0,1),bankErr*dt*2.2);
+  Q1.setFromAxisAngle(AXIS_Z,bankErr*dt*2.2);
   e.quat.multiply(Q1).normalize();
+}
+/* Enemy burst discipline: a short burst, then a real cooldown pause —
+   audible/visible rhythm instead of an infinite stream. Returns the
+   fireCd to wait before the next shot. */
+function burstCd(e,burstSize,pauseBase){
+  if(e.burstLeft==null)e.burstLeft=0;
+  if(e.burstLeft<=0)e.burstLeft=burstSize;
+  e.burstLeft--;
+  if(e.burstLeft>0)return 0.09;
+  return (pauseBase+Math.random()*0.7)*diff().react;
 }
 function enemyShoot(e,targetPos,spread,dmg,speed){
   V1.copy(targetPos).sub(e.pos);
@@ -2925,19 +3394,19 @@ function updateEnemies(dt){
     var shootingTransport=e.attackTransport&&transport&&!transport.dead&&toPlayer>=300;
     if(e.fireCd<=0&&mode==="flying"&&!player.dead){
       if(shootingTransport&&e.pos.distanceTo(transport.pos)<700){
-        e.fireCd=(0.8+Math.random()*0.7)*diff().react;
-        enemyShoot(e,transport.pos.clone(),0.06,6,330);
+        e.fireCd=burstCd(e,3,1.2);
+        enemyShoot(e,transport.pos,0.06,4.5,330);
       }else if(shootingTower&&e.pos.distanceTo(towerPos)<700){
-        e.fireCd=(0.85+Math.random()*0.7)*diff().react;
+        e.fireCd=burstCd(e,3,1.2);
         V1.copy(towerPos);V1.y-=110+Math.random()*80;
-        enemyShoot(e,V1.clone(),0.05,7,320);
+        enemyShoot(e,V1,0.05,5,320);
       }else if(toPlayer<660){
         V1.set(0,0,-1).applyQuaternion(e.quat);
         V2.copy(player.pos).sub(e.pos).normalize();
         if(V1.angleTo(V2)<0.55){
-          e.fireCd=((e.kind==="ace"?0.34:0.62)+Math.random()*0.5)*diff().react;
+          e.fireCd=burstCd(e,e.kind==="ace"?5:3,e.kind==="ace"?1.0:1.35);
           enemyShoot(e,player.pos,e.kind==="ace"?0.028:0.05,
-            e.kind==="ace"?6.5:4.5,385);
+            e.kind==="ace"?5:3.2,385);
         }else e.fireCd=0.25*diff().react;
       }else e.fireCd=0.3*diff().react;
     }
@@ -2962,8 +3431,8 @@ function updateEnemies(dt){
     g.fireCd-=dt;g.mslCd-=dt;
     if(mode!=="flying"||player.dead)continue;
     if(g.kind==="turret"&&g.fireCd<=0&&d<720){
-      g.fireCd=(0.7+Math.random()*0.6)*diff().react;
-      enemyShoot(g,player.pos,0.045,5.5,365);
+      g.fireCd=burstCd(g,4,1.4);
+      enemyShoot(g,player.pos,0.045,4,365);
     }
     if(g.kind==="sam"&&g.mslCd<=0&&d>220&&d<1150){
       g.mslCd=(7+Math.random()*4)*diff().msl;
@@ -2991,9 +3460,22 @@ function updatePlayer(dt){
   var st=stats(),rz=realism();
   var dmgFrac=player.maxHull?1-player.hull/player.maxHull:0;
   if(player.invuln>0)player.invuln-=dt;
-  /* hull slowly repairs once you are out of the fight */
+  /* hull regen only if the player explicitly turned it on (default off) */
   if(!player.dead&&player.hull<player.maxHull&&elapsed-player.lastDamage>7){
     player.hull=Math.min(player.maxHull,player.hull+diff().regen*dt);
+  }
+  /* RTB repair: fly low over the friendly base tower to patch up */
+  if(!player.dead&&player.hull<player.maxHull-0.5){
+    var bdx=player.pos.x-towerPos.x,bdz=player.pos.z-towerPos.z;
+    if(bdx*bdx+bdz*bdz<230*230&&
+       player.pos.y<heightAt(towerPos.x,towerPos.z)+360){
+      player.hull=Math.min(player.maxHull,player.hull+18*dt);
+      if(elapsed-(player.baseRepairToastAt||-99)>4){
+        player.baseRepairToastAt=elapsed;
+        toast("Base repair — hull "+Math.round(player.hull)+
+          " / "+player.maxHull);
+      }
+    }
   }
   /* Gather inputs per device and combine by strongest magnitude per axis.
      A centered touch stick, idle keys or a resting mouse must NEVER cancel
@@ -3066,39 +3548,28 @@ function updatePlayer(dt){
     else player.redTime=Math.max(0,(player.redTime||0)-dt*2);
     player.redVig=THREE.MathUtils.clamp(((player.redTime||0)-0.4)/1.1,0,1);
   }else{player.gTime=0;player.gVig=0;player.redVig=0;}
-  Q1.setFromAxisAngle(new THREE.Vector3(1,0,0),pitchRate*dt);
+  Q1.setFromAxisAngle(AXIS_X,pitchRate*dt);
   player.quat.multiply(Q1);
   /* bank (plus spin departure if you hold a deep stall) */
   var spin=(player.stallingNow&&player.stallT>1.25)?1.5:0;
-  Q1.setFromAxisAngle(new THREE.Vector3(0,0,1),
+  Q1.setFromAxisAngle(AXIS_Z,
     (-player.sRoll*2.35*agility*authority+spin)*dt);
   player.quat.multiply(Q1);
   /* coordinated turn: bank produces a clean yaw, no sliding */
   V1.set(1,0,0).applyQuaternion(player.quat);
   var yawRate=V1.y*1.3*agility*authority;
-  Q1.setFromAxisAngle(new THREE.Vector3(0,1,0),yawRate*dt);
+  Q1.setFromAxisAngle(AXIS_Y,yawRate*dt);
   player.quat.premultiply(Q1);
   /* gentle auto-level when hands off */
   if(SET.autoLevel&&Math.abs(roll)<0.09&&Math.abs(player.sRoll)<0.35){
-    Q1.setFromAxisAngle(new THREE.Vector3(0,0,1),-V1.y*rz.autoLevel*dt);
+    Q1.setFromAxisAngle(AXIS_Z,-V1.y*rz.autoLevel*dt);
     player.quat.multiply(Q1);
   }
   player.quat.normalize();
   if(player.flareCd>0)player.flareCd-=dt;
-  /* Nose assist toward the lead point: strong in Focus Aim, gentle while
-     firing from the hip so hip-fire tracks too. */
-  if((input.focusAim||input.fire)&&lockTarget&&!lockTarget.dead&&SET.aimAssist>0){
-    var lp=leadPoint(lockTarget,new THREE.Vector3());
-    V1.copy(lp).sub(player.pos).normalize();
-    V2.set(0,0,-1).applyQuaternion(player.quat);
-    var ang=V2.angleTo(V1);
-    if(ang>0.004&&ang<(input.focusAim?1.1:0.55)){
-      V3.crossVectors(V2,V1).normalize();
-      Q1.setFromAxisAngle(V3,Math.min(ang,
-        0.55*SET.aimAssist*dt*(input.focusAim?1.7:0.7)));
-      player.quat.premultiply(Q1).normalize();
-    }
-  }
+  /* No aim magnetism on the aircraft or camera, ever: Focus Aim is FOV
+     zoom + lock UI only. Tracer convergence on the lead pipper (in
+     playerFire) is projectiles only and cannot twitch the view. */
   /* speed */
   var boosting=input.boost&&!input.brake;
   var targetSpeed=st.maxSpeed*player.throttle*(boosting?st.boost:1);
@@ -3117,7 +3588,7 @@ function updatePlayer(dt){
   if(rz.wind>0.4&&(worldCfg.biome==="desert"||worldCfg.biome==="frozen")){
     var gust=(Math.sin(elapsed*1.7)+Math.sin(elapsed*2.93+1.3))*0.5;
     player.pos.y+=gust*rz.wind*dt*2.4;
-    Q1.setFromAxisAngle(new THREE.Vector3(0,0,1),gust*rz.wind*0.012*dt*10);
+    Q1.setFromAxisAngle(AXIS_Z,gust*rz.wind*0.012*dt*10);
     player.quat.multiply(Q1).normalize();
   }
   player.speed=THREE.MathUtils.clamp(player.speed,st.maxSpeed*0.17,st.maxSpeed*st.boost*1.12);
@@ -3126,9 +3597,7 @@ function updatePlayer(dt){
   if(player.pos.y>950){player.pos.y=950;}
   var rr=Math.hypot(player.pos.x,player.pos.z);
   if(rr>2350){
-    var warn=document.getElementById("warn");
-    warn.textContent="Turn back — edge of operations area";
-    warn.classList.remove("hidden");
+    player.edgeWarnUntil=elapsed+0.6;  /* shown via updateHUD priority zone */
     player.pos.x*=2350/rr;player.pos.z*=2350/rr;
   }
   /* terrain + building collision */
@@ -3150,7 +3619,7 @@ function updatePlayer(dt){
     /* bounce the nose up */
     V2.set(0,0,-1).applyQuaternion(player.quat);
     if(V2.y<0.25){
-      Q1.setFromAxisAngle(new THREE.Vector3(1,0,0),0.5);
+      Q1.setFromAxisAngle(AXIS_X,0.5);
       player.quat.multiply(Q1).normalize();
     }
     player.speed=Math.max(st.maxSpeed*0.42,player.speed*0.72);
@@ -3330,23 +3799,113 @@ function updateHUD(force){
   fill.style.background=pct>50?"#7ee2a0":pct>25?"#ffc456":"#ff5348";
   $("g-msl").textContent=player.missiles;
   $("g-flare").textContent=player.flares;
-  $("g-radar").textContent="Radar: "+["all","air","ground"][radarFilter]+
-    (input.trackingCam?" · tracking":"");
+  $("g-radar").textContent="Radar "+["all","air","ground"][radarFilter];
   $("g-thr").textContent=Math.round(player.throttle*100)+"%";
+  var thrfill=$("thrfill");
+  if(thrfill)thrfill.style.width=Math.round(player.throttle*100)+"%";
   $("g-lock").textContent=lockTarget?
-    (lockProgress>=1?"LOCKED — G / "+glyphLabel("rightShoulder")+" to fire":"Locking "+lockTarget.name+"…"):"No lock";
-  var warn=$("warn");
+    (lockProgress>=1?"LOCKED":"Locking…"):"No lock";
+  var heatwrap=$("heatwrap");
+  if(heatwrap){
+    var showHeat=SET.gunCooldown&&(player.gunHeat>0.01||player.gunOverheated);
+    heatwrap.classList.toggle("hidden",!showHeat);
+    if(showHeat){
+      $("heatfill").style.width=Math.round(player.gunHeat*100)+"%";
+      heatwrap.classList.toggle("amber",player.gunHeat>=0.5&&player.gunHeat<0.8);
+      heatwrap.classList.toggle("red",player.gunHeat>=0.8);
+      heatwrap.classList.toggle("overheated",!!player.gunOverheated);
+    }
+  }
+  /* objective banner fades after 5s; setObjective brings it back */
+  if(mode==="flying"&&performance.now()-objectiveShownAt>5000)
+    $("objective").classList.add("faded");
+  /* warnings: one at a time, own zone below the banner, by priority
+     missile > stall > G-LOC > hull > edge of operations area */
+  var warn=$("warn"),warnText="";
   var incoming=missiles.some(function(m){return m.life>0&&!m.friendly&&!m.broken;});
-  if(player.glocT>0){warn.textContent="⚠ G-LOC";warn.classList.remove("hidden");}
-  else if(incoming){warn.textContent="⚠ Missile incoming — flare ("+glyphLabel("leftShoulder")+"/V) or beam it";
-    warn.classList.remove("hidden");}
-  else if(player.stallingNow&&!player.dead){
-    warn.textContent="⚠ STALL — nose down, add throttle";warn.classList.remove("hidden");}
-  else if(player.stallWarn&&!player.dead){
-    warn.textContent="⚠ Stall warning — speed up";warn.classList.remove("hidden");}
-  else if(player.hull<player.maxHull*0.28&&!player.dead){
-    warn.textContent="⚠ Hull critical";warn.classList.remove("hidden");}
-  else if(Math.hypot(player.pos.x,player.pos.z)<=2350)warn.classList.add("hidden");
+  if(incoming&&!player.dead){
+    var flareHow=lastInput==="pad"?"FLARE ("+glyphLabel("leftShoulder")+")":
+      touchVisibleNow?"TAP FLARE":"FLARE (V)";
+    warnText="⚠ MISSILE — "+flareHow+" OR BEAM";
+  }
+  else if(player.stallingNow&&!player.dead)
+    warnText="⚠ STALL — NOSE DOWN · THROTTLE UP";
+  else if(player.stallWarn&&!player.dead)
+    warnText="⚠ STALL WARNING — SPEED UP";
+  else if(player.glocT>0&&!player.dead)
+    warnText="⚠ G-LOC — EASE OFF THE STICK";
+  else if(player.hull<player.maxHull*0.28&&!player.dead)
+    warnText="⚠ HULL CRITICAL";
+  else if(player.edgeWarnUntil&&elapsed<player.edgeWarnUntil&&!player.dead)
+    warnText="⚠ TURN BACK — EDGE OF OPERATIONS AREA";
+  if(warnText){
+    if(warn.textContent!==warnText)warn.textContent=warnText;
+    warn.classList.remove("hidden");
+  }else warn.classList.add("hidden");
+  document.body.classList.toggle("warn-active",
+    !!warnText&&mode==="flying"&&!reducedMotion);
+  updatePromptContext(false,incoming);
+}
+/* Contextual control prompts: max 4 chips, one row, bottom-center.
+   Auto shows only what matters right now (start-of-flight basics, Focus/
+   Missile with a lock, Flares when a missile is inbound) then fades;
+   a context change brings them back. When a pad is in use and Control UI
+   is Auto they are hidden entirely — the player asked for ALL control UI
+   gone; Always Show brings this contextual set back. */
+function promptChips(incoming){
+  if(mode!=="flying"||SET.controlUi==="never"||SET.padPrompts==="off")return[];
+  if(SET.controlUi==="auto"&&(lastInput==="pad"||lastInput==="touch"))return[];
+  if(touchVisibleNow&&
+     !(SET.controlUi==="always"&&SET.padPrompts==="always"))return[];
+  var locked=!!(lockTarget&&!lockTarget.dead&&lockProgress>=1);
+  var locking=!!(lockTarget&&!lockTarget.dead);
+  var startPhase=performance.now()-flightStartedAt<6000;
+  var always=SET.padPrompts==="always";
+  if(lastInput==="keyboard"||lastInput==="mouse"){
+    function k(key,label){
+      return '<span class="prompt"><span class="glyph wide">'+key+
+        '</span><span class="plabel">'+label+"</span></span>";}
+    if(incoming)return[k("V","Flares")].concat(locked?[k("G","Missile")]:[]);
+    if(locked)return[k("G","Missile"),k("F","Focus")];
+    if(locking)return[k("F","Focus"),k("G","Missile")];
+    if(always)return[k("Space","Cannon"),k("F","Focus"),k("G","Missile"),k("P","Pause")];
+    if(startPhase)return[k("Space","Cannon"),k("F","Focus"),k("G","Missile"),k("P","Pause")];
+    return[];
+  }
+  /* pad prompts (Control UI = Always Show, or pad connected but not the
+     last input device yet) */
+  function p(el,label){
+    return '<span class="prompt">'+glyphChip(el)+
+      '<span class="plabel">'+label+"</span></span>";}
+  if(incoming)return[p("leftShoulder","Flares")].concat(
+    locked?[p("rightShoulder","Missile")]:[]);
+  if(locked)return[p("rightShoulder","Missile"),p("leftTrigger","Focus")];
+  if(locking)return[p("leftTrigger","Focus"),p("rightShoulder","Missile")];
+  if(always)return[p("rightTrigger","Cannon"),p("leftTrigger","Focus"),
+    p("rightShoulder","Missile"),p("buttonA","Boost")];
+  if(startPhase)return[p("buttonA","Boost"),p("buttonMenu","Pause"),
+    p("rightTrigger","Cannon"),p("leftTrigger","Focus")];
+  return[];
+}
+function updatePromptContext(force,incoming){
+  var hud=$("hud-pad-prompts");if(!hud)return;
+  if(incoming===undefined)
+    incoming=missiles.some(function(m){return m.life>0&&!m.friendly&&!m.broken;});
+  var chips=promptChips(incoming).slice(0,4);
+  var key=chips.join("|");
+  var now=performance.now();
+  if(key&&key!==promptContextKey){
+    promptContextKey=key;
+    promptShownUntil=now+(now-flightStartedAt<6000?6500:4500);
+  }
+  var show=chips.length>0&&(SET.padPrompts==="always"||incoming||
+    now<promptShownUntil);
+  var html=show?key:"";
+  if(force||html!==promptHtmlCache){
+    promptHtmlCache=html;
+    hud.innerHTML=html;
+    hud.classList.toggle("hidden",!show);
+  }
 }
 function projectToScreen(pos){
   V1.copy(pos).project(camera);
@@ -3387,12 +3946,15 @@ function updateEnemyLabels(){
   if(mode==="flying"&&player){
     var sorted=enemies.filter(function(e){return !e.dead;}).sort(function(a,b){
       return a.pos.distanceToSquared(player.pos)-b.pos.distanceToSquared(player.pos);});
-    for(var i=0;i<sorted.length&&shown<14;i++){
+    /* declutter: nearest few only, and never inside the banner/warning
+       stack at the top or the instrument row at the bottom */
+    var topClear=150*uiScaleFactor,botClear=innerHeight-96*uiScaleFactor;
+    for(var i=0;i<sorted.length&&shown<6;i++){
       var e=sorted[i];
       var dist=player.pos.distanceTo(e.pos);
       if(dist>1500)continue;
       var p=projectToScreen(e.pos);
-      if(!p||p.x<0||p.x>innerWidth||p.y<0||p.y>innerHeight)continue;
+      if(!p||p.x<40||p.x>innerWidth-40||p.y<topClear||p.y>botClear)continue;
       var el=labelPool[shown++];
       el.className="elabel"+(e.kind==="ace"?" ace":"");
       el.style.left=p.x+"px";el.style.top=p.y+"px";
@@ -3401,29 +3963,50 @@ function updateEnemyLabels(){
   }
   for(var j=shown;j<labelPool.length;j++)labelPool[j].classList.add("hidden");
 }
+function clampHudPoint(x,y){
+  /* keep world-anchored markers out of the banner/warning/toast stack and
+     the bottom instrument row, so their text can never collide with them */
+  var size=viewportSize();
+  return{x:Math.max(44,Math.min(size.w-110,x)),
+         y:Math.max(158*uiScaleFactor,
+           Math.min(size.h-130*uiScaleFactor,y))};
+}
+function clampLockPoint(x,y){
+  /* lockbox is taller: label above, name/distance/hull below */
+  var size=viewportSize();
+  return{x:Math.max(96,Math.min(size.w-96,x)),
+         y:Math.max(198*uiScaleFactor,
+           Math.min(size.h-172*uiScaleFactor,y))};
+}
 function updateMarkerAndLock(){
   var target=objectiveTarget();
   var marker=$("marker");
+  /* lockbox on the objective target makes the diamond redundant — one
+     marker per target, never two labels stacked on each other */
+  if(target&&lockTarget&&!lockTarget.dead&&target===lockTarget.pos)
+    target=null;
   if(target&&mode==="flying"){
     var p=projectToScreen(target);
     var dist=Math.round(player.pos.distanceTo(target)*3);
     if(p&&p.x>-60&&p.x<innerWidth+60&&p.y>-60&&p.y<innerHeight+60){
+      var cp=clampHudPoint(p.x,p.y);
       marker.classList.remove("hidden");
-      marker.style.left=p.x+"px";marker.style.top=p.y+"px";
+      marker.style.left=cp.x+"px";marker.style.top=cp.y+"px";
       $("marker-dist").textContent=dist+" m";
     }else{
       /* edge-clamped direction indicator */
       V1.copy(target).sub(player.pos);
       V2.set(0,0,-1).applyQuaternion(camera.quaternion);
       V3.set(1,0,0).applyQuaternion(camera.quaternion);
-      var right=V1.dot(V3),up=V1.dot(new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion));
+      var right=V1.dot(V3),up=V1.dot(V4.set(0,1,0).applyQuaternion(camera.quaternion));
       var fwd=V1.dot(V2);
       if(fwd<0){right=-right;up=-up;}
       var ang=Math.atan2(up,right);
       var cx=innerWidth/2+Math.cos(ang)*(Math.min(innerWidth,innerHeight)*0.36);
       var cy=innerHeight/2-Math.sin(ang)*(Math.min(innerWidth,innerHeight)*0.36);
+      var ecp=clampHudPoint(cx,cy);
       marker.classList.remove("hidden");
-      marker.style.left=cx+"px";marker.style.top=cy+"px";
+      marker.style.left=ecp.x+"px";marker.style.top=ecp.y+"px";
       $("marker-dist").textContent=dist+" m";
     }
   }else hideMarker();
@@ -3431,15 +4014,16 @@ function updateMarkerAndLock(){
   if(lockTarget&&!lockTarget.dead&&mode==="flying"){
     var lp=projectToScreen(lockTarget.pos);
     if(lp&&lp.x>-80&&lp.x<innerWidth+80&&lp.y>-80&&lp.y<innerHeight+80){
+      var lcp=clampLockPoint(lp.x,lp.y);
       lock.classList.remove("hidden");
-      lock.style.left=lp.x+"px";lock.style.top=lp.y+"px";
+      lock.style.left=lcp.x+"px";lock.style.top=lcp.y+"px";
       lock.classList.toggle("locking",lockProgress<1);
       $("locktxt").textContent=lockProgress>=1?"LOCKED":"LOCKING "+Math.round(lockProgress*100)+"%";
       var hpPct=Math.max(0,Math.round(lockTarget.hp/lockTarget.maxHp*100));
       $("lockinfo").innerHTML=lockTarget.name+" · "+
         Math.round(player.pos.distanceTo(lockTarget.pos)*3)+" m"+
         '<div class="hpbar"><div class="hpfill" style="width:'+hpPct+'%"></div></div>';
-      var lpt=leadPoint(lockTarget,new THREE.Vector3());
+      var lpt=leadPoint(lockTarget,leadScratch);
       var lps=projectToScreen(lpt);
       if(lps&&lockTarget.kind!=="turret"&&lockTarget.kind!=="sam"&&lockTarget.kind!=="depot"){
         lead.classList.remove("hidden");
@@ -3456,7 +4040,7 @@ function updateMarkerAndLock(){
       V1.copy(lockTarget.pos).sub(player.pos);
       V2.set(0,0,-1).applyQuaternion(camera.quaternion);
       V3.set(1,0,0).applyQuaternion(camera.quaternion);
-      var rgt=V1.dot(V3),up=V1.dot(new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion));
+      var rgt=V1.dot(V3),up=V1.dot(V4.set(0,1,0).applyQuaternion(camera.quaternion));
       if(V1.dot(V2)<0){rgt=-rgt;up=-up;}
       var ang2=Math.atan2(up,rgt);
       var rad=Math.min(innerWidth,innerHeight)*0.4;
@@ -3473,7 +4057,7 @@ function updateMarkerAndLock(){
     V1.copy(incomingM.mesh.position).sub(player.pos);
     V2.set(0,0,-1).applyQuaternion(camera.quaternion);
     V3.set(1,0,0).applyQuaternion(camera.quaternion);
-    var mr=V1.dot(V3),mu=V1.dot(new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion));
+    var mr=V1.dot(V3),mu=V1.dot(V4.set(0,1,0).applyQuaternion(camera.quaternion));
     if(V1.dot(V2)<0){mr=-mr;mu=-mu;}
     var mang=Math.atan2(mu,mr),mrad=Math.min(innerWidth,innerHeight)*0.3;
     ma.classList.remove("hidden");
@@ -3504,6 +4088,7 @@ function drawRadar(){
   if(radarFilter!==1)groundTargets.forEach(function(t){if(!t.dead)plot(t.pos,"#ffc456",5);});
   if(radarFilter!==2)enemies.forEach(function(e){if(!e.dead)plot(e.pos,e.bounty?"#b48cff":"#ff5348",e.bounty?7:5);});
   rings.forEach(function(r){if(!r.done)plot(r.pos,"#ffd98a",5);});
+  pickups.forEach(function(pk){if(pk.life>0)plot(pk.pos,"#7dff9e",6);});
   plot(towerPos,"#6ee7ff",5);
   /* player wedge */
   g.fillStyle="#fff";g.beginPath();
@@ -3540,15 +4125,16 @@ function updateCamera(dt){
     return;
   }
   if(!player)return;
-  camQ.slerp(player.quat,1-Math.pow(0.0006,dt));
+  var rp=player.renderPos||player.pos,rq=player.renderQuat||player.quat;
+  camQ.slerp(rq,1-Math.pow(0.0006,dt));
   var aspectScale=camera.aspect<0.8?2.15:camera.aspect<1.25?1.35:1;
   if(camMode===1&&mode==="flying"&&!player.dead){
     /* cockpit: sit in the jet, hide the airframe */
     player.mesh.visible=false;
-    V1.set(0,1.35,-1.2).applyQuaternion(player.quat).add(player.pos);
+    V1.set(0,1.35,-1.2).applyQuaternion(rq).add(rp);
     camera.position.copy(V1);
-    camera.up.set(0,1,0).applyQuaternion(player.quat);
-    V2.set(0,0.9,-60).applyQuaternion(player.quat).add(player.pos);
+    camera.up.set(0,1,0).applyQuaternion(rq);
+    V2.set(0,0.9,-60).applyQuaternion(rq).add(rp);
     camera.lookAt(V2);
     var cfov=input.boost?79:69;
     if(Math.abs(camera.fov-cfov)>0.1){camera.fov+=(cfov-camera.fov)*Math.min(1,dt*4);
@@ -3562,27 +4148,28 @@ function updateCamera(dt){
   var pitchTarget=input.lookBack?0:input.lookY*0.55; /* lookY: up positive */
   camYawOff+=(yawTarget-camYawOff)*Math.min(1,dt*(input.lookX||input.lookBack?7:3.2));
   camPitchOff+=(pitchTarget-camPitchOff)*Math.min(1,dt*(input.lookY?7:3.2));
-  var effQ=camQ.clone().multiply(new THREE.Quaternion()
-    .setFromEuler(new THREE.Euler(camPitchOff,camYawOff,0,"YXZ")));
+  EULER1.set(camPitchOff,camYawOff,0,"YXZ");
+  var effQ=Q2.copy(camQ).multiply(Q1.setFromEuler(EULER1));
   var focus=input.focusAim&&mode==="flying";
-  var back=(camMode===2?23:focus?8:input.boost?14:11)*aspectScale;
-  V1.set(0,(camMode===2?6.5:focus?2.4:3.4)*aspectScale,back).applyQuaternion(effQ).add(player.pos);
-  /* keep camera out of the ground */
+  /* Focus Aim zooms FOV only — camera position/orientation do not change */
+  var back=(camMode===2?23:input.boost?14:11)*aspectScale;
+  V1.set(0,(camMode===2?6.5:3.4)*aspectScale,back).applyQuaternion(effQ).add(rp);
+  /* keep camera out of the ground, smoothed so terrain avoidance can
+     never jerk the view */
   var minY=heightAt(V1.x,V1.z)+4;
-  if(V1.y<minY)V1.y=minY;
+  camMinYSmooth+=(minY-camMinYSmooth)*Math.min(1,dt*5);
+  if(V1.y<camMinYSmooth)V1.y=camMinYSmooth;
   camera.position.lerp(V1,1-Math.pow(0.0001,dt));
   if(shake>0.01&&!reducedMotion){
-    camera.position.x+=(Math.random()-0.5)*shake*1.6;
-    camera.position.y+=(Math.random()-0.5)*shake*1.6;
+    /* smooth deterministic shake, not per-frame random jitter */
+    camera.position.x+=Math.sin(elapsed*47)*shake*0.45;
+    camera.position.y+=Math.cos(elapsed*39)*shake*0.45;
     shake*=Math.pow(0.02,dt);
   }
-  V2.set(0,1.6,-36).applyQuaternion(effQ).add(player.pos);
-  /* look toward the locked target: gentle normally, framed in tracking/focus */
-  if(lockTarget&&!lockTarget.dead&&mode==="flying"&&!input.lookBack){
-    V3.copy(lockTarget.pos).sub(player.pos).normalize()
-      .multiplyScalar(42).add(player.pos);
-    V2.lerp(V3,input.trackingCam?0.72:focus?0.45:0.2);
-  }
+  V2.set(0,1.6,-36).applyQuaternion(effQ).add(rp);
+  /* Camera orientation comes ONLY from aircraft heading + the player's
+     right-stick look. Lock-on is a weapon/UI system: acquiring, switching
+     or losing a lock must never rotate, snap or steer the camera. */
   camera.up.set(0,1,0).applyQuaternion(effQ);
   camera.lookAt(V2);
   var spdFov=THREE.MathUtils.clamp(player.speed/stats().maxSpeed-0.75,0,0.85)*11;
@@ -3821,6 +4408,32 @@ function renderSettings(){
     segRow("fpsCap","Frame rate cap",
       "Auto follows your display (up to 120 fps). 30 or 60 reduces heat and battery use on phones.",
       [["auto","Auto"],["60","60"],["30","30"]],SET.fpsCap)+
+    '<div class="set-row"><div class="grow"><div class="name">Fullscreen</div>'+
+      '<div class="desc" id="set-fs-desc">'+fullscreenDescText()+'</div></div>'+
+      '<button class="btn fs-btn" id="set-fullscreen">'+fullscreenLabel()+'</button></div>'+
+    segRow("controlUi","Control UI",
+      "Auto: use a controller and ALL control UI hides (touch stick, buttons "+
+      "and prompt chips — instruments stay); touch the screen to bring touch "+
+      "controls back. Always Show keeps control UI up; Never hides it all.",
+      [["auto","Auto"],["always","Always Show"],["never","Never"]],SET.controlUi)+
+    segRow("touchControls","Touch controls",
+      "Auto shows the stick and buttons on touch screens until a controller, "+
+      "keyboard or mouse takes over. Always / Never force it.",
+      [["auto","Auto"],["always","Always"],["never","Never"]],SET.touchControls)+
+    segRow("padPrompts","Control prompts",
+      "Auto shows only context-relevant prompts (Focus/Missile with a lock, "+
+      "Flares when a missile is inbound) and fades them out. Always keeps a "+
+      "core set up. Off hides prompts entirely.",
+      [["auto","Auto"],["always","Always"],["off","Off"]],SET.padPrompts)+
+    segRow("hudScale","HUD scale",
+      "Auto scales the HUD and menus up for tablets, desktops and TVs from "+
+      "the phone-landscape baseline. Pick a percentage to override.",
+      [["auto","Auto"],["80","80%"],["100","100%"],["120","120%"],["150","150%"]],
+      SET.hudScale)+
+    segRow("hudOpacity","HUD opacity",
+      "How solid the instruments, radar and objective banner are. Warnings "+
+      "always stay fully opaque.",
+      [["100","100%"],["85","85%"],["70","70%"]],SET.hudOpacity)+
     segRow("peacefulFree","Peaceful free flight",
       "Free Flight with no hostiles at all — just ring challenges, low gates and the view.",
       [["false","Off"],["true","On"]],SET.peacefulFree)+
@@ -3833,7 +4446,7 @@ function renderSettings(){
       '<input type="range" id="set-pad" min="0.4" max="1.8" step="0.05" value="'+SET.padSens+'">'+
       '<span class="set-val" id="set-pad-val">'+SET.padSens.toFixed(2)+"×</span></div>"+
     segRow("rz-assist","Aim assist",
-      "Auto follows AI Scale (strong magnetism low, near-off at Ace). "+
+      "Auto follows AI Scale (strong tracer convergence low, near-off at Ace). "+
       "Strong/Weak/Off force it regardless of difficulty.",
       [["auto","Auto"],["strong","Strong"],["weak","Weak"],["off","Off"]],
       SET.realism.assist)+
@@ -3853,7 +4466,7 @@ function renderSettings(){
       "by flaring, notching (beaming) or terrain masking. Enemies flare yours back.",
       [["auto","Auto"],["on","On"],["off","Off"]],SET.realism.missiles)+
     segRow("rz-damage","Damage model",
-      "Auto: fast hull regen low, none at Hard+; damage then degrades thrust, "+
+      "Auto: damage degrades thrust, "+
       "controls and radar, with engine fire when critical.",
       [["auto","Auto"],["on","On"],["off","Off"]],SET.realism.damage)+
     segRow("invertY","Invert Y","Stick up = nose down, flight-sim style.",
@@ -3865,7 +4478,7 @@ function renderSettings(){
     segRow("sound","Sound","Engine, weapons, lock tones and explosions.",
       [["true","On"],["false","Off"]],!muted)+
     '<div class="set-row"><div class="grow"><div class="name">Focus-aim assist</div>'+
-      '<div class="desc">How strongly Focus Aim ('+glyphLabel("leftTrigger")+' / F / AIM) nudges your nose to the lead point.</div></div>'+
+      '<div class="desc">How strongly tracers converge on the lead pipper in Focus Aim ('+glyphLabel("leftTrigger")+' / F / AIM). It never moves your aircraft or camera.</div></div>'+
       '<input type="range" id="set-assist" min="0" max="1" step="0.05" value="'+SET.aimAssist+'">'+
       '<span class="set-val" id="set-assist-val">'+Math.round(SET.aimAssist*100)+"%</span></div>"+
     '<div class="set-row"><div class="grow"><div class="name">Controller deadzone</div>'+
@@ -3874,6 +4487,22 @@ function renderSettings(){
       '<span class="set-val" id="set-dz-val">'+SET.padDeadzone.toFixed(2)+"</span></div>"+
     segRow("rumble","Controller rumble","Vibration on fire, damage, lock and explosions.",
       [["true","On"],["false","Off"]],SET.rumble)+
+    segRow("hullRegen","Hull regen",
+      "Off (default): hull damage persists for the whole flight at every "+
+      "difficulty — repair with green pickups from destroyed aces/ground "+
+      "targets, or fly low over the friendly base tower. On: hull slowly "+
+      "repairs out of combat (rate scales with AI Scale, none at Hard+).",
+      [["false","Off"],["true","On"]],SET.hullRegen)+
+    segRow("gunCooldown","Gun cooldown",
+      "On (default): sustained cannon fire builds heat — about 3.5s of "+
+      "holding the trigger overheats and locks the gun until it vents "+
+      "below 30%. Short bursts never overheat. Cannon upgrades add heat "+
+      "capacity and cooling. Off: unlimited fire.",
+      [["true","On"],["false","Off"]],SET.gunCooldown)+
+    segRow("fpsOverlay","FPS overlay",
+      "Small frame-rate + frame-time graph in the flight instrument box. "+
+      "Screenshot it if flying feels stuttery — real device numbers beat guesses.",
+      [["false","Off"],["true","On"]],SET.fpsOverlay)+
     (S.missionsDone["m50"]?
       segRow("ngPlus","New Game+","Tougher enemies, double cash. For pilots who finished the siege.",
         [["false","Off"],["true","On"]],S.ngPlus):
@@ -3897,12 +4526,17 @@ function renderSettings(){
         else if(key==="ngPlus"){S.ngPlus=val==="true";
           toast("New Game+ "+(S.ngPlus?"on — double cash, tougher skies":"off"));}
         else if(key==="invertY"||key==="autoLevel"||key==="music"||key==="rumble"||
-          key==="peacefulFree")SET[key]=val==="true";
+          key==="peacefulFree"||key==="hullRegen"||key==="fpsOverlay"||
+          key==="gunCooldown")SET[key]=val==="true";
         else if(key==="difficulty")setDifficulty(val);
         else if(key.indexOf("rz-")===0)SET.realism[key.slice(3)]=val;
         else SET[key]=val;
         if(key==="quality"){autoScale=1;applyQuality();}
         if(key==="music")updateMusic();
+        if(key==="hudScale"||key==="hudOpacity")applyUiScale();
+        if(key==="fpsOverlay")updateFpsOverlayVisibility();
+        if(key==="controlUi"||key==="touchControls"||key==="padPrompts"){
+          updateTouchVisibility();updatePromptContext(true);syncChrome();}
         persistSettings();syncAiControls();
         renderSettings();
         /* re-render replaces the DOM: put focus back on the same toggle */
@@ -4020,11 +4654,72 @@ function renderBounties(){
 }
 /* ============================== input ============================== */
 function isTouchDevice(){return matchMedia("(pointer: coarse)").matches||"ontouchstart" in window;}
+/* ---- v2.4 last-input-device detection ----------------------------------
+   Control UI follows whoever touched the controls last:
+   - gamepad actively used  -> ALL control UI hides (touch stick/buttons AND
+     prompt chips); instruments (speed/alt/hull/counts/radar/warnings) stay.
+   - touching the screen    -> touch controls come back.
+   - keyboard / mouse       -> minimal keyboard hints, no touch UI.
+   Settings: Control UI Auto/Always Show/Never is the master switch;
+   Touch Controls and Control Prompts refine it when it allows showing. */
+var lastInput=null,touchVisibleNow=false,flightStartedAt=0;
+var promptContextKey="",promptShownUntil=0,promptHtmlCache=null;
+var padChipFadeT=null,padChipFaded=false;
+function defaultInput(){return isTouchDevice()?"touch":"keyboard";}
+function noteInput(kind){
+  if(!kind||kind===lastInput)return;
+  var prev=lastInput;lastInput=kind;
+  document.body.setAttribute("data-last-input",kind);
+  if(kind==="pad"&&SET.controlUi==="auto"&&mode==="flying"&&
+     !SET.controlHintShown){
+    SET.controlHintShown=true;persistSettings();
+    toast("Controller detected — touch controls hidden");
+  }
+  updateTouchVisibility();
+  if(typeof updatePromptContext==="function")updatePromptContext(true);
+}
+function touchShouldShow(){
+  if(mode!=="flying")return false;
+  if(SET.controlUi==="never"||SET.touchControls==="never")return false;
+  if(SET.controlUi==="auto"&&lastInput==="pad")return false;
+  if(SET.touchControls==="always")return true;
+  /* Auto: touch devices, unless keyboard/mouse took over last */
+  return isTouchDevice()&&lastInput!=="keyboard"&&lastInput!=="mouse";
+}
 function updateTouchVisibility(){
-  /* Always show on touch devices during flight, pad or no pad: the on-screen
-     stick is the fallback if a controller's axes ever misbehave. */
-  $("touch").classList.toggle("hidden",
-    !(mode==="flying"&&isTouchDevice()));
+  var show=touchShouldShow();
+  if(touchVisibleNow&&!show){
+    /* hiding mid-hold must not leave phantom inputs behind */
+    touchFire=false;touchBoost=false;touchAim=false;thrHold=0;
+    stickPointerId=null;input.stickX=0;input.stickY=0;input.stickActive=false;
+    resetStickVisual();
+    Array.prototype.forEach.call(document.querySelectorAll(".tbtn.on"),
+      function(el){el.classList.remove("on");});
+  }
+  touchVisibleNow=show;
+  $("touch").classList.toggle("hidden",!show);
+  document.body.classList.toggle("touch-visible",show);
+  syncChrome();
+}
+/* Top bar + pause button + pad chip, by mode and last input. Cash/rank/
+   sound are menu furniture (CSS hides .meta in flight); the pad chip is a
+   small brand label that fades a few seconds after connecting. */
+function syncChrome(){
+  document.body.classList.toggle("flying",mode==="flying");
+  document.body.setAttribute("data-mode",mode);
+  var pauseBtn=$("btn-pause");
+  if(pauseBtn)pauseBtn.classList.toggle("hidden",
+    !(mode==="flying"&&!touchVisibleNow&&SET.controlUi!=="never"&&
+      !(SET.controlUi==="auto"&&lastInput==="pad")));
+  var chip=$("pad-chip");
+  if(chip)chip.classList.toggle("hidden",
+    !input.padActive||(mode==="flying"&&padChipFaded));
+  if(chip)chip.classList.toggle("faded",mode==="flying"&&padChipFaded);
+}
+function showPadChipBriefly(){
+  padChipFaded=false;syncChrome();
+  clearTimeout(padChipFadeT);
+  padChipFadeT=setTimeout(function(){padChipFaded=true;syncChrome();},4000);
 }
 function cycleCamera(){
   camMode=(camMode+1)%3;
@@ -4072,6 +4767,8 @@ function openObjectives(){
   $("objectives-body").innerHTML='<div class="list">'+rows+"</div>";
   showScreen("scr-objectives");
   $("touch").classList.add("hidden");
+  document.body.classList.remove("warn-active");
+  syncChrome();
 }
 function pauseGame(){
   if(mode!=="flying")return;
@@ -4081,11 +4778,16 @@ function pauseGame(){
   renderAiControls();
   showScreen("scr-pause");
   $("touch").classList.add("hidden");
+  document.body.classList.remove("warn-active");
+  syncChrome();updateFullscreenUI();
 }
 function resumeGame(){
   if(mode!=="paused")return;
   clearHeldInputs();returnToScreen=null;
-  mode="flying";showScreen(null);updateTouchVisibility();audioInit();checkRotate();
+  mode="flying";flightStartedAt=performance.now();
+  promptContextKey="";promptShownUntil=0;
+  showScreen(null);showObjective();updateTouchVisibility();syncChrome();
+  audioInit();checkRotate();
   setWakeLockWanted(true);
 }
 addEventListener("keydown",function(ev){
@@ -4095,7 +4797,8 @@ addEventListener("keydown",function(ev){
   keys[k]=true;keys[ev.key]=true;
   if([" ","arrowup","arrowdown","arrowleft","arrowright"].indexOf(k)>=0)ev.preventDefault();
   if(ev.repeat)return;   /* held key: state is set, toggles fire exactly once */
-  audioInit();
+  audioInit();noteInput("keyboard");
+  if(k==="u"||(ev.altKey&&k==="enter")){toggleFullscreen();return;}
   if(k==="m"){toggleMute();return;}
   if(k==="t"){toggleMouseSteer();return;}
   if(mode!=="flying"){
@@ -4120,8 +4823,7 @@ addEventListener("keydown",function(ev){
   if(k==="g"||k==="enter")tryFireMissile();
   if(k==="v")deployFlares();
   if(k==="x")switchLockTarget();
-  if(k==="h"){input.trackingCam=!input.trackingCam;
-    toast("Tracking camera "+(input.trackingCam?"on":"off"));sfx("click");}
+  if(k==="h"){camYawOff=0;camPitchOff=0;toast("Camera recentered");sfx("click");}
   if(k==="b")bKeyDownAt=elapsed;
   if(k==="q"&&player)player.throttle=Math.max(0.15,player.throttle-0.15);
   if(k==="e"&&player)player.throttle=Math.min(1,player.throttle+0.15);
@@ -4204,7 +4906,13 @@ document.addEventListener("visibilitychange",function(){
     if(wakeLockWanted)requestWakeLock();
   }
 });
-addEventListener("pointerdown",function(){audioInit();});
+addEventListener("pointerdown",function(ev){
+  audioInit();
+  /* last-input detection: a touch brings touch controls back, a mouse
+     click hands over to keyboard/mouse hints */
+  noteInput(ev.pointerType==="touch"||ev.pointerType==="pen"?"touch":
+    ev.pointerType==="mouse"?"mouse":(isTouchDevice()?"touch":"mouse"));
+});
 addEventListener("keydown",function(){audioInit();});
 function bindHold(id,on,off){
   var el=$(id),activeId=null;
@@ -4241,8 +4949,12 @@ function initTouch(){
      follows proportionally, release recenters. Tracked by pointerId so
      GUN/AIM fingers never cancel it. */
   var stick=$("stick"),nub=$("sticknub"),zone=$("stickzone");
-  var RADIUS=66;
+  function stickRadius(){
+    var r=stick.getBoundingClientRect();
+    return Math.max(44,(r.width||118)/2);
+  }
   function stickMove(ev){
+    var RADIUS=stickRadius();
     var dx=(ev.clientX-stickOriginX)/RADIUS;
     var dy=(ev.clientY-stickOriginY)/RADIUS;
     var len=Math.hypot(dx,dy);
@@ -4255,7 +4967,10 @@ function initTouch(){
     if(stickPointerId!==null)return;    /* first finger owns the stick */
     ev.preventDefault();audioInit();
     stickPointerId=ev.pointerId;
-    stickOriginX=ev.clientX;stickOriginY=ev.clientY;
+    var RADIUS=stickRadius(),size=viewportSize();
+    /* floating base stays fully on screen, wherever the thumb lands */
+    stickOriginX=Math.max(RADIUS+6,Math.min(size.w-RADIUS-6,ev.clientX));
+    stickOriginY=Math.max(RADIUS+6,Math.min(size.h-RADIUS-6,ev.clientY));
     stick.style.left=(stickOriginX-RADIUS)+"px";
     stick.style.top=(stickOriginY-RADIUS)+"px";
     stick.style.bottom="auto";
@@ -4301,13 +5016,15 @@ function applySaveData(data,rebuild){
   S=Object.assign(freshState(),data);
   if(!S.owned[S.jet])S.jet="kestrel";
   if(S.settings){SET=Object.assign(SET,S.settings);
+    if(S.settings.hullRegen===undefined)SET.hullRegen=false; /* pre-toggle save */
     if(S.settings.aiScale==null&&DIFF_PRESETS[SET.difficulty]!=null)
       SET.aiScale=DIFF_PRESETS[SET.difficulty];
     SET.realism=Object.assign({stall:"auto",gloc:"auto",energy:"auto",
       missiles:"auto",damage:"auto",assist:"auto"},S.settings.realism||{});
     sanitizeSettings();
     muted=!!SET.muted;
-    autoScale=1;applyQuality();updateMusic();}
+    autoScale=1;applyQuality();updateMusic();applyUiScale();
+    updateTouchVisibility();updatePromptContext(true);}
   if(rebuild&&typeof scene!=="undefined"&&scene){
     makePlayer();refreshMenu();updateTopBar();
     var mb=$("btn-mute");
@@ -4675,10 +5392,18 @@ var knownPads={},prevProfilesByIndex={},padSnapshot=null;
 var padNavDirX=0,padNavDirY=0,padNavNextAt=0,r3DownAt=0,padToastT=null;
 function padBrandOf(id){
   var s=String(id||"").toLowerCase();
-  if(/xbox|xinput|microsoft|045e/.test(s))return"xbox";
   if(/dualsense|dualshock|playstation|sony|054c/.test(s))return"playstation";
   if(/switch|nintendo|057e|pro controller/.test(s))return"switch";
+  /* GameSir (e.g. X5 Lite) and friends print Xbox labels: A/B/X/Y, LB/RB,
+     LT/RT, View/Menu — never the generic L1/L2/R1 set. */
+  if(/xbox|xinput|microsoft|045e|gamesir|8bitdo|gulikit|flydigi|easysmx|powera/.test(s))
+    return"xbox";
   return"generic";
+}
+function brandDisplayName(profile){
+  if(profile&&/gamesir/i.test(profile.id||""))return"GameSir (Xbox layout)";
+  var b=profile?profile.brand:activePadBrand;
+  return (PAD_GLYPHS[b]||PAD_GLYPHS.generic).brandName;
 }
 function glyphLabel(el,brand){
   var g=PAD_GLYPHS[brand||activePadBrand]||PAD_GLYPHS.generic;
@@ -4811,6 +5536,13 @@ function profileActivity(profile,prev){
   return{edge:edge,active:active||edge};
 }
 function showPadToast(html,warn){
+  /* in flight, system messages use the reserved toast zone below the
+     warning zone — never a floating pill over the objective banner */
+  if(mode==="flying"){
+    var tmp=document.createElement("div");tmp.innerHTML=html;
+    toast(tmp.textContent.replace(/\s+/g," ").trim());
+    return;
+  }
   var el=$("pad-toast");if(!el)return;
   el.innerHTML=html;
   el.classList.toggle("warn",!!warn);
@@ -4822,10 +5554,13 @@ function setPadActive(active,name){
   input.padActive=active;
   document.body.classList.toggle("gamepad-active",active);
   var chip=$("pad-chip");
-  chip.classList.toggle("hidden",!active);
   if(active&&name){
-    chip.textContent="PAD · "+padShortName(name).slice(0,22);
+    /* small brand chip only — no permanent truncated pad-name pill */
+    var short=/gamesir/i.test(name)?"GameSir":
+      (PAD_GLYPHS[activePadBrand]||PAD_GLYPHS.generic).brandName;
+    chip.textContent="PAD · "+short;
     chip.title="Controller: "+name;
+    showPadChipBriefly();
   }
   var status=$("menu-pad-status");
   if(status){
@@ -4844,8 +5579,10 @@ function setPadActive(active,name){
     padLookBack=false;
     input.padPitch=0;input.padRoll=0;input.lookX=0;input.lookY=0;
     input.lookBack=false;padSnapshot=null;activeProfile=null;
-    padNavDirX=0;padNavDirY=0;}
-  updateTouchVisibility();
+    padNavDirX=0;padNavDirY=0;
+    /* pad gone: hand control UI back to touch/keyboard */
+    if(lastInput==="pad")lastInput=defaultInput();}
+  updateTouchVisibility();syncChrome();
 }
 /* Onscreen prompts always match the connected (active) controller. */
 function renderPadPrompts(){
@@ -4860,16 +5597,9 @@ function renderPadPrompts(){
     glyphChip("buttonA")+" Select &nbsp;"+glyphChip("buttonB")+" Back &nbsp;"+
     glyphChip("buttonMenu")+" Resume &nbsp;"+
     glyphChip("buttonOptions")+" Objectives";
-  var hud=$("hud-pad-prompts");
-  if(hud){
-    hud.innerHTML=promptHtml("rightTrigger","Cannon")+
-      promptHtml("leftTrigger","Focus")+
-      promptHtml("rightShoulder","Missile")+
-      promptHtml("leftShoulder","Flares")+
-      promptHtml("buttonA","Boost")+
-      promptHtml("buttonMenu","Pause");
-    hud.classList.toggle("hidden",!input.padActive);
-  }
+  /* flight prompts are contextual now (max 4, fading) — see
+     updatePromptContext; menu/pause hints above are navigation UI and stay */
+  promptHtmlCache=null;updatePromptContext(true);
   renderControls();
   padTestNextAt=0;updatePadTestPanels();
 }
@@ -4885,7 +5615,7 @@ function renderControls(){
   var p=activeProfile;
   var head=$("controls-pad-name");
   if(head)head.textContent=p?
-    "Showing prompts for your "+PAD_GLYPHS[p.brand].brandName+
+    "Showing prompts for your "+brandDisplayName(p)+
       " controller: "+p.name:
     "No controller connected — showing the generic layout. Press any "+
       "button on your controller and these prompts will match it.";
@@ -4913,7 +5643,7 @@ function renderControls(){
     '<div class="profile-group"><h3>Thumbsticks</h3>'+
       bindRow("leftThumbstick","Pitch + roll · menus: move selection","leftThumbstick")+
       bindRow("rightThumbstick","Camera look-around · menus: move selection","rightThumbstick")+
-      bindRow("leftThumbstickButton","Target-tracking camera","leftThumbstickButton",
+      bindRow("leftThumbstickButton","Recenter camera (manual)","leftThumbstickButton",
         missing("leftThumbstickButton","the H key"))+
       bindRow("rightThumbstickButton","Look back (hold), tap to recenter camera","rightThumbstickButton",
         missing("rightThumbstickButton","the B key"))+
@@ -5019,6 +5749,10 @@ function pollGamepad(dt){
     showPadToast(glyphChip("buttonA",np.brand)+" "+
       escapeHtml(np.name)+" connected");
   });
+  /* connected AND actively used -> pad is the last input device, which
+     hides all control UI in flight (Control UI = Auto) */
+  if(indices.some(function(idx){return activity[idx].active;}))
+    noteInput("pad");
   function held(el){return !!(p[el]&&p[el].isPressed);}
   function edge(el){
     return held(el)&&!(prev&&prev[el]&&prev[el].isPressed);
@@ -5048,8 +5782,8 @@ function pollGamepad(dt){
     if(edge("buttonX"))switchLockTarget();
     if(edge("buttonY"))cycleCamera();
     if(edge("leftThumbstickButton")){
-      input.trackingCam=!input.trackingCam;
-      toast("Tracking camera "+(input.trackingCam?"on":"off"));sfx("click");}
+      /* L3: manual camera recenter only — no target tracking, ever */
+      camYawOff=0;camPitchOff=0;toast("Camera recentered");sfx("click");}
     if(edge("rightThumbstickButton"))r3DownAt=elapsed;
     if(!held("rightThumbstickButton")&&r3DownAt&&elapsed-r3DownAt<0.35){
       camYawOff=0;camPitchOff=0;toast("Camera recentered");}
@@ -5158,7 +5892,7 @@ function padTestHtml(){
     if(i===1||i===3)val=-val;   /* web y-down -> Apple y-up */
     return "["+i+"] "+val.toFixed(2);}).join("  ");
   return '<div class="test-head">'+escapeHtml(p.name)+" · "+
-    PAD_GLYPHS[p.brand].brandName+" prompts</div>"+
+    brandDisplayName(p)+" prompts</div>"+
     '<div class="test-meta">Pad: '+escapeHtml(p.id)+
     "<br>Mapping: "+escapeHtml(p.mapping||"(empty — non-standard, axes 0-3 used)")+
     " · Index: "+p.index+" · Buttons: "+p.rawButtons.length+
@@ -5215,6 +5949,7 @@ function checkRotate(){
     rotatePaused=true;mode="paused";engineSound(0,false,false);
     $("touch").classList.add("hidden");
     $("rotate").classList.remove("hidden");
+    syncChrome();
     return;
   }
   if(rotatePaused){
@@ -5230,37 +5965,98 @@ function isStandalone(){
   return (window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||
     navigator.standalone===true;
 }
+/* ---- fullscreen: menu, pause, Settings and Help buttons + U key -------
+   Feature-detected; iPhone Safari has no element fullscreen, so there the
+   button explains Share -> Add to Home Screen instead of failing silently.
+   Standalone (Home Screen) already is fullscreen and says so. */
+function canFullscreen(){
+  return !!(document.documentElement.requestFullscreen||
+    document.documentElement.webkitRequestFullscreen);
+}
+function isFullscreen(){
+  return !!(document.fullscreenElement||document.webkitFullscreenElement);
+}
+function fullscreenLabel(){
+  if(isStandalone())return"⛶ Fullscreen ✓ · Home Screen";
+  if(isFullscreen())return"⛶ Exit fullscreen";
+  if(!canFullscreen())return"⛶ Fullscreen · Add to Home Screen";
+  return"⛶ Enter fullscreen";
+}
+function fullscreenDescText(){
+  if(isStandalone())
+    return"Already fullscreen — running standalone from your Home Screen.";
+  if(isFullscreen())return"Fullscreen now. Tap to exit (or press U).";
+  if(!canFullscreen())
+    return"This browser can't fullscreen a page (iPhone Safari). "+
+      "Share → Add to Home Screen, then launch from the icon.";
+  return"Fill the screen and lock to landscape where the browser allows. "+
+    "Also on the main menu and pause screen; U key toggles it.";
+}
+function updateFullscreenUI(){
+  var label=fullscreenLabel();
+  Array.prototype.forEach.call(document.querySelectorAll(".fs-btn"),
+    function(btn){
+      var span=btn.querySelector("#p-fs-label");
+      if(span)span.textContent=label;else btn.textContent=label;
+    });
+  var desc=$("set-fs-desc");
+  if(desc)desc.textContent=fullscreenDescText();
+  var note=$("help-fs-note");
+  if(note)note.textContent=fullscreenDescText();
+  var hs=$("help-standalone");
+  if(hs)hs.textContent=isStandalone()?
+    "Running from your Home Screen — standalone fullscreen, landscape, safe areas respected.":
+    "Running in a browser tab. Fully playable here; use ⛶ Fullscreen, or Add to Home Screen for true fullscreen on iPhone.";
+}
+function showFullscreenInstructions(){
+  showPadToast("For fullscreen here: Share → Add to Home Screen, "+
+    "then launch Sky Bounty from its icon.",true);
+  updateFullscreenUI();
+}
+function tryOrientationLock(){
+  try{
+    if(screen.orientation&&screen.orientation.lock){
+      var p=screen.orientation.lock("landscape");
+      if(p&&p.catch)p.catch(function(){});
+    }
+  }catch(e){}
+}
+function toggleFullscreen(){
+  audioInit();
+  if(isStandalone()){
+    showPadToast("Already fullscreen — running from your Home Screen.");
+    updateFullscreenUI();return;
+  }
+  if(isFullscreen()){
+    try{
+      var ex=(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+      if(ex&&ex.catch)ex.catch(function(){});
+    }catch(e){}
+    return;
+  }
+  if(!canFullscreen()){showFullscreenInstructions();return;}
+  try{
+    var el=document.documentElement;
+    var p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);
+    if(p&&p.then)p.then(tryOrientationLock).catch(showFullscreenInstructions);
+    else tryOrientationLock();
+  }catch(e){showFullscreenInstructions();}
+}
 function initPlatform(){
   if(isStandalone())document.body.classList.add("standalone");
-  $("help-standalone").textContent=isStandalone()?
-    "Running from your Home Screen — standalone fullscreen, landscape, safe areas respected.":
-    "Running in a browser tab. Fully playable here; Add to Home Screen for true fullscreen on iPhone.";
-  var fsBtn=$("help-fullscreen"),note=$("help-fs-note");
-  var canFs=!!(document.documentElement.requestFullscreen||
-    document.documentElement.webkitRequestFullscreen);
-  if(!canFs){
-    fsBtn.disabled=true;fsBtn.textContent="Fullscreen not available in this browser";
-    note.textContent="On iPhone: Share → Add to Home Screen, then launch from the icon. "+
-      "On iPad, desktop, and Android the button above works directly.";
-  }else{
-    note.textContent="Tip: rotate to landscape after entering fullscreen for the widest view.";
-    fsBtn.onclick=function(){
-      audioInit();
-      if(document.fullscreenElement||document.webkitFullscreenElement){
-        (document.exitFullscreen||document.webkitExitFullscreen).call(document);
-      }else{
-        var el=document.documentElement;
-        var p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);
-        if(p&&p.catch)p.catch(function(){});
-        if(screen.orientation&&screen.orientation.lock)
-          screen.orientation.lock("landscape").catch(function(){});
-      }
-    };
-    document.addEventListener("fullscreenchange",function(){
-      fsBtn.textContent=document.fullscreenElement?"Exit fullscreen":"Enter fullscreen";
-      checkRotate();
-    });
+  updateFullscreenUI();
+  /* one delegated handler covers menu / pause / Settings / Help buttons,
+     including the Settings one re-rendered with the list */
+  document.addEventListener("click",function(ev){
+    var btn=ev.target&&ev.target.closest?ev.target.closest(".fs-btn"):null;
+    if(btn){ev.preventDefault();toggleFullscreen();}
+  });
+  function onFsChange(){
+    resizeRenderer();applyUiScale();updateFullscreenUI();checkRotate();
+    if(isFullscreen())tryOrientationLock();
   }
+  document.addEventListener("fullscreenchange",onFsChange);
+  document.addEventListener("webkitfullscreenchange",onFsChange);
   $("rotate-continue").onclick=function(){
     rotateDismissed=true;$("rotate").classList.add("hidden");
     if(rotatePaused){rotatePaused=false;resumeGame();}
@@ -5370,7 +6166,53 @@ function wireUI(){
 }
 
 /* ============================== main loop ============================== */
-var lastT=performance.now(),acc=0,hudT=0,lastRenderAt=0;
+var lastT=performance.now(),acc=0,hudT=0,lastRenderAt=0,frameCount=0;
+/* frame-budgeted job queue for non-urgent work: cap ms per frame spent on
+   deferred updates, queue the rest — generation/streaming-style work must
+   never burst synchronously inside a frame */
+var frameJobs=[];
+function queueFrameJob(fn){frameJobs.push(fn);}
+function runFrameJobs(budgetMs,nowFn){
+  var now=nowFn||function(){return performance.now();};
+  var start=now(),ran=0;
+  while(frameJobs.length){
+    if(ran>0&&now()-start>=budgetMs)break;
+    frameJobs.shift()();ran++;
+  }
+  return ran;
+}
+/* FPS + frame-time overlay (Settings, off by default) */
+var frameTimes=[],fpsOverlayT=0;
+function updateFpsOverlayVisibility(){
+  var el=$("fps-overlay");
+  if(el)el.classList.toggle("hidden",!SET.fpsOverlay);
+}
+function updateFpsOverlay(rawDt){
+  if(!SET.fpsOverlay)return;
+  frameTimes.push(Math.min(100,rawDt*1000));
+  if(frameTimes.length>90)frameTimes.shift();
+  fpsOverlayT+=rawDt;
+  if(fpsOverlayT<0.25)return;
+  fpsOverlayT=0;
+  var el=$("fps-text");if(!el)return;
+  var worst=0;for(var i=0;i<frameTimes.length;i++)
+    if(frameTimes[i]>worst)worst=frameTimes[i];
+  el.textContent=Math.round(1000/Math.max(1,frameMsEMA))+" fps · "+
+    frameMsEMA.toFixed(1)+" ms avg · "+worst.toFixed(0)+" worst · res "+
+    Math.round(autoScale*100)+"%";
+  var c=$("fps-graph");if(!c)return;
+  var g=c.getContext("2d"),W=c.width,H=c.height;
+  g.clearRect(0,0,W,H);
+  g.strokeStyle="rgba(255,196,86,.8)";g.beginPath();
+  var ty=H-Math.min(H,(1000/60)/50*H);g.moveTo(0,ty);g.lineTo(W,ty);g.stroke();
+  g.fillStyle="#7dff9e";
+  var bw=W/90;
+  for(var j=0;j<frameTimes.length;j++){
+    var h=Math.min(H,frameTimes[j]/50*H);
+    g.fillStyle=frameTimes[j]>25?"#ff5348":"#7dff9e";
+    g.fillRect(j*bw,H-h,Math.max(1,bw-0.5),h);
+  }
+}
 function frame(now){
   requestAnimationFrame(frame);
   /* Frame-rate cap: Auto = display rate (up to 120), 60/30 for heat and
@@ -5393,10 +6235,20 @@ function frame(now){
       player.throttle=THREE.MathUtils.clamp(player.throttle+thrHold*dt*0.85,0.15,1);
     if(mode==="flying"&&player&&!player.dead){
       S.stats.flightTime+=dt;
-      /* fixed-step flight at 120 Hz for stable banking */
+      /* fixed-step flight at 120 Hz for stable banking; render state is
+         interpolated between physics states so fast rolls stay smooth
+         even when a frame hitches (adds at most one 8ms step of latency) */
+      prevPos.copy(player.pos);prevQuat.copy(player.quat);
       acc+=dt;var step=1/120,guard=0;
       while(acc>=step&&guard++<8){updatePlayer(step);acc-=step;}
       if(guard>=8)acc=0;
+      var alpha=Math.max(0,Math.min(1,acc/step));
+      player.renderPos.lerpVectors(prevPos,player.pos,alpha);
+      player.renderQuat.slerpQuaternions(prevQuat,player.quat,alpha);
+      if(!player.dead){
+        player.mesh.position.copy(player.renderPos);
+        player.mesh.quaternion.copy(player.renderQuat);
+      }
       updateEnemies(dt);
       updateMissiles(dt);
       updateBullets(dt);
@@ -5413,7 +6265,7 @@ function frame(now){
     updatePools(dt);
     WIND.value=elapsed;
     if(waterMesh)waterMesh.material.uniforms.uTime.value=elapsed;
-    adaptiveQuality(dt);
+    adaptiveQuality(dt,rawDt);
     var ch=$("crosshair");
     if(ch)ch.classList.toggle("firing",mode==="flying"&&input.fire);
     var gl=$("gloc");
@@ -5424,6 +6276,10 @@ function frame(now){
     if(sl)sl.style.opacity=(mode==="flying"&&player&&!player.dead&&!reducedMotion)?
       String(THREE.MathUtils.clamp((player.speed/stats().maxSpeed-0.78)*1.15,0,0.8)):"0";
     updateCamera(dt);
+    frameCount++;
+    if(frameCount%2===0)renderer.shadowMap.needsUpdate=true;
+    updateFpsOverlay(rawDt);
+    runFrameJobs(2);
     if(sunSprite){
       var sd=sunDirection();
       sunSprite.position.copy(camera.position).addScaledVector(sd,5600);
@@ -5437,13 +6293,17 @@ function init(){
   sanitizeSettings();
   loadAutosave();
   sanitizeSettings();
+  lastInput=defaultInput();
+  document.body.setAttribute("data-last-input",lastInput);
+  applyUiScale();
   buildWorld();
   initPools();
   makePlayer();
   wireUI();initTouch();initPlatform();
   $("btn-mute").textContent="Sound: "+(muted?"Off":"On");
   refreshMenu();renderPadPrompts();updateSaveNote();
-  showScreen("scr-menu");updateTopBar();
+  showScreen("scr-menu");updateTopBar();syncChrome();updateFullscreenUI();
+  updateFpsOverlayVisibility();
   requestAnimationFrame(frame);
   setTimeout(checkForUpdate,1500);
 }
@@ -5482,7 +6342,27 @@ window.SKYBOUNTY={state:function(){return S;},mode:function(){return mode;},
   menuAdjust:menuAdjust,clearHeldInputs:clearHeldInputs,
   renderer:function(){return renderer;},
   setLock:function(t){lockTarget=t;lockProgress=1;},
-  lockTarget:function(){return lockTarget;}};
+  lockTarget:function(){return lockTarget;},
+  lastInput:function(){return lastInput;},noteInput:noteInput,
+  touchVisible:function(){return touchVisibleNow;},
+  updateTouchVisibility:updateTouchVisibility,
+  updatePromptContext:updatePromptContext,promptChips:promptChips,
+  toggleFullscreen:toggleFullscreen,isStandalone:isStandalone,
+  isFullscreen:isFullscreen,canFullscreen:canFullscreen,
+  fullscreenLabel:fullscreenLabel,updateFullscreenUI:updateFullscreenUI,
+  uiScale:function(){return uiScaleFactor;},applyUiScale:applyUiScale,
+  autoUiScale:autoUiScale,padBrandOf:padBrandOf,
+  setObjective:setObjective,toast:toast,updateHUD:updateHUD,
+  pauseGame:pauseGame,resumeGame:resumeGame,syncChrome:syncChrome,
+  missiles:function(){return missiles;},launchMissile:launchMissile,
+  pickups:function(){return pickups;},spawnRepairPickup:spawnRepairPickup,
+  updatePickups:updatePickups,
+  dynResStep:dynResStep,autoScale:function(){return autoScale;},
+  frameMsEMA:function(){return frameMsEMA;},
+  queueFrameJob:queueFrameJob,runFrameJobs:runFrameJobs,
+  frameJobs:function(){return frameJobs;},
+  updateFpsOverlayVisibility:updateFpsOverlayVisibility,
+  playerFire:playerFire,burstCd:burstCd,camera:function(){return camera;}};
 window.JETGAME=window.SKYBOUNTY;
 init();
 </script>
