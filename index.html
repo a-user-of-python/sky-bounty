@@ -172,8 +172,20 @@
   }
   @media (pointer:coarse){#btn-mouse{display:none}}
   body.gamepad-active .gp-focus,body.kb-nav .gp-focus{outline:3px solid #ffc456!important;outline-offset:2px}
-  #pad-chip{border-color:rgba(126,226,160,.7)}
-  body.gamepad-active #touch{display:none!important}
+  #pad-chip{border-color:rgba(126,226,160,.7);max-width:40vw;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  /* Touch controls stay available even with a pad connected: if a pad's axes
+     ever misbehave, the on-screen stick is the fallback, not a hidden one. */
+  #stickzone{position:absolute;left:0;top:0;width:45%;height:100%;
+    pointer-events:auto;touch-action:none}
+  #menu-pad-status{margin-top:12px;font-size:14.5px;font-weight:700;color:#9fe8b4;line-height:1.45}
+  #menu-pad-status.none{color:#aebfd6;font-weight:600}
+  .pad-test-body{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13.5px;line-height:1.6;background:rgba(0,0,0,.38);
+    border:1px solid rgba(126,226,160,.45);border-radius:10px;padding:10px 12px;
+    white-space:pre-wrap;word-break:break-word;color:#d8f3dc;margin:8px 0 2px}
+  .panel{touch-action:pan-y;overscroll-behavior:contain}
+  input[type=range]{touch-action:pan-x}
   #rotate{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
     background:rgba(5,10,20,.88);padding:24px;text-align:center}
   #rotate .box{max-width:420px}
@@ -344,6 +356,7 @@
 
 <!-- touch -->
 <div id="touch" class="hidden">
+  <div id="stickzone" aria-label="Flight stick area — drag anywhere on the left side"></div>
   <div class="thr-btns">
     <button class="tbtn" id="t-thr-up" aria-label="Throttle up">THR +</button>
     <button class="tbtn" id="t-thr-dn" aria-label="Throttle down">THR −</button>
@@ -395,8 +408,9 @@
       <button class="btn danger" id="m-reset">Reset progress</button>
     </div>
     <div id="menu-ai"></div>
+    <p id="menu-pad-status" class="none">No controller detected — press any button on your controller to connect it. Touch and keyboard work too.</p>
     <p class="controls-note" id="save-note">Progress lives in this session. Copy a save code to keep it between visits.</p>
-    <p class="version-line">Sky Bounty v2.1</p>
+    <p class="version-line">Sky Bounty v2.2</p>
   </div>
 </section>
 
@@ -501,7 +515,7 @@
       <tr><td>Controller — flight</td><td><b>Left stick</b> pitch + roll (damped, sensitivity &
         invert in Settings) · <b>Right stick</b> camera look-around, release to recenter ·
         <b>A</b> hold afterburner · <b>B</b> hold airbrake ·
-        <b>D-pad ↑/↓</b> throttle steps · <b>Y</b> camera (chase / close / nose) ·
+        <b>D-pad ↑/↓</b> throttle steps · <b>Y</b> camera (Chase / Nose / Far) ·
         <b>L3</b> target-tracking camera · <b>R3</b> hold look back, tap recenter ·
         <b>Start</b> pause · <b>View/Back</b> objectives &amp; map.</td></tr>
       <tr><td>Controller — combat</td><td><b>RT</b> hold to shoot the cannon — it fires with or without LT held, lock or no lock
@@ -510,16 +524,24 @@
         off-screen targets · <b>RB</b> launch missile (homing if locked, straight if not) ·
         <b>LB</b> flares to break incoming missiles (watch the ⚠ direction arrow) ·
         <b>X</b> switch locked target · <b>D-pad ←/→</b> radar filter all/air/ground.
-        Menus: D-pad/stick + <b>A</b> confirm, <b>B</b> back, <b>LB/RB</b> switch tabs,
-        <b>LT/RT</b> fast-scroll. Rumble on fire/damage/lock if your pad supports it.</td></tr>
-      <tr><td>Touch</td><td>Left stick pitches &amp; banks (bank to turn). THR +/− sets throttle.
+        Menus: left stick / D-pad ↑↓ move focus, ←→ adjusts sliders and mission
+        chapters, <b>A</b> confirm, <b>B</b> back, <b>LB/RB</b> switch tabs,
+        <b>LT/RT</b> fast-scroll. Rumble on fire/damage/lock if your pad supports it.
+        If a stick ever misbehaves, the live <b>Controller test</b> readout below
+        (also in Settings) shows exactly what your controller is sending.</td></tr>
+      <tr><td>Touch</td><td>Drag anywhere on the left side of the screen to fly — the
+        stick appears under your thumb and pitches &amp; banks (bank to turn).
+        THR +/− sets throttle. Touch controls stay on screen even with a
+        controller connected, so they are always a fallback.
         <b>GUN</b> cannon (hold) · <b>FIRE</b> missile · <b>AIM</b> hold = Focus Aim ·
         <b>FLARE</b> countermeasures · <b>BOOST</b> afterburner · <b>PAUSE</b> pauses.</td></tr>
       <tr><td>Keyboard / mouse</td><td><b>W A S D</b> or arrows pitch &amp; bank ·
         <b>Shift</b> afterburner · <b>Ctrl</b> brake · <b>Space</b> / left mouse cannon ·
         <b>F</b> hold or <b>right mouse</b> hold = Focus Aim · <b>G</b> or <b>Enter</b> missile ·
-        <b>V</b> flares · <b>X</b> switch target · <b>Q/E</b> throttle ·
-        <b>C</b> camera · <b>T</b> mouse steering · <b>P</b> pause · <b>Tab</b> objectives.</td></tr>
+        <b>V</b> flares · <b>X</b> switch target · <b>Q/E</b> throttle · <b>R</b> cruise throttle ·
+        <b>C</b> camera (Chase / Nose / Far) · <b>T</b> mouse steering · <b>M</b> mute ·
+        <b>P</b> pause · <b>Tab</b> objectives. Menus: arrows move focus,
+        ←/→ adjusts sliders, <b>Enter</b> confirm, <b>Esc</b> back.</td></tr>
       <tr><td>iPhone controller tip</td><td>Pair your Xbox/PlayStation controller in iOS Settings → Bluetooth,
         then <b>press any button on it</b> after this page loads — iOS only reveals the controller
         to the page after that first press.</td></tr>
@@ -539,6 +561,10 @@
         fullscreen: tap <b>Share → Add to Home Screen</b>, then launch Sky Bounty from its icon —
         it opens standalone, landscape, edge to edge. It plays fine in a normal tab too.</td></tr>
     </table>
+    <h2 style="margin-top:18px;font-size:21px">Controller test</h2>
+    <p class="sub">Live readout of every axis and button your controller sends.
+      Wiggle the sticks — the numbers should move. Screenshot this if they don't.</p>
+    <pre class="pad-test-body">Looking for a controller…</pre>
     <div class="row-btns">
       <button class="btn primary" id="help-fullscreen">Enter fullscreen</button>
       <button class="btn" data-back>← Back</button>
@@ -555,6 +581,7 @@
     <div id="pause-ai"></div>
     <div class="menu-btns">
       <button class="big-btn primary" id="p-resume"><span>Resume</span><span class="go">›</span></button>
+      <button class="big-btn" id="p-settings"><span>Settings<small>Sensitivity, deadzone, controller test</small></span><span class="go">›</span></button>
       <button class="big-btn" id="p-restart"><span>Restart mission</span><span class="go">›</span></button>
       <button class="big-btn" id="p-quit"><span>Abandon &amp; return to menu</span><span class="go">›</span></button>
     </div>
@@ -700,7 +727,24 @@ function missionById(id){for(var i=0;i<MISSIONS.length;i++)if(MISSIONS[i].id===i
 var SET={quality:"auto",difficulty:"normal",aiScale:50,peacefulFree:false,
   realism:{stall:"auto",gloc:"auto",energy:"auto",missiles:"auto",damage:"auto",assist:"auto"},
   touchSens:1,padSens:1,invertY:false,
-  autoLevel:true,music:true,aimAssist:0.6,rumble:true,padDeadzone:0.16};
+  autoLevel:true,music:true,aimAssist:0.6,rumble:true,padDeadzone:0.12};
+/* A corrupt or percent-stored setting must never silently kill the sticks:
+   deadzone 12 (percent) or sensitivity NaN would zero every axis while
+   buttons keep working. Clamp everything numeric into sane ranges. */
+function sanitizeSettings(){
+  function num(v,def,lo,hi){v=parseFloat(v);
+    return isFinite(v)?Math.max(lo,Math.min(hi,v)):def;}
+  var dz=parseFloat(SET.padDeadzone);
+  if(isFinite(dz)&&dz>1)dz=dz/100;   /* stored as percent: 12 -> 0.12 */
+  SET.padDeadzone=num(dz,0.12,0,0.45);
+  SET.padSens=num(SET.padSens,1,0.2,2.5);
+  SET.touchSens=num(SET.touchSens,1,0.2,2.5);
+  SET.aimAssist=num(SET.aimAssist,0.6,0,1);
+  SET.aiScale=num(SET.aiScale,50,0,100);
+  if(!SET.realism||typeof SET.realism!=="object")
+    SET.realism={stall:"auto",gloc:"auto",energy:"auto",
+      missiles:"auto",damage:"auto",assist:"auto"};
+}
 /* Difficulty presets just set the AI Scale slider; moving the slider = Custom.
    Everything enemy-shaped derives continuously from aiScale (0-100). */
 var DIFF_PRESETS={easy:25,normal:50,hard:75,ace:100};
@@ -1744,6 +1788,7 @@ var mission=null,missionState=null,freeFlight=false,transport=null;
 var camQ=new THREE.Quaternion(),shake=0,elapsed=0;
 var input={pitch:0,roll:0,fire:false,boost:false,brake:false,mouseSteer:false,mouseX:0,mouseY:0,
   stickX:0,stickY:0,stickActive:false,padPitch:0,padRoll:0,padActive:false,
+  combinedPitch:0,combinedRoll:0,
   focusAim:false,lookX:0,lookY:0,trackingCam:false,lookBack:false};
 var radarFilter=0; /* 0 all, 1 air, 2 ground */
 var camYawOff=0,camPitchOff=0,padRef=null;
@@ -2130,6 +2175,7 @@ function startEndless(){
   });
 }
 function enterFlight(){
+  clearHeldInputs();returnToScreen=null;
   mode="flying";
   showScreen(null);
   document.getElementById("hud").classList.remove("hidden");
@@ -2140,6 +2186,7 @@ function enterFlight(){
 function endMission(win,reason){
   if(!missionState||missionState.finished)return;
   missionState.finished=true;
+  clearHeldInputs();
   mode="summary";engineSound(0,false,false);
   document.getElementById("hud").classList.add("hidden");
   document.getElementById("touch").classList.add("hidden");
@@ -2209,6 +2256,7 @@ function endMission(win,reason){
   showScreen("scr-summary");updateTopBar();
 }
 function quitToMenu(){
+  clearHeldInputs();returnToScreen=null;
   mode="menu";mission=null;freeFlight=false;missionState=null;
   clearEntities();makePlayer();
   document.getElementById("hud").classList.add("hidden");
@@ -2786,17 +2834,31 @@ function updatePlayer(dt){
   if(!player.dead&&player.hull<player.maxHull&&elapsed-player.lastDamage>7){
     player.hull=Math.min(player.maxHull,player.hull+diff().regen*dt);
   }
-  /* gather inputs with per-device sensitivity */
+  /* Gather inputs per device and combine by strongest magnitude per axis.
+     A centered touch stick, idle keys or a resting mouse must NEVER cancel
+     or dilute a deflected gamepad stick (and vice versa). */
+  var padSens=isFinite(SET.padSens)?SET.padSens:1;
+  var touchSens=isFinite(SET.touchSens)?SET.touchSens:1;
+  function strongest(a,b){return Math.abs(a)>=Math.abs(b)?a:b;}
   var pitch=input.pitch*0.88,roll=input.roll*0.88;
-  if(input.padActive){pitch+=input.padPitch*SET.padSens;roll+=input.padRoll*SET.padSens;}
-  if(input.stickActive){pitch+=input.stickY*SET.touchSens;roll+=input.stickX*SET.touchSens;}
-  if(input.mouseSteer){pitch+=input.mouseY;roll+=input.mouseX;}
+  if(input.padActive){
+    pitch=strongest(pitch,input.padPitch*padSens);
+    roll=strongest(roll,input.padRoll*padSens);}
+  if(input.stickActive){
+    pitch=strongest(pitch,input.stickY*touchSens);
+    roll=strongest(roll,input.stickX*touchSens);}
+  if(input.mouseSteer){
+    pitch=strongest(pitch,input.mouseY);
+    roll=strongest(roll,input.mouseX);}
+  if(!isFinite(pitch))pitch=0;
+  if(!isFinite(roll))roll=0;
   if(SET.invertY)pitch=-pitch;
   pitch=THREE.MathUtils.clamp(pitch,-1,1);
   roll=THREE.MathUtils.clamp(roll,-1,1);
+  input.combinedPitch=pitch;input.combinedRoll=roll;
   /* exponential response curve: gentle near centre for aiming */
-  pitch=Math.sign(pitch)*Math.pow(Math.abs(pitch),1.18);
-  roll=Math.sign(roll)*Math.pow(Math.abs(roll),1.12);
+  pitch=Math.sign(pitch)*Math.pow(Math.abs(pitch),1.1);
+  roll=Math.sign(roll)*Math.pow(Math.abs(roll),1.05);
   var agility=st.agility;
   var authority=THREE.MathUtils.clamp(0.6+player.speed/st.maxSpeed*0.55,0.6,1.12);
   /* corner speed: turn authority peaks mid-envelope when energy is realistic */
@@ -3374,9 +3436,23 @@ function updateCamera(dt){
 
 /* ============================== screens / UI ============================== */
 var SCREENS=["scr-menu","scr-missions","scr-hangar","scr-upgrades","scr-bounties","scr-stats","scr-objectives","scr-settings","scr-help","scr-pause","scr-summary"];
+var currentScreen=null,returnToScreen=null,menuFocusMemory={};
 function showScreen(id){
+  if(currentScreen&&currentScreen!==id)
+    menuFocusMemory[currentScreen]=menuFocusIdx;
   SCREENS.forEach(function(s){$(s).classList.toggle("hidden",s!==id);});
-  menuFocusIdx=0;refreshMenuFocus();
+  currentScreen=id;
+  if(id&&menuFocusMemory[id]!=null)menuFocusIdx=menuFocusMemory[id];
+  else{
+    /* Land on the primary action (Resume, Missions…), not whatever seg
+       button happens to be first in the DOM. */
+    menuFocusIdx=0;
+    var btns=menuButtons();
+    for(var i=0;i<btns.length;i++)
+      if(btns[i].classList&&btns[i].classList.contains("primary")){
+        menuFocusIdx=i;break;}
+  }
+  refreshMenuFocus();
 }
 function refreshMenu(){
   var done=Object.keys(S.missionsDone).length;
@@ -3611,7 +3687,7 @@ function renderSettings(){
       '<span class="set-val" id="set-assist-val">'+Math.round(SET.aimAssist*100)+"%</span></div>"+
     '<div class="set-row"><div class="grow"><div class="name">Controller deadzone</div>'+
       '<div class="desc">Stick drift filter for both sticks.</div></div>'+
-      '<input type="range" id="set-dz" min="0.05" max="0.4" step="0.01" value="'+SET.padDeadzone+'">'+
+      '<input type="range" id="set-dz" min="0" max="0.4" step="0.01" value="'+SET.padDeadzone+'">'+
       '<span class="set-val" id="set-dz-val">'+SET.padDeadzone.toFixed(2)+"</span></div>"+
     segRow("rumble","Controller rumble","Vibration on fire, damage, lock and explosions.",
       [["true","On"],["false","Off"]],SET.rumble)+
@@ -3620,7 +3696,12 @@ function renderSettings(){
         [["false","Off"],["true","On"]],S.ngPlus):
       '<div class="set-row"><div class="grow"><div class="name">New Game+</div>'+
       '<div class="desc">Finish mission 50 to unlock tougher enemies and double cash.</div></div>'+
-      '<span class="set-val">Locked</span></div>');
+      '<span class="set-val">Locked</span></div>')+
+    '<div class="set-row"><div class="grow"><div class="name">Controller test</div>'+
+      '<div class="desc">Live readout of every axis and button. Wiggle the sticks — '+
+      'the numbers should move. Screenshot this if they don\'t.</div>'+
+      '<pre class="pad-test-body">Looking for a controller…</pre></div></div>';
+  padTestNextAt=0;updatePadTestPanels();
   Array.prototype.forEach.call(document.querySelectorAll("[data-seg]"),function(seg){
     var key=seg.getAttribute("data-seg");
     Array.prototype.forEach.call(seg.querySelectorAll("button"),function(btn){
@@ -3641,6 +3722,12 @@ function renderSettings(){
         if(key==="music")updateMusic();
         persistSettings();syncAiControls();
         renderSettings();
+        /* re-render replaces the DOM: put focus back on the same toggle */
+        var again=document.querySelector(
+          '[data-seg="'+key+'"] button[data-val="'+val+'"]');
+        if(again){var idx=menuButtons().indexOf(again);
+          if(idx>=0)menuFocusIdx=idx;}
+        refreshMenuFocus();
       };
     });
   });
@@ -3751,8 +3838,10 @@ function renderBounties(){
 /* ============================== input ============================== */
 function isTouchDevice(){return matchMedia("(pointer: coarse)").matches||"ontouchstart" in window;}
 function updateTouchVisibility(){
+  /* Always show on touch devices during flight, pad or no pad: the on-screen
+     stick is the fallback if a controller's axes ever misbehave. */
   $("touch").classList.toggle("hidden",
-    !(mode==="flying"&&isTouchDevice()&&!input.padActive));
+    !(mode==="flying"&&isTouchDevice()));
 }
 function cycleCamera(){
   camMode=(camMode+1)%3;
@@ -3798,6 +3887,7 @@ function openObjectives(){
 }
 function pauseGame(){
   if(mode!=="flying")return;
+  clearHeldInputs();
   mode="paused";engineSound(0,false,false);
   $("pause-obj").textContent=freeFlight?"Free Flight":(mission?mission.name+" — "+mission.brief:"");
   renderAiControls();
@@ -3806,34 +3896,38 @@ function pauseGame(){
 }
 function resumeGame(){
   if(mode!=="paused")return;
+  clearHeldInputs();returnToScreen=null;
   mode="flying";showScreen(null);updateTouchVisibility();audioInit();checkRotate();
 }
 addEventListener("keydown",function(ev){
+  var tag=ev.target&&ev.target.tagName;
+  if(tag==="TEXTAREA"||(tag==="INPUT"&&ev.target.type==="text"))return;
   var k=ev.key.toLowerCase();
   keys[k]=true;keys[ev.key]=true;
   if([" ","arrowup","arrowdown","arrowleft","arrowright"].indexOf(k)>=0)ev.preventDefault();
+  if(ev.repeat)return;   /* held key: state is set, toggles fire exactly once */
   audioInit();
   if(k==="m"){toggleMute();return;}
   if(k==="t"){toggleMouseSteer();return;}
-  if(mode!=="flying"&&mode!=="paused"){
-    if(k==="arrowdown"||k==="arrowright"){menuNav(1);ev.preventDefault();return;}
-    if(k==="arrowup"||k==="arrowleft"){menuNav(-1);ev.preventDefault();return;}
+  if(mode!=="flying"){
+    if(k==="arrowdown"){menuNav(1);return;}
+    if(k==="arrowup"){menuNav(-1);return;}
+    if(k==="arrowright"){menuAdjust(1);return;}
+    if(k==="arrowleft"){menuAdjust(-1);return;}
     if(k==="enter"||k===" "){menuConfirm();ev.preventDefault();return;}
     if(k==="escape"){menuBack();return;}
-  }
-  if(mode==="paused"){
-    if(k==="arrowdown"||k==="arrowright"){menuNav(1);ev.preventDefault();return;}
-    if(k==="arrowup"||k==="arrowleft"){menuNav(-1);ev.preventDefault();return;}
-    if(k==="enter"){menuConfirm();ev.preventDefault();return;}
-  }
-  if(k==="c"&&mode==="flying"){cycleCamera();return;}
-  if(k==="p"||k==="escape"){
-    if(mode==="flying")pauseGame();else if(mode==="paused")resumeGame();
+    if(k==="p"&&mode==="paused"){
+      if(currentScreen==="scr-settings"&&returnToScreen)menuBack();
+      else resumeGame();
+      return;}
+    if(k==="tab"){ev.preventDefault();
+      if(mode==="paused"&&currentScreen!=="scr-objectives")openObjectives();
+      return;}
     return;
   }
-  if(k==="tab"){ev.preventDefault();
-    if(mode==="flying"||mode==="paused")openObjectives();return;}
-  if(mode!=="flying")return;
+  if(k==="c"){cycleCamera();return;}
+  if(k==="p"||k==="escape"){pauseGame();return;}
+  if(k==="tab"){ev.preventDefault();openObjectives();return;}
   if(k==="g"||k==="enter")tryFireMissile();
   if(k==="v")deployFlares();
   if(k==="x")switchLockTarget();
@@ -3859,7 +3953,8 @@ addEventListener("mousemove",function(ev){
 addEventListener("mousedown",function(ev){
   audioInit();
   if(mode!=="flying")return;
-  if(ev.target.closest("button")||ev.target.closest(".panel"))return;
+  if(ev.target&&ev.target.closest&&
+    (ev.target.closest("button")||ev.target.closest(".panel")))return;
   if(ev.button===0)touchFire=true;
   if(ev.button===2)mouseFocus=true;
 });
@@ -3880,14 +3975,48 @@ function toggleMute(){
 /* touch controls */
 var touchFire=false,touchBoost=false,touchAim=false,mouseFocus=false;
 var padFire=false,padBoost=false,padBrake=false,padFocus=false,thrHold=0;
+var stickPointerId=null,stickOriginX=0,stickOriginY=0;
+function resetStickVisual(){
+  var stick=$("stick"),nub=$("sticknub");
+  if(nub)nub.style.transform="translate(-50%,-50%)";
+  if(stick){stick.style.left="";stick.style.top="";stick.style.bottom="";}
+}
+/* No stuck inputs: blur, tab-hide, pause and screen changes all drop every
+   held key/button/stick so nothing phantom-fires or phantom-banks later. */
+function clearHeldInputs(){
+  keys={};
+  touchFire=false;touchBoost=false;touchAim=false;mouseFocus=false;
+  padFire=false;padBoost=false;padBrake=false;padFocus=false;thrHold=0;
+  stickPointerId=null;
+  input.stickX=0;input.stickY=0;input.stickActive=false;
+  input.padPitch=0;input.padRoll=0;input.lookX=0;input.lookY=0;
+  input.lookBack=false;input.fire=false;input.boost=false;
+  input.brake=false;input.focusAim=false;
+  input.combinedPitch=0;input.combinedRoll=0;
+  resetStickVisual();
+  Array.prototype.forEach.call(document.querySelectorAll(".tbtn.on"),
+    function(el){el.classList.remove("on");});
+}
+addEventListener("blur",clearHeldInputs);
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)clearHeldInputs();});
 function bindHold(id,on,off){
-  var el=$(id);
-  function start(ev){ev.preventDefault();audioInit();el.classList.add("on");on();}
-  function end(ev){ev.preventDefault();el.classList.remove("on");off();}
+  var el=$(id),activeId=null;
+  function start(ev){
+    ev.preventDefault();audioInit();
+    if(activeId!==null)return;          /* second finger can't steal it */
+    activeId=ev.pointerId;
+    try{el.setPointerCapture(ev.pointerId);}catch(e){}
+    el.classList.add("on");on();
+  }
+  function end(ev){
+    if(ev.pointerId!==activeId)return;  /* only the owning finger ends it */
+    activeId=null;ev.preventDefault();
+    el.classList.remove("on");off();
+  }
   el.addEventListener("pointerdown",start);
   el.addEventListener("pointerup",end);
   el.addEventListener("pointercancel",end);
-  el.addEventListener("pointerleave",end);
 }
 function initTouch(){
   bindHold("t-gun",function(){touchFire=true;},function(){touchFire=false;});
@@ -3901,28 +4030,48 @@ function initTouch(){
     ev.preventDefault();audioInit();pauseGame();});
   bindHold("t-thr-up",function(){thrHold=1;},function(){thrHold=0;});
   bindHold("t-thr-dn",function(){thrHold=-1;},function(){thrHold=0;});
-  var stick=$("stick"),nub=$("sticknub"),stickId=null;
+  /* Floating-origin stick: drag anywhere on the left 45% of the screen (or
+     on the stick base itself). The base jumps under your thumb, the knob
+     follows proportionally, release recenters. Tracked by pointerId so
+     GUN/AIM fingers never cancel it. */
+  var stick=$("stick"),nub=$("sticknub"),zone=$("stickzone");
+  var RADIUS=66;
   function stickMove(ev){
-    var r=stick.getBoundingClientRect();
-    var dx=(ev.clientX-(r.left+r.width/2))/(r.width/2);
-    var dy=(ev.clientY-(r.top+r.height/2))/(r.height/2);
+    var dx=(ev.clientX-stickOriginX)/RADIUS;
+    var dy=(ev.clientY-stickOriginY)/RADIUS;
     var len=Math.hypot(dx,dy);
     if(len>1){dx/=len;dy/=len;}
     input.stickX=dx;input.stickY=-dy;input.stickActive=true;
     nub.style.transform="translate(calc(-50% + "+(dx*38)+"px),calc(-50% + "+(dy*38)+"px))";
   }
-  stick.addEventListener("pointerdown",function(ev){
-    ev.preventDefault();audioInit();stickId=ev.pointerId;
-    stick.setPointerCapture(ev.pointerId);stickMove(ev);});
-  stick.addEventListener("pointermove",function(ev){
-    if(ev.pointerId===stickId)stickMove(ev);});
-  function stickEnd(ev){
-    if(ev.pointerId!==stickId)return;
-    stickId=null;input.stickX=0;input.stickY=0;input.stickActive=false;
-    nub.style.transform="translate(-50%,-50%)";
+  function stickStart(ev){
+    if(mode!=="flying")return;
+    if(stickPointerId!==null)return;    /* first finger owns the stick */
+    ev.preventDefault();audioInit();
+    stickPointerId=ev.pointerId;
+    stickOriginX=ev.clientX;stickOriginY=ev.clientY;
+    stick.style.left=(stickOriginX-RADIUS)+"px";
+    stick.style.top=(stickOriginY-RADIUS)+"px";
+    stick.style.bottom="auto";
+    try{ev.currentTarget.setPointerCapture(ev.pointerId);}catch(e){}
+    stickMove(ev);
   }
-  stick.addEventListener("pointerup",stickEnd);
-  stick.addEventListener("pointercancel",stickEnd);
+  function stickDrag(ev){
+    if(ev.pointerId===stickPointerId)stickMove(ev);
+  }
+  function stickEnd(ev){
+    if(ev.pointerId!==stickPointerId)return;
+    stickPointerId=null;
+    input.stickX=0;input.stickY=0;input.stickActive=false;
+    resetStickVisual();
+  }
+  [stick,zone].forEach(function(el){
+    if(!el)return;
+    el.addEventListener("pointerdown",stickStart);
+    el.addEventListener("pointermove",stickDrag);
+    el.addEventListener("pointerup",stickEnd);
+    el.addEventListener("pointercancel",stickEnd);
+  });
 }
 
 /* ============================== save codes ============================== */
@@ -3942,6 +4091,7 @@ function loadCode(code){
         SET.aiScale=DIFF_PRESETS[SET.difficulty];
       SET.realism=Object.assign({stall:"auto",gloc:"auto",energy:"auto",
         missiles:"auto",damage:"auto",assist:"auto"},S.settings.realism||{});
+      sanitizeSettings();
       autoScale=1;applyQuality();updateMusic();}
     makePlayer();refreshMenu();updateTopBar();
     return true;
@@ -3956,8 +4106,10 @@ function menuButtons(){
   SCREENS.forEach(function(id){
     var el=$(id);if(el&&!el.classList.contains("hidden"))scope=el;});
   if(!scope)return[];
-  return Array.prototype.filter.call(scope.querySelectorAll("button"),function(b){
-    return !b.disabled&&b.offsetParent!==null;});
+  /* Sliders are focusable too, so stick/D-pad/arrows can adjust them. */
+  return Array.prototype.filter.call(
+    scope.querySelectorAll("button,input[type=range]"),function(b){
+      return !b.disabled&&b.offsetParent!==null;});
 }
 function refreshMenuFocus(){
   var btns=menuButtons();
@@ -3974,65 +4126,137 @@ function menuNav(dir){
   menuNavUsed=true;document.body.classList.add("kb-nav");
   menuFocusIdx+=dir;refreshMenuFocus();sfx("click");
 }
+/* Left/right in menus: adjust the focused slider, switch mission chapter,
+   or move focus on plain menus. */
+function menuAdjust(dir){
+  menuNavUsed=true;document.body.classList.add("kb-nav");
+  var btns=menuButtons(),el=btns[menuFocusIdx];
+  if(el&&el.tagName==="INPUT"&&el.type==="range"){
+    var min=parseFloat(el.min)||0,max=parseFloat(el.max);
+    if(!isFinite(max))max=100;
+    var step=parseFloat(el.step)||1;
+    if(max-min>=50)step*=5;
+    var v=Math.max(min,Math.min(max,(parseFloat(el.value)||0)+dir*step));
+    el.value=v;
+    el.dispatchEvent(new Event("input",{bubbles:true}));
+    el.dispatchEvent(new Event("change",{bubbles:true}));
+    sfx("click");
+    return;
+  }
+  if(currentScreen==="scr-missions"){
+    missionChapter=(missionChapter+dir+5)%5;
+    renderMissions();sfx("click");
+    return;
+  }
+  menuNav(dir);
+}
 function menuConfirm(){
-  var btns=menuButtons();
-  if(btns.length){audioInit();btns[menuFocusIdx].click();}
+  var btns=menuButtons(),el=btns[menuFocusIdx];
+  if(!el)return;
+  audioInit();
+  if(el.tagName==="INPUT")return;   /* sliders adjust with left/right */
+  el.click();
 }
 function menuBack(){
+  if(currentScreen==="scr-summary"){$("sum-menu").click();return;}
   var btns=menuButtons();
   for(var i=0;i<btns.length;i++)
     if(btns[i].hasAttribute("data-back")){btns[i].click();return;}
   if(mode==="paused")resumeGame();
 }
 
-/* ============================== gamepad ============================== */
-var padPrev=[],padNavT=0,padId=null;
+/* ============================== gamepad ==============================
+   iOS Safari hands out Gamepad SNAPSHOTS: a cached Gamepad object keeps its
+   axes frozen at whatever they were when it was captured, forever. So this
+   polls navigator.getGamepads() FRESH every frame, scans every slot, and
+   reads axes+buttons from that fresh snapshot only. The Gamepad object
+   itself is never cached for input (padRef is refreshed each poll and used
+   only for rumble). Mapping string is never trusted: standard or not, axes
+   [0,1] are the left stick and [2,3] the right; extra axes (triggers on
+   4/5 on some pads) never shift the stick indices. */
+var padPrev=[],padId=null,padIndex=-1,padSnapshot=null;
+var padNavDirX=0,padNavDirY=0,padNavNextAt=0;
 function padButton(pad,i){
-  var b=pad.buttons[i];if(!b)return false;
+  var b=pad.buttons&&pad.buttons[i];if(!b)return false;
   return typeof b==="object"?!!b.pressed||b.value>0.35:b>0.35;
 }
 /* Analog triggers: a light pull must count. The old 0.35 threshold (plus
    relying on the pressed flag, which some pads only set near full travel)
    ate half of all RT pulls. 0.15, value-first, no lock/focus condition. */
 function padTrigger(pad,i){
-  var b=pad.buttons[i];
+  var b=pad.buttons&&pad.buttons[i];
   if(b)return typeof b==="object"?(b.value>0.15||!!b.pressed):b>0.15;
-  var ax=pad.axes[i===6?4:5];   /* non-standard pads: triggers on axes 4/5 */
+  var ax=pad.axes&&pad.axes[i===6?4:5]; /* non-standard: triggers on axes 4/5 */
   return ax!==undefined&&ax>-0.7;
 }
-function padAxis(pad,i){
-  var v=pad.axes[i]||0,dz=SET.padDeadzone;
-  if(Math.abs(v)<dz)return 0;
-  return (v-Math.sign(v)*dz)/(1-dz);
+/* Radial deadzone with rescaling: direction preserved, gentle near centre,
+   full deflection = full authority. Deadzone value is clamped here too, so
+   a corrupt setting can never eat the whole stick. */
+function padStick(pad,i,j){
+  var x=pad.axes?pad.axes[i]:0,y=pad.axes?pad.axes[j]:0;
+  x=isFinite(x)?Math.max(-1,Math.min(1,x)):0;
+  y=isFinite(y)?Math.max(-1,Math.min(1,y)):0;
+  var dz=SET.padDeadzone;
+  if(!isFinite(dz))dz=0.12;
+  if(dz>1)dz=dz/100;
+  dz=Math.max(0,Math.min(0.45,dz));
+  var mag=Math.hypot(x,y);
+  if(mag<dz||mag===0)return[0,0];
+  var scaled=Math.min(1,(mag-dz)/(1-dz))/mag;
+  return[x*scaled,y*scaled];
+}
+function padShortName(id){
+  return String(id||"Controller").replace(/\s*\(.*$/,"").trim()||"Controller";
 }
 function setPadActive(active,name){
-  var was=input.padActive;
   input.padActive=active;
   document.body.classList.toggle("gamepad-active",active);
-  $("pad-chip").classList.toggle("hidden",!active);
-  if(active&&name)$("pad-chip").title="Controller: "+name;
+  var chip=$("pad-chip");
+  chip.classList.toggle("hidden",!active);
+  if(active&&name){
+    chip.textContent="PAD · "+padShortName(name).slice(0,22);
+    chip.title="Controller: "+name;
+  }
+  var status=$("menu-pad-status");
+  if(status){
+    if(active&&name){
+      status.textContent="Controller connected: "+padShortName(name)+
+        " — left stick + A/B navigate menus, left stick flies.";
+      status.classList.remove("none");
+    }else{
+      status.textContent="No controller detected — press any button on your "+
+        "controller to connect it. Touch and keyboard work too.";
+      status.classList.add("none");
+    }
+  }
   if(!active){padFire=false;padBoost=false;padBrake=false;padFocus=false;
-    input.padPitch=0;input.padRoll=0;input.lookX=0;input.lookY=0;padPrev=[];}
-  if(was!==active)updateTouchVisibility();
+    input.padPitch=0;input.padRoll=0;input.lookX=0;input.lookY=0;
+    input.lookBack=false;padPrev=[];padSnapshot=null;
+    padNavDirX=0;padNavDirY=0;}
+  updateTouchVisibility();
 }
 var r3DownAt=0;
 function pollGamepad(dt){
   var pads=null;
   try{pads=navigator.getGamepads?navigator.getGamepads():null;}catch(e){pads=null;}
-  var pad=null;
-  if(pads)for(var i=0;i<pads.length;i++)if(pads[i]&&pads[i].connected){pad=pads[i];break;}
+  var pad=null,idx=-1;
+  if(pads)for(var i=0;i<pads.length;i++)
+    if(pads[i]&&pads[i].connected){pad=pads[i];idx=i;break;}
   padRef=pad;
   if(!pad){
     if(input.padActive){
+      padId=null;padIndex=-1;
       setPadActive(false);
       toast("Controller disconnected");
       if(mode==="flying")pauseGame();
     }
     return;
   }
-  if(!input.padActive||padId!==pad.id){
-    padId=pad.id;setPadActive(true,pad.id);
-    toast("Controller connected: "+String(pad.id).slice(0,42));
+  if(!input.padActive||padId!==pad.id||padIndex!==idx){
+    var isNew=!input.padActive||padId!==pad.id;
+    padId=pad.id;padIndex=idx;padPrev=[];
+    setPadActive(true,pad.id);
+    if(isNew)toast("Controller connected: "+padShortName(pad.id));
     refreshMenuFocus();
   }
   function edge(i){var now=padButton(pad,i),was=!!padPrev[i];padPrev[i]=now;return now&&!was;}
@@ -4044,10 +4268,17 @@ function pollGamepad(dt){
   var l3Edge=edge(10),r3Edge=edge(11);
   var upEdge=edge(12),dnEdge=edge(13),lfEdge=edge(14),rtEdge=edge(15);
   edge(6);edge(7);
-  input.padRoll=padAxis(pad,0);
-  input.padPitch=-padAxis(pad,1);
-  input.lookX=padAxis(pad,2);
-  input.lookY=padAxis(pad,3);
+  var ls=padStick(pad,0,1),rs=padStick(pad,2,3);
+  input.padRoll=ls[0];
+  input.padPitch=-ls[1];
+  input.lookX=rs[0];
+  input.lookY=rs[1];
+  padSnapshot={id:pad.id,mapping:pad.mapping||"",index:idx,
+    axes:Array.prototype.slice.call(pad.axes||[]),
+    buttons:Array.prototype.map.call(pad.buttons||[],function(b){
+      return typeof b==="object"?b.value:(b?1:0);}),
+    pitch:input.padPitch,roll:input.padRoll,
+    lookX:input.lookX,lookY:input.lookY};
   if(mode==="flying"){
     padFire=padTrigger(pad,7);  /* RT shoot — always, LT or not */
     padFocus=padTrigger(pad,6); /* LT focus aim */
@@ -4080,12 +4311,25 @@ function pollGamepad(dt){
   }else{
     padFire=false;padBoost=false;padBrake=false;padFocus=false;
     input.lookBack=false;
-    padNavT-=dt;
-    var navY=padAxis(pad,1),navX=padAxis(pad,0);
-    if(upEdge||lfEdge)menuNav(-1);
-    else if(dnEdge||rtEdge)menuNav(1);
-    else if(padNavT<=0&&(Math.abs(navY)>0.55||Math.abs(navX)>0.55)){
-      menuNav((navY>0.55||navX>0.55)?1:-1);padNavT=0.24;
+    if(upEdge)menuNav(-1);
+    else if(dnEdge)menuNav(1);
+    if(lfEdge)menuAdjust(-1);
+    else if(rtEdge)menuAdjust(1);
+    /* Left-stick menu nav on REAL time, not capped game dt: at low frame
+       rates a dt-based repeat timer stalls for over a second and the stick
+       feels dead. First step immediate, then repeat after a short delay. */
+    var dirY=ls[1]>0.55?1:(ls[1]<-0.55?-1:0);
+    var dirX=ls[0]>0.55?1:(ls[0]<-0.55?-1:0);
+    var now=performance.now();
+    if(dirY!==padNavDirY||dirX!==padNavDirX){
+      padNavDirY=dirY;padNavDirX=dirX;
+      if(dirY)menuNav(dirY);
+      if(dirX)menuAdjust(dirX);
+      padNavNextAt=now+380;
+    }else if((dirY||dirX)&&now>=padNavNextAt){
+      if(dirY)menuNav(dirY);
+      if(dirX)menuAdjust(dirX);
+      padNavNextAt=now+160;
     }
     if(lbEdge||rbEdge){ /* switch tabs: mission chapters */
       if(!$("scr-missions").classList.contains("hidden")){
@@ -4102,15 +4346,56 @@ function pollGamepad(dt){
     if(viewEdge&&mode==="paused")openObjectives();
   }
 }
-addEventListener("gamepadconnected",function(ev){
-  setPadActive(true,ev.gamepad.id);
-  toast("Controller connected: "+String(ev.gamepad.id).slice(0,42));
-});
-addEventListener("gamepaddisconnected",function(){
-  setPadActive(false);padId=null;
-  toast("Controller disconnected");
-  if(mode==="flying")pauseGame();
-});
+/* Connect/disconnect are handled by pollGamepad's fresh scan every frame.
+   The event's gamepad object is a snapshot — never read axes from it. */
+
+/* Live controller readout (Settings + Controls). If a stick misbehaves on
+   real hardware, this shows exactly what the browser is reporting. */
+var PAD_BUTTON_NAMES=["A","B","X","Y","LB","RB","LT","RT","View","Start",
+  "L3","R3","D-Up","D-Down","D-Left","D-Right","Home"];
+var padTestNextAt=0;
+function padTestText(){
+  var dz=isFinite(SET.padDeadzone)?SET.padDeadzone:0.12;
+  var tail="\nDeadzone "+dz.toFixed(2)+" · Pad sensitivity "+
+    (isFinite(SET.padSens)?SET.padSens:1).toFixed(2)+"× · Invert Y "+
+    (SET.invertY?"on":"off")+
+    "\nComputed pitch "+input.combinedPitch.toFixed(2)+
+    " · roll "+input.combinedRoll.toFixed(2)+
+    " · camera "+input.lookX.toFixed(2)+" / "+input.lookY.toFixed(2);
+  if(!padSnapshot||!input.padActive){
+    return "No controller detected.\n"+
+      "Press any button on your controller — iOS only reveals it to the "+
+      "page after that first press.\nAxes: —\nButtons down: —"+tail;
+  }
+  var s=padSnapshot;
+  var axes=s.axes.map(function(v,i){
+    return "["+i+"] "+(isFinite(v)?v:0).toFixed(2);}).join("  ");
+  var down=[];
+  s.buttons.forEach(function(v,i){
+    if(v>0.15)down.push(i+" ("+(PAD_BUTTON_NAMES[i]||"?")+" "+
+      v.toFixed(2)+")");});
+  return "Pad: "+s.id+
+    "\nMapping: "+(s.mapping||"(empty — non-standard, axes 0-3 used)")+
+    " · Index: "+s.index+
+    "\nAxes: "+(axes||"—")+
+    "\nButtons down: "+(down.length?down.join(", "):"none")+
+    "\nLeft stick -> pitch "+s.pitch.toFixed(2)+" · roll "+s.roll.toFixed(2)+
+    " · Right stick -> look "+s.lookX.toFixed(2)+" / "+s.lookY.toFixed(2)+tail;
+}
+function updatePadTestPanels(){
+  var now=performance.now();
+  if(now<padTestNextAt)return;
+  padTestNextAt=now+120;
+  var els=document.querySelectorAll(".pad-test-body");
+  if(!els.length)return;
+  var anyVisible=false;
+  Array.prototype.forEach.call(els,function(el){
+    if(el.offsetParent!==null)anyVisible=true;});
+  if(!anyVisible)return;
+  var text=padTestText();
+  Array.prototype.forEach.call(els,function(el){
+    if(el.offsetParent!==null&&el.textContent!==text)el.textContent=text;});
+}
 
 /* ============================== rotate / fullscreen / standalone ============================== */
 var rotateDismissed=false,rotatePaused=false;
@@ -4199,8 +4484,13 @@ function wireUI(){
   $("m-bounties").onclick=function(){audioInit();sfx("click");renderBounties();showScreen("scr-bounties");};
   $("m-help").onclick=function(){audioInit();sfx("click");showScreen("scr-help");};
   Array.prototype.forEach.call(document.querySelectorAll("[data-back]"),function(btn){
-    btn.onclick=function(){sfx("click");refreshMenu();showScreen("scr-menu");};
+    btn.onclick=function(){sfx("click");
+      if(returnToScreen){var back=returnToScreen;returnToScreen=null;
+        showScreen(back);syncAiControls();}
+      else{refreshMenu();showScreen("scr-menu");}};
   });
+  $("p-settings").onclick=function(){audioInit();sfx("click");
+    returnToScreen="scr-pause";renderSettings();showScreen("scr-settings");};
   $("btn-pause").onclick=function(){if(mode==="flying")pauseGame();else if(mode==="paused")resumeGame();};
   $("btn-mute").onclick=function(){audioInit();toggleMute();};
   $("btn-mouse").onclick=function(){audioInit();toggleMouseSteer();};
@@ -4222,7 +4512,7 @@ function wireUI(){
   $("sum-menu").onclick=quitToMenu;
   $("m-reset").onclick=function(){
     if(this.dataset.armed){
-      S=freshState();SET=JSON.parse(JSON.stringify(S.settings));
+      S=freshState();SET=JSON.parse(JSON.stringify(S.settings));sanitizeSettings();
       autoScale=1;applyQuality();makePlayer();refreshMenu();updateTopBar();
       this.textContent="Reset progress";delete this.dataset.armed;
       $("save-note").textContent="Progress reset. Fresh cash, starter jet, clean slate.";
@@ -4272,9 +4562,13 @@ var lastT=performance.now(),acc=0,hudT=0;
 function frame(now){
   requestAnimationFrame(frame);
   try{
-    var dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+    var rawDt=(now-lastT)/1000;
+    var dt=Math.min(0.05,rawDt);lastT=now;
     elapsed+=dt;
-    pollGamepad(dt);pollKeys();   /* gamepad first: trigger counts same frame */
+    /* gamepad first: trigger counts same frame; raw dt so menu fast-scroll
+       keeps real-time speed even when flight dt is capped */
+    pollGamepad(Math.min(0.25,rawDt));pollKeys();
+    updatePadTestPanels();
     if(mode==="flying"&&player&&thrHold!==0)
       player.throttle=THREE.MathUtils.clamp(player.throttle+thrHold*dt*0.85,0.15,1);
     if(mode==="flying"&&player&&!player.dead){
@@ -4320,6 +4614,7 @@ function frame(now){
   }
 }
 function init(){
+  sanitizeSettings();
   buildWorld();
   initPools();
   makePlayer();
@@ -4343,6 +4638,12 @@ window.SKYBOUNTY={state:function(){return S;},mode:function(){return mode;},
   pollGamepad:pollGamepad,pollKeys:pollKeys,updateBullets:updateBullets,
   updatePlayer:updatePlayer,updatePools:updatePools,updateMissiles:updateMissiles,
   updateEnemies:updateEnemies,leadPoint:leadPoint,
+  camYaw:function(){return camYawOff;},camPitch:function(){return camPitchOff;},
+  camMode:function(){return camMode;},
+  padSnapshot:function(){return padSnapshot;},
+  damagePlayer:damagePlayer,updateCamera:updateCamera,
+  menuAdjust:menuAdjust,clearHeldInputs:clearHeldInputs,
+  renderer:function(){return renderer;},
   setLock:function(t){lockTarget=t;lockProgress=1;},
   lockTarget:function(){return lockTarget;}};
 window.JETGAME=window.SKYBOUNTY;
