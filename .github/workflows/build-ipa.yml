@@ -24,14 +24,14 @@ jobs:
             -target SkyBounty \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath build \
+            SYMROOT="$PWD/build" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build
 
       - name: Package IPA
         run: |
-          APP=$(find build/Build/Products -name "SkyBounty.app" -maxdepth 3 | head -1)
+          APP=$(find build -name "SkyBounty.app" -maxdepth 3 | head -1)
           echo "App: $APP"
           test -n "$APP"
           test -f "$APP/game.html"
