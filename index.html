@@ -723,7 +723,7 @@
     <p id="menu-pad-hints"></p>
     <p id="menu-pad-status" class="none">No controller detected — press any button on your controller to connect it. Touch and keyboard work too.</p>
     <p class="controls-note" id="save-note">Progress saves automatically on this device where storage is allowed. Save codes remain as backup/transfer.</p>
-    <p class="version-line">Sky Bounty v2.5</p>
+    <p class="version-line">Sky Bounty v2.6</p>
   </div>
 </section>
 
@@ -1189,7 +1189,7 @@ var SET={quality:"auto",difficulty:"normal",aiScale:50,peacefulFree:false,
   controlUi:"auto",touchControls:"auto",padPrompts:"auto",
   hudScale:"auto",hudOpacity:"100",controlHintShown:false,
   hullRegen:false,fpsOverlay:false,gunCooldown:true};
-var APP_VERSION="2.5",SAVE_KEY="sky-bounty-save-v1";
+var APP_VERSION="2.6",SAVE_KEY="sky-bounty-save-v1";
 var autosaveOk=null,autosaveAt=null,autosaveTimer=null;
 /* A corrupt or percent-stored setting must never silently kill the sticks:
    deadzone 12 (percent) or sensitivity NaN would zero every axis while
@@ -1511,16 +1511,22 @@ function baseHeightAt(x,z){ /* pristine seeded terrain, no deformation */
    O(1)-ish no matter how many craters exist. Tiers by impact energy:
    bullet pockmark < missile < drone crash < plane crash. */
 var craters=[],craterHash={},craterSeq=0;
-var CRATER_CELL=256,MAX_CRATERS=420;
+var CRATER_CELL=384,MAX_CRATERS=260,craterMat=null;
 var deformQueue=[],pockQueue=[],waterCheckQueue=[];
 var destroyedTrees={},destroyedBuildings={};
+/* v2.6 scale fix: the old missile crater was 72 units wide / 8 deep on a
+   16,000-unit map whose mid-detail terrain vertices are 50 units apart, so
+   from the chase camera it effectively did not exist. These tiers are sized
+   against the ~14-unit jet wingspan and normal gameplay viewing distances:
+   a missile leaves a ~176-unit-wide, 24-deep bowl; a crashed plane leaves
+   a ~370-unit-wide, 48-deep crater with a 14-unit ejecta rim. */
 var CRATER_TIERS={
-  bullet:{r:11,depth:1.5,rim:0.3,scorch:0.4},
-  missile:{r:36,depth:8,rim:1.8,scorch:0.85},
-  drone:{r:54,depth:11.5,rim:2.6,scorch:0.9},
-  plane:{r:76,depth:16,rim:3.4,scorch:0.95},
-  ground:{r:44,depth:9.5,rim:2.2,scorch:0.9},
-  depot:{r:58,depth:12,rim:2.8,scorch:0.95}
+  bullet:{r:24,depth:3.2,rim:0.8,scorch:0.96},
+  missile:{r:88,depth:24,rim:7,scorch:1},
+  drone:{r:132,depth:34,rim:10,scorch:1},
+  plane:{r:185,depth:48,rim:14,scorch:1},
+  ground:{r:105,depth:28,rim:8,scorch:1},
+  depot:{r:145,depth:38,rim:11,scorch:1}
 };
 function craterCells(c){
   var ext=c.r*1.75,keys=[];
@@ -1569,6 +1575,117 @@ function heightAt(x,z){
   if(craters.length)h+=deformAt(x,z);
   return h;
 }
+/* Dedicated conforming crater geometry. Chunk vertices are 14 units apart
+   near the player, 50 in the mid ring and 111 in the far silhouette, which
+   is too coarse to render a readable bowl/rim/scorch at gameplay distance.
+   Each crater therefore also gets a radial disc whose vertices sample the
+   exact same heightAt() used by collision, with charcoal in the bowl and
+   pale ejecta on the rim. The disc is independent of chunk streaming, so
+   it cannot be wiped by an LOD swap; rebuilt chunks also sample heightAt()
+   and scorchAt(), so the underlying terrain agrees when it streams back. */
+function craterMaterial(){
+  if(!craterMat)craterMat=new THREE.MeshStandardMaterial({
+    map:detailTex,vertexColors:true,roughness:0.96,metalness:0,
+    transparent:true,opacity:1,depthWrite:true,
+    polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  return craterMat;
+}
+function removeCraterOverlay(crater){
+  if(!crater||!crater.mesh)return;
+  if(crater.mesh.parent)crater.mesh.parent.remove(crater.mesh);
+  crater.mesh.geometry.dispose();
+  crater.mesh=null;
+}
+function buildCraterOverlay(crater){
+  if(!worldGroup||typeof THREE==="undefined")return null;
+  var seg=crater.tier==="bullet"?28:(crater.r>140?56:44);
+  var rings=[0,0.16,0.34,0.52,0.68,0.82,0.94,1.05,1.16,1.29,1.42];
+  var verts=[],colors=[],uvs=[],indices=[];
+  var b=biome(),cols=biomeColors(b);
+  var charcoal=new THREE.Color(0x17120e),ejecta=new THREE.Color(0x9a7a52),
+      ash=new THREE.Color(0x4a4038);
+  function pushVertex(t,ang){
+    var lx=Math.cos(ang)*crater.r*t,lz=Math.sin(ang)*crater.r*t;
+    var wx=crater.x+lx,wz=crater.z+lz;
+    var h=heightAt(wx,wz);
+    /* tiny lift, fading at the edge, prevents z-fighting with coarse chunks */
+    var lift=0.06+0.28*Math.max(0,1-t/1.42);
+    verts.push(lx,h+lift,lz);
+    uvs.push((wx+WORLD)/(WORLD*2),(wz+WORLD)/(WORLD*2));
+    /* exact slope only on outer blend rings; inner bowl is scorch-dominated
+       and this keeps overlay construction inside the deformation budget */
+    var slope=t>1.05
+      ?Math.abs(heightAt(wx+8,wz)-h)+Math.abs(heightAt(wx,wz+8)-h)
+      :crater.depth*0.08;
+    terrainColorAt(wx,wz,h,slope*2,b,cols.tmp,cols.grass,cols.dry,cols.rock,
+      cols.snow,cols.sand,cols.deep);
+    var scorch=crater.scorch*smoothstep(1.08,0.18,t);
+    cols.tmp.lerp(ash,Math.min(0.72,scorch*0.72));
+    cols.tmp.lerp(charcoal,Math.min(0.92,scorch*scorch*0.95));
+    var rimT=(t-1.12)/0.17;
+    var rimGlow=Math.exp(-rimT*rimT);
+    cols.tmp.lerp(ejecta,rimGlow*0.38*(1-scorch*0.45));
+    colors.push(cols.tmp.r,cols.tmp.g,cols.tmp.b);
+  }
+  pushVertex(0,0);
+  for(var ri=1;ri<rings.length;ri++)
+    for(var si=0;si<seg;si++)pushVertex(rings[ri],si/seg*Math.PI*2);
+  function vid(ring,si){return ring===0?0:1+(ring-1)*seg+((si%seg)+seg)%seg;}
+  for(var s0=0;s0<seg;s0++)indices.push(0,vid(1,s0+1),vid(1,s0));
+  for(var r1=1;r1<rings.length-1;r1++)
+    for(var s1=0;s1<seg;s1++){
+      var a=vid(r1,s1),bb=vid(r1,s1+1),c=vid(r1+1,s1),d=vid(r1+1,s1+1);
+      indices.push(a,bb,c,bb,d,c);
+    }
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  geo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();geo.computeBoundingSphere();
+  if(crater.mesh){
+    crater.mesh.geometry.dispose();
+    crater.mesh.geometry=geo;
+  }else{
+    crater.mesh=new THREE.Mesh(geo,craterMaterial());
+    crater.mesh.receiveShadow=true;
+    /* Above the global water plane (renderOrder 2): a sealed crater whose
+       floor is below water level must stay visibly dry. Connected craters
+       get their own fill disc at renderOrder 5, above this terrain. */
+    crater.mesh.renderOrder=3;
+    crater.mesh.userData.craterId=crater.id;
+    crater.mesh.userData.sharedMat=true;
+  }
+  crater.mesh.position.set(crater.x,0,crater.z);
+  if(crater.mesh.parent!==worldGroup)worldGroup.add(crater.mesh);
+  return crater.mesh;
+}
+function refreshCraterOverlaysAround(crater){
+  craters.forEach(function(c2){
+    if(c2===crater)return;
+    var reach=(crater.r+c2.r)*1.8;
+    if(Math.hypot(c2.x-crater.x,c2.z-crater.z)<reach){
+      /* neighbour conforming is deferred so one blast cannot hitch a frame */
+      queueFrameJob(function(){
+        if(craters.indexOf(c2)>=0)buildCraterOverlay(c2);
+      });
+    }
+  });
+}
+function groundImpactFx(x,z,tier,scale){
+  if(typeof spawnParticles!=="function"||!particles.length)return;
+  var y=heightAt(x,z)+2;
+  var pos=new THREE.Vector3(x,y,z);
+  if(tier==="bullet"){
+    spawnParticles(pos,0xcbb98a,14,13,0.65,2.8,-18);
+    spawnParticles(pos,0x6b5638,10,9,0.8,3.4,-22);
+  }else{
+    var big=tier==="plane"||tier==="depot"||tier==="drone";
+    spawnParticles(pos,0x9a7a52,big?58:42,big?48:36,1.8,big?5.2:4.2,-34);
+    spawnParticles(pos,0x5c4630,big?42:30,big?34:26,2.1,big?6:4.8,-28);
+    spawnParticles(pos,0xd8c49a,big?34:24,big?24:18,1.35,4.6,-16);
+  }
+}
 /* Queue a crater; applied on a per-frame budget so a salvo of impacts
    never hitches. Nearby same-tier craters merge (deepen) instead of
    stacking, which also batches stray-bullet pockmarks. */
@@ -1577,7 +1694,8 @@ function addCrater(x,z,tier,scale){
   scale=scale||1;
   var job={x:x,z:z,tier:tier,r:t.r*scale*(0.9+Math.random()*0.25),
     depth:t.depth*scale,rim:t.rim*scale,scorch:t.scorch};
-  if(tier==="bullet"){if(pockQueue.length<240)pockQueue.push(job);}
+  groundImpactFx(x,z,tier,scale);
+  if(tier==="bullet"){if(pockQueue.length<320)pockQueue.push(job);}
   else deformQueue.push(job);
   return job;
 }
@@ -1586,12 +1704,17 @@ function applyCrater(job){
   var list=cratersNear(job.x,job.z),merged=null;
   if(list)for(var i=0;i<list.length;i++){var c=list[i];
     var d=Math.hypot(c.x-job.x,c.z-job.z);
-    if(d<Math.min(c.r,job.r)*0.62&&Math.abs(c.r-job.r)<Math.max(c.r,job.r)*0.75){
+    var bothBullets=c.tier==="bullet"&&job.tier==="bullet";
+    if((bothBullets&&d<46)||
+       (d<Math.min(c.r,job.r)*0.62&&
+        Math.abs(c.r-job.r)<Math.max(c.r,job.r)*0.75)){
       merged=c;break;}}
   var crater;
   if(merged){
     unhashCrater(merged);
-    merged.r=Math.max(merged.r,job.r*1.02);
+    merged.r=merged.tier==="bullet"&&job.tier==="bullet"
+      ?Math.min(62,Math.max(merged.r,job.r)+5)
+      :Math.max(merged.r,job.r*1.02);
     merged.depth=Math.min(merged.depth+job.depth*0.45,
       (CRATER_TIERS[merged.tier]||CRATER_TIERS.missile).depth*1.9);
     merged.rim=Math.max(merged.rim,job.rim);
@@ -1609,11 +1732,16 @@ function applyCrater(job){
       if(idx<0)idx=0;
       var old=craters.splice(idx,1)[0];
       unhashCrater(old);
-      refreshTerrainAround(old.x,old.z,old.r*1.8);
+      removeCraterOverlay(old);
+      refreshTerrainAround(old.x,old.z,old.r*1.9);
+      if(old.tier!=="bullet")refreshFarTerrainAround(old.x,old.z,old.r*1.9);
       removeCraterWater(old);
     }
   }
-  refreshTerrainAround(crater.x,crater.z,crater.r*1.8);
+  refreshTerrainAround(crater.x,crater.z,crater.r*1.9);
+  if(crater.tier!=="bullet")refreshFarTerrainAround(crater.x,crater.z,crater.r*1.9);
+  buildCraterOverlay(crater);
+  if(crater.tier!=="bullet")refreshCraterOverlaysAround(crater);
   destroyPropsInRadius(crater);
   /* flooding: check this crater, and re-check dry neighbours whose rim
      this blast may have breached */
@@ -1631,14 +1759,14 @@ function processDeformQueues(budgetMs){
     if(performance.now()-start>budgetMs)break;
   }
   var pocks=0;
-  while(pockQueue.length&&pocks<7){
+  while(pockQueue.length&&pocks<10){
     applyCrater(pockQueue.shift());pocks++;did++;
     if(performance.now()-start>budgetMs)break;
   }
   return did;
 }
 function resetTerrain(silent){
-  craters.forEach(removeCraterWater);
+  craters.forEach(function(c){removeCraterWater(c);removeCraterOverlay(c);});
   craters=[];craterHash={};deformQueue=[];pockQueue=[];waterCheckQueue=[];
   destroyedTrees={};destroyedBuildings={};
   /* rebuild streamed chunks so vertices, colours, trees and buildings
@@ -1991,6 +2119,7 @@ function buildFarTerrain(){
   geo.setAttribute("color",new THREE.BufferAttribute(colors,3));
   geo.computeVertexNormals();geo.computeBoundingSphere();
   farTerrain=new THREE.Mesh(geo,terrainMat);
+  farTerrain.userData.baseColors=colors.slice();
   farTerrain.receiveShadow=true;
   worldGroup.add(farTerrain);
 }
@@ -2183,6 +2312,39 @@ function scatterChunkProps(chunk){
   worldGroup.add(rocks);chunk.propMeshes.push(rocks);
   applyQuality();
 }
+function refreshFarTerrainAround(x,z,r){
+  /* The far silhouette is built once per world. Without this, a deep
+     crater bowl drops below that undeformed silhouette and the green
+     far mesh pokes through the crater, hiding scorch and flood water. */
+  if(!farTerrain)return;
+  var pos=farTerrain.geometry.attributes.position;
+  var colors=farTerrain.geometry.attributes.color.array;
+  var base=farTerrain.userData.baseColors;
+  var changed=false;
+  for(var i=0;i<pos.count;i++){
+    var wx=pos.getX(i),wz=pos.getZ(i),dx=wx-x,dz=wz-z;
+    if(dx*dx+dz*dz>r*r)continue;
+    /* sink far vertices well below the crater overlay: with 111-unit
+       spacing, linear interpolation across a bowl otherwise pokes back
+       through the overlay (and through flood water) in patches */
+    var t=Math.sqrt(dx*dx+dz*dz)/Math.max(1,r/1.9);
+    var sink=4+(14+Math.min(12,r*0.035))*smoothstep(1.9,1.3,t);
+    pos.setY(i,heightAt(wx,wz)-sink);
+    if(base){
+      var dark=1-scorchAt(wx,wz)*0.82;
+      colors[i*3]=base[i*3]*dark;
+      colors[i*3+1]=base[i*3+1]*dark;
+      colors[i*3+2]=base[i*3+2]*dark;
+    }
+    changed=true;
+  }
+  if(changed){
+    pos.needsUpdate=true;
+    farTerrain.geometry.attributes.color.needsUpdate=true;
+    farTerrain.geometry.computeVertexNormals();
+    farTerrain.geometry.computeBoundingSphere();
+  }
+}
 function refreshTerrainAround(x,z,r){
   Object.keys(terrainChunks).forEach(function(k){
     var chunk=terrainChunks[k];
@@ -2212,7 +2374,7 @@ function refreshTerrainAround(x,z,r){
 /* blast radius kills: trees topple and char, buildings collapse */
 function destroyPropsInRadius(crater){
   if(crater.tier==="bullet")return;
-  var r=crater.r*1.08;
+  var r=crater.r*1.16;
   var m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),
       v=new THREE.Vector3(),sc=new THREE.Vector3(),col=new THREE.Color(0x1c1712);
   Object.keys(terrainChunks).forEach(function(k){
@@ -2239,7 +2401,7 @@ function destroyPropsInRadius(crater){
     var touched=false;
     mesh.userData.instances.forEach(function(inst,i){
       if(inst.dead)return;
-      if(Math.hypot(inst.x-crater.x,inst.z-crater.z)>crater.r*0.98)return;
+      if(Math.hypot(inst.x-crater.x,inst.z-crater.z)>crater.r*1.05)return;
       inst.dead=true;destroyedBuildings[inst.key]=1;touched=true;
       e.set(0.22,inst.rot,0.16);q.setFromEuler(e);
       m4.compose(v.set(inst.x,heightAt(inst.x,inst.z)-2,inst.z),q,
@@ -2254,7 +2416,7 @@ function destroyPropsInRadius(crater){
   /* chain damage: a big blast next to a ground target hurts it */
   if(crater.tier==="plane"||crater.tier==="depot"||crater.tier==="drone"){
     groundTargets.slice().forEach(function(g){
-      if(!g.dead&&Math.hypot(g.pos.x-crater.x,g.pos.z-crater.z)<crater.r*1.15)
+      if(!g.dead&&Math.hypot(g.pos.x-crater.x,g.pos.z-crater.z)<crater.r*1.25)
         damageTarget(g,70,g.pos,false);
     });
   }
@@ -2334,17 +2496,17 @@ function finishWaterSearch(connected){
   var mat=waterMesh?waterMesh.material.clone():null;
   if(!mat)return;
   var disc=new THREE.Mesh(new THREE.CircleGeometry(1,42),mat);
-  disc.rotation.x=-Math.PI/2;disc.renderOrder=3;
+  disc.rotation.x=-Math.PI/2;disc.renderOrder=5;
   disc.position.set(crater.x,Math.min(water,bottom+0.6),crater.z);
   var foam=new THREE.Mesh(new THREE.RingGeometry(0.84,1,42),
     new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,
       opacity:0.7,depthWrite:false}));
-  foam.rotation.x=-Math.PI/2;foam.renderOrder=4;
+  foam.rotation.x=-Math.PI/2;foam.renderOrder=6;
   foam.position.copy(disc.position);foam.position.y+=0.35;
   worldGroup.add(disc);worldGroup.add(foam);
   var fill={crater:crater,disc:disc,foam:foam,level:disc.position.y,
     target:water,bottom:bottom,breach:s.found,
-    radius:crater.r*0.88,foamT:0};
+    radius:crater.r*0.97,foamT:0};
   crater.water=fill;
   waterFills.push(fill);
   splashAt(new THREE.Vector3(crater.x,water+1,crater.z),crater.r>50);
@@ -2444,8 +2606,10 @@ function rebuildWorld(cfg,focusX,focusZ){
     scene.remove(worldGroup);
     worldGroup.traverse(function(o){
       if(o.geometry&&!o.userData.sharedGeo)o.geometry.dispose();
-      if(o.material&&o.material!==shaftMat)o.material.dispose&&o.material.dispose();
+      if(o.material&&o.material!==shaftMat&&!o.userData.sharedMat)
+        o.material.dispose&&o.material.dispose();
     });
+    craterMat=null;
   }
   worldGroup=new THREE.Group();scene.add(worldGroup);
   buildings=[];treeMeshes=[];waterMesh=null;buildingMeshes=[];
@@ -2770,7 +2934,15 @@ function buildJet(def,bodyColor,accentColor){
     color:accentColor,transparent:true,opacity:0.4,blending:THREE.AdditiveBlending,
     depthWrite:false}));
   glow.scale.set(7,7,1);glow.position.set(0,0,5.4);grp.add(glow);
-  grp.userData={flames:flames,vapor:vapor,span:(0.55+span)*sh.scale*1.34,glow:glow};
+  grp.userData={flames:flames,vapor:vapor,span:(0.55+span)*sh.scale*1.34,glow:glow,
+    baseScale:sh.scale*1.34};
+  grp.traverse(function(o){
+    o.frustumCulled=false;
+    if(o.material&&o.material.opacity!=null)
+      o.userData.baseOpacity=o.material.opacity;
+    if(o.material&&o.material.transparent!=null)
+      o.userData.baseTransparent=o.material.transparent;
+  });
   return grp;
 }
 function buildDrone(color){
@@ -3034,9 +3206,9 @@ function spawnWreck(entity,tier){
   entity.mesh.visible=true;
   if(entity.mesh.userData.flames)entity.mesh.userData.flames.forEach(function(f){
     f.visible=true;f.scale.set(1.4,1.4,1.6);});
-  wrecks.push({mesh:entity.mesh,pos:entity.pos,vel:vel,
-    quat:entity.quat||new THREE.Quaternion(),tier:tier||"drone",
-    big:tier==="plane"||tier==="depot",smokeT:0,life:16,
+  wrecks.push({mesh:entity.mesh,pos:entity.pos.clone(),vel:vel,
+    quat:(entity.quat||new THREE.Quaternion()).clone(),tier:tier||"drone",
+    big:tier==="plane"||tier==="depot",smokeT:0,life:30,
     spinAxis:new THREE.Vector3(Math.random()-0.5,Math.random()-0.5,
       Math.random()-0.5).normalize(),
     spinRate:1.6+Math.random()*2.2});
@@ -3061,7 +3233,8 @@ function updateWrecks(dt){
       spawnParticles(w.pos,0x4a5058,5,3,1.5,5.2,5);
     }
     var gy=heightAt(w.pos.x,w.pos.z),water=biome().water;
-    if(w.pos.y<=gy+3||w.life<=0){
+    if(w.life<=0)w.vel.y=Math.min(w.vel.y,-170); /* force it down; no air crater */
+    if(w.pos.y<=Math.max(gy,water)+3){
       var impact=new THREE.Vector3(w.pos.x,Math.max(gy,water)+3,w.pos.z);
       if(gy<water-2)splashAt(impact,true);
       addCrater(w.pos.x,w.pos.z,w.tier,gy<water-2?0.8:1);
@@ -3161,6 +3334,41 @@ var AXIS_X=new THREE.Vector3(1,0,0),AXIS_Y=new THREE.Vector3(0,1,0),
     AXIS_Z=new THREE.Vector3(0,0,1);
 var prevPos=new THREE.Vector3(),prevQuat=new THREE.Quaternion(),leadScratch=new THREE.Vector3();
 
+function restorePlayerModel(){
+  if(!player||!player.mesh)return;
+  var mesh=player.mesh;
+  /* Root cause of the invisible-after-respawn bug: death hands this exact
+     mesh to the wreck system, which scene.remove()s it on ground impact.
+     Respawn used to set visible=true without re-adding it to the scene. */
+  if(mesh.parent!==scene)scene.add(mesh);
+  mesh.visible=true;
+  mesh.frustumCulled=false;
+  var baseScale=mesh.userData.baseScale||mesh.scale.x||1;
+  mesh.scale.setScalar(baseScale);
+  mesh.traverse(function(o){
+    o.visible=true;
+    o.frustumCulled=false;
+    if(o.isMesh)o.castShadow=true;
+    if(o.material){
+      if(o.userData.baseOpacity!=null)o.material.opacity=o.userData.baseOpacity;
+      if(o.userData.baseTransparent!=null)
+        o.material.transparent=o.userData.baseTransparent;
+      o.material.needsUpdate=true;
+    }
+    if(o.geometry&&o.geometry.computeBoundingSphere)
+      o.geometry.computeBoundingSphere();
+  });
+  if(mesh.userData.flames)mesh.userData.flames.forEach(function(f){
+    f.scale.set(1,1,0.65);});
+  if(mesh.userData.vapor){
+    mesh.userData.vapor.visible=true;
+    mesh.userData.vapor.material.opacity=0;
+    mesh.userData.vapor.scale.set(1,1,1);
+  }
+  mesh.position.copy(player.pos);
+  mesh.quaternion.copy(player.quat);
+  mesh.updateMatrixWorld(true);
+}
 function makePlayer(){
   if(player&&player.mesh)scene.remove(player.mesh);
   var def=jetDef(),st=stats();
@@ -3175,6 +3383,7 @@ function makePlayer(){
     gunHeat:0,gunOverheated:false,gunCoolDelay:0,gunVentT:0};
   player.quat.setFromEuler(new THREE.Euler(0,Math.PI*0.85,0));
   mesh.position.copy(player.pos);mesh.quaternion.copy(player.quat);
+  restorePlayerModel();
   camQ.copy(player.quat);
 }
 function resetPlayerAt(x,y,z,heading){
@@ -3188,7 +3397,7 @@ function resetPlayerAt(x,y,z,heading){
   player.gTime=0;player.glocT=0;player.gVig=0;player.redVig=0;
   player.stallT=0;player.stallingNow=false;player.stallWarn=false;
   player.dead=false;player.invuln=1.2;
-  player.fireCd=0;player.mslCd=0;player.mesh.visible=true;
+  player.fireCd=0;player.mslCd=0;restorePlayerModel();
   player.sPitch=0;player.sRoll=0;player.sPitchV=0;player.sRollV=0;
   player.repairHintShown=false;player.baseRepairToastAt=-99;
   player.gunHeat=0;player.gunOverheated=false;player.gunCoolDelay=0;
@@ -3197,9 +3406,19 @@ function resetPlayerAt(x,y,z,heading){
   player.lastDamage=-99;
   lockTarget=null;lockProgress=0;
   camQ.copy(player.quat);
+  /* snap the chase camera behind the respawned jet: lerping from a death
+     site kilometres away leaves the (visible) jet out of frame */
+  if(typeof camera!=="undefined"&&camera){
+    V1.set(0,3.4,11).applyQuaternion(player.quat).add(player.pos);
+    camera.position.copy(V1);
+    camera.up.set(0,1,0).applyQuaternion(player.quat);
+    V2.set(0,1.6,-36).applyQuaternion(player.quat).add(player.pos);
+    camera.lookAt(V2);
+  }
   syncPlayerMesh(0);
 }
 function syncPlayerMesh(dt){
+  if(!player.dead&&player.mesh.parent!==scene)restorePlayerModel();
   player.mesh.position.copy(player.pos);
   player.mesh.quaternion.copy(player.quat);
   var st=stats(),ratio=player.speed/(st.maxSpeed*st.boost);
@@ -3941,7 +4160,7 @@ function toast(msg){
 }
 function launchMissile(from,target,friendly,dmg){
   for(var i=0;i<missiles.length;i++){var m=missiles[i];if(m.life>0)continue;
-    m.life=9;m.target=target;m.friendly=friendly;m.dmg=dmg;m.smoke=0;m.broken=false;
+    m.life=14;m.target=target;m.friendly=friendly;m.dmg=dmg;m.smoke=0;m.broken=false;
     m.mesh.position.copy(from);m.mesh.visible=true;
     V1.set(0,0,-1);
     if(friendly)V1.applyQuaternion(player.quat);
@@ -3949,6 +4168,27 @@ function launchMissile(from,target,friendly,dmg){
     m.vel.copy(V1).multiplyScalar(friendly?player.speed+70:85);
     if(friendly)sfx("missile");
     return m;}
+  return null;
+}
+function segmentGroundHit(a,b){
+  /* Sample the travelled segment so fast projectiles/wrecks cannot tunnel
+     through a ridge between frames. Returns the first surface point. */
+  var dist=a.distanceTo(b),steps=Math.max(2,Math.min(10,Math.ceil(dist/7)));
+  var px=a.x,py=a.y,pz=a.z;
+  for(var i=1;i<=steps;i++){
+    var t=i/steps;
+    var x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;
+    var surface=Math.max(heightAt(x,z),biome().water);
+    if(y<=surface+0.5){
+      var ps=Math.max(heightAt(px,pz),biome().water);
+      var denom=(py-ps)-(y-surface);
+      var f=denom>0.0001?Math.max(0,Math.min(1,(py-ps)/denom)):t;
+      return new THREE.Vector3(px+(x-px)*f,
+        Math.max(heightAt(px+(x-px)*f,pz+(z-pz)*f),biome().water)+0.5,
+        pz+(z-pz)*f);
+    }
+    px=x;py=y;pz=z;
+  }
   return null;
 }
 function updateMissiles(dt){
@@ -3992,6 +4232,8 @@ function updateMissiles(dt){
         m.life=0;m.mesh.visible=false;continue;
       }
     }
+    if(!tgtPos||m.broken)m.vel.y-=18*dt; /* stray/decoyed missiles fall */
+    var prevMissilePos=m.mesh.position.clone();
     m.mesh.position.addScaledVector(m.vel,dt);
     V3.copy(m.vel).normalize();
     m.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),V3);
@@ -3999,11 +4241,12 @@ function updateMissiles(dt){
     if(m.smoke<=0){m.smoke=0.045;
       spawnParticles(m.mesh.position,0xdfe6ee,6,2.5,0.85,2.4,1.5);}
     var mp=m.mesh.position;
-    if(mp.y<heightAt(mp.x,mp.z)+1){
-      explode(mp,false);
-      if(mp.y<biome().water+1)splashAt(mp,true);
-      addCrater(mp.x,mp.z,"missile");
-      spawnParticles(mp,0x8a6f4d,30,26,1.4,4,-28);
+    var groundHit=segmentGroundHit(prevMissilePos,mp);
+    if(groundHit){
+      explode(groundHit,false);
+      if(groundHit.y<biome().water+1)splashAt(groundHit,true);
+      addCrater(groundHit.x,groundHit.z,"missile",
+        groundHit.y<biome().water+1?0.85:1);
       m.life=0;m.mesh.visible=false;continue;
     }
     if(m.life<=0)m.mesh.visible=false;
@@ -4088,7 +4331,7 @@ function playerFire(dt){
     var spr=realism().spread;
     dir.x+=(Math.random()-0.5)*spr;dir.y+=(Math.random()-0.5)*spr;dir.z+=(Math.random()-0.5)*spr;
     dir.normalize();
-    var nb=fireBullet(bullets,V3,dir,player.speed+560,st.cannonDmg,1.4);
+    var nb=fireBullet(bullets,V3,dir,player.speed+560,st.cannonDmg,2.1);
     if(nb)nb.drop=realism().bulletDrop;
     S.stats.shots++;
     spawnParticles(V3,0xffe9a8,7,4,0.12,3.8,0);
@@ -4208,11 +4451,14 @@ function updateBullets(dt){
       var gr=g.radius+2.6;
       if(segHitDist2(b.prev,p,g.pos)<gr*gr){
         S.stats.hits++;damageTarget(g,b.dmg,p,true);hit=true;}}
-    if(!hit&&p.y<heightAt(p.x,p.z)+0.5){
-      if(p.y<biome().water+0.5)splashAt(p,false);
-      else{spawnParticles(p,0xcbb98a,10,8,0.5,2.2,-6);
-        addCrater(p.x,p.z,"bullet");}
-      hit=true;}
+    if(!hit){
+      var bh=segmentGroundHit(b.prev,p);
+      if(bh){
+        if(bh.y<biome().water+0.5)splashAt(bh,false);
+        else addCrater(bh.x,bh.z,"bullet");
+        hit=true;
+      }
+    }
     if(hit){b.life=0;b.mesh.visible=false;}
   }
   for(i=0;i<enemyBullets.length;i++){b=enemyBullets[i];if(b.life<=0)continue;
@@ -4239,11 +4485,10 @@ function updateBullets(dt){
         b.life=0;b.mesh.visible=false;updateObjectiveSub();continue;
       }
     }
-    if(p2.y<heightAt(p2.x,p2.z)+0.5){
-      if(p2.y<biome().water+0.5)splashAt(p2,false);
-      else if(player&&p2.distanceTo(player.pos)<1700){
-        spawnParticles(p2,0xcbb98a,8,7,0.5,2,-6);
-        addCrater(p2.x,p2.z,"bullet");}
+    var eh=segmentGroundHit(b.prev,p2);
+    if(eh){
+      if(eh.y<biome().water+0.5)splashAt(eh,false);
+      else addCrater(eh.x,eh.z,"bullet");
       b.life=0;b.mesh.visible=false;}
   }
 }
@@ -4737,7 +4982,7 @@ function updatePlayer(dt){
     var impact=player.speed;
     player.pos.y=floorY;
     if(impact>92&&player.invuln<=0){
-      addCrater(player.pos.x,player.pos.z,"bullet",2.4);
+      addCrater(player.pos.x,player.pos.z,"ground",0.8);
       spawnParticles(player.pos,0x8a6f4d,26,20,1.1,3.6,-24);
       damagePlayer(Math.round(38*rz.collision),player.pos);
       toast(rz.collision<0.6?"Scraped the terrain!":"Hard impact!");
@@ -7557,6 +7802,7 @@ window.SKYBOUNTY={state:function(){return S;},mode:function(){return mode;},
   renderSettings:renderSettings,applyQuality:applyQuality,
   endMission:endMission,tryFireMissile:tryFireMissile,
   input:function(){return input;},bullets:function(){return bullets;},
+  enemyBullets:function(){return enemyBullets;},
   diff:diff,freeCap:freeCap,setAiScale:setAiScale,setDifficulty:setDifficulty,
   realism:realism,
   pollGamepad:pollGamepad,pollKeys:pollKeys,updateBullets:updateBullets,
@@ -7604,6 +7850,10 @@ window.SKYBOUNTY={state:function(){return S;},mode:function(){return mode;},
   playerFire:playerFire,burstCd:burstCd,camera:function(){return camera;},
   worldRadius:function(){return WORLD;},boundRadius:function(){return BOUND_R;},
   heightAt:heightAt,baseHeightAt:baseHeightAt,addCrater:addCrater,
+  craterTiers:function(){return CRATER_TIERS;},
+  scene:function(){return scene;},segmentGroundHit:segmentGroundHit,
+  resetPlayerAt:resetPlayerAt,restorePlayerModel:restorePlayerModel,
+  spawnWreck:spawnWreck,makePlayer:makePlayer,
   applyCrater:applyCrater,craters:function(){return craters;},
   processDeformQueues:processDeformQueues,resetTerrain:resetTerrain,
   waterFills:function(){return waterFills;},
