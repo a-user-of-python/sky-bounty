@@ -706,7 +706,7 @@
       <button class="big-btn" id="m-bounties"><span>Bounty Board<small id="m-bounty-sub">16 named aces, elite tiers included</small></span><span class="go">›</span></button>
       <button class="big-btn" id="m-stats"><span>Pilot Record<small id="m-stats-sub">Rank, medals, skins and stats</small></span><span class="go">›</span></button>
       <button class="big-btn" id="m-settings"><span>Settings<small>Quality, difficulty, sensitivity, sound &amp; music</small></span><span class="go">›</span></button>
-      <button class="big-btn" id="m-help"><span>Controls, Controller &amp; Fullscreen<small>Touch, keyboard, gamepad, Add to Home Screen</small></span><span class="go">›</span></button>
+      <button class="big-btn" id="m-help"><span>Controls, Controller &amp; Fullscreen<small id="m-help-sub">Touch, keyboard, gamepad, Add to Home Screen</small></span><span class="go">›</span></button>
     </div>
     <p class="controls-note">
       <b>W A S D</b> / arrows pitch &amp; bank &nbsp; <b>Shift</b> afterburner &nbsp; <b>Space</b> cannon<br>
@@ -723,7 +723,7 @@
     <p id="menu-pad-hints"></p>
     <p id="menu-pad-status" class="none">No controller detected — press any button on your controller to connect it. Touch and keyboard work too.</p>
     <p class="controls-note" id="save-note">Progress saves automatically on this device where storage is allowed. Save codes remain as backup/transfer.</p>
-    <p class="version-line">Sky Bounty v2.6</p>
+    <p class="version-line">Sky Bounty v2.7</p>
   </div>
 </section>
 
@@ -807,7 +807,7 @@
 <!-- HELP -->
 <section class="screen hidden" id="scr-help">
   <div class="panel wide">
-    <h2>Controls &amp; Fullscreen</h2>
+    <h2 id="help-title">Controls &amp; Fullscreen</h2>
     <p class="sub" id="help-standalone"></p>
     <p class="sub" id="controls-pad-name">Controller layout</p>
     <div id="controls-profile" aria-label="Controller layout for the connected controller"></div>
@@ -828,7 +828,7 @@
         tap recenter · <b>T</b> mouse steering · <b>M</b> mute · <b>U</b> fullscreen ·
         <b>P</b> pause · <b>Tab</b> objectives. Menus: arrows move focus,
         ←/→ adjusts sliders, <b>Enter</b> confirm, <b>Esc</b> back.</td></tr>
-      <tr><td>iPhone controller tip</td><td>Pair your Xbox/PlayStation controller in iOS Settings → Bluetooth,
+      <tr><td>iPhone controller tip</td><td id="help-pad-tip">Pair your Xbox/PlayStation controller in iOS Settings → Bluetooth,
         then <b>press any button on it</b> after this page loads — iOS only reveals the controller
         to the page after that first press.</td></tr>
       <tr><td>Settings</td><td>Graphics quality (Auto targets 60 fps), difficulty + AI Scale
@@ -862,7 +862,7 @@
         board now has elite tiers with wingmen and bonus conditions. Prices were
         rebalanced in v2.5: jets and upgrades cost more, late rewards pay more,
         and everything you already own stays yours.</td></tr>
-      <tr><td>Fullscreen</td><td>The <b>⛶ Fullscreen</b> button (main menu, pause, Settings,
+      <tr id="help-row-fullscreen"><td>Fullscreen</td><td>The <b>⛶ Fullscreen</b> button (main menu, pause, Settings,
         or the <b>U</b> key) uses the browser's fullscreen where supported and locks to
         landscape where allowed. iPhone Safari can't fullscreen a page element: there the
         button explains the alternative — tap <b>Share → Add to Home Screen</b>, then launch
@@ -950,6 +950,10 @@
           heightfield data carry over unchanged.
      Input: ExtendedGamepad profile (extendedGamepadProfile) already
        mirrors Apple's GCExtendedGamepad element names/signs/glyphs.
+       v2.7 shell bridge: window.__nativePadState (fresh <300ms) is
+       synthesized into this same profile path; stale/absent falls back
+       to navigator.getGamepads(). window.__nativeShell=true hides the
+       Add-to-Home-Screen / fullscreen-API instructions.
        -> GCController directly; profile struct becomes the real thing.
      UI: DOM screens + spatial focus (menuMove/menuSectionNav).
        -> SwiftUI views + @FocusState; focus sections/default-focus/
@@ -959,7 +963,10 @@
      Storage: localStorage autosave + base64 save codes, schema v2.
        -> Codable struct in UserDefaults/file; save-code JSON is the
           same payload, so web saves import into the native app.
-     Haptics: navigator vibration / pad rumble behind haptic().
+     Haptics: pad rumble behind haptic(); v2.7 also posts
+       {intensity, durationMs, pattern:"fire|damage|lock|explosion"} to
+       webkit.messageHandlers.haptics when the shell provides it
+       (guarded, silent in Safari).
        -> CoreHaptics / GCDeviceHaptics.
 
    SAVE SCHEMA v2 (portable JSON, see freshState): {schema, cash,
@@ -1189,7 +1196,18 @@ var SET={quality:"auto",difficulty:"normal",aiScale:50,peacefulFree:false,
   controlUi:"auto",touchControls:"auto",padPrompts:"auto",
   hudScale:"auto",hudOpacity:"100",controlHintShown:false,
   hullRegen:false,fpsOverlay:false,gunCooldown:true};
-var APP_VERSION="2.6",SAVE_KEY="sky-bounty-save-v1";
+var APP_VERSION="2.7",SAVE_KEY="sky-bounty-save-v1";
+/* v2.7 native shell bridge (WKWebView wrapper): the shell sets
+   window.__nativeShell=true at document start, feeds the controller via
+   window.__nativePadState (~60Hz, web-gamepad conventions: ly/ry
+   down-positive, 17 standard-mapping buttons) and receives haptics via
+   webkit.messageHandlers.haptics. Every bridge access is feature-detected
+   and guarded: in Safari none of this exists and the game behaves exactly
+   as before. Checked dynamically, never cached, so a late injection (or a
+   test) is picked up on the next frame. */
+function isNativeShell(){
+  try{return window.__nativeShell===true;}catch(e){return false;}
+}
 var autosaveOk=null,autosaveAt=null,autosaveTimer=null;
 /* A corrupt or percent-stored setting must never silently kill the sticks:
    deadzone 12 (percent) or sensitivity NaN would zero every axis while
@@ -3292,12 +3310,36 @@ var HAPTIC_PATTERNS={
   explosion:[[0.9,0.55,260],[0.45,0.3,180]],
   win:[[0.35,0.4,110],[0.5,0.45,140]]
 };
+/* v2.7: same pulses also go to the native shell (CoreHaptics /
+   GCDeviceHaptics on the other side) when it provides the handler.
+   Pattern vocabulary is the shell's: fire | damage | lock | explosion.
+   Guarded end to end — Safari has no such handler and must never throw,
+   and the web pad rumble above keeps working either way. Note this posts
+   from haptic(), not rumble(): a native pad has no vibrationActuator, so
+   rumble() alone would swallow every pulse in the shell. */
+var NATIVE_HAPTIC_PATTERN={cannon:"fire",missile:"fire",flare:"fire",
+  damage:"damage",explosion:"explosion",lock:"lock",confirm:"lock",
+  win:"lock"};
+function nativeHaptic(pattern,intensity,durationMs){
+  try{
+    var h=window.webkit&&window.webkit.messageHandlers&&
+      window.webkit.messageHandlers.haptics;
+    if(h&&typeof h.postMessage==="function")
+      h.postMessage({intensity:Math.max(0,Math.min(1,intensity||0)),
+        durationMs:Math.round(durationMs||0),pattern:pattern});
+  }catch(e){/* no shell: silent */}
+}
 function haptic(kind){
   var pat=HAPTIC_PATTERNS[kind];if(!pat||!SET.rumble)return;
+  var nativePat=NATIVE_HAPTIC_PATTERN[kind]||"lock";
   var delay=0;
   pat.forEach(function(pulse){
-    if(delay===0)rumble(pulse[0],pulse[1],pulse[2]);
-    else setTimeout(function(){rumble(pulse[0],pulse[1],pulse[2]);},delay);
+    var fire=function(){
+      rumble(pulse[0],pulse[1],pulse[2]);
+      nativeHaptic(nativePat,Math.max(pulse[0],pulse[1]),pulse[2]);
+    };
+    if(delay===0)fire();
+    else setTimeout(fire,delay);
     delay+=pulse[2]+55;
   });
 }
@@ -5818,6 +5860,12 @@ function renderSettings(){
     '<div class="set-row"><div class="grow"><div class="name">Autosave</div>'+
       '<div class="desc" id="autosave-status">'+autosaveStatusText()+'</div></div>'+
       '<span class="set-val">'+(autosaveOk===false?"Codes only":"On")+'</span></div>'+
+    (isNativeShell()?
+      '<div class="set-row"><div class="grow"><div class="name">Platform</div>'+
+      '<div class="desc">Native app — fullscreen, controller and haptics '+
+      'come from iOS directly. Progress autosaves inside the app; save '+
+      'codes still work as backup/transfer.</div></div>'+
+      '<span class="set-val">Native app</span></div>':"")+
     segRow("quality","Graphics quality",
       "Auto targets 60 fps and scales resolution, shadows, forests and water reflections to your GPU.",
       [["auto","Auto"],["high","High"],["medium","Medium"],["low","Low"]],SET.quality)+
@@ -6610,6 +6658,7 @@ function checkForUpdate(){
   var now=Date.now();
   if(now-lastUpdateCheckAt<60000)return;
   lastUpdateCheckAt=now;
+  if(isNativeShell())return; /* bundled build: no web update check */
   try{
     if(typeof fetch!=="function")return;
     if(location.protocol!=="http:"&&location.protocol!=="https:")return;
@@ -7043,8 +7092,14 @@ function setPadActive(active,name){
     if(active&&name){
       status.textContent="Controller connected: "+padShortName(name)+" — "+
         glyphLabel("buttonA")+" select · "+glyphLabel("buttonB")+" back · "+
-        "either stick moves · "+glyphLabel("buttonMenu")+" settings/pause.";
+        "either stick moves · "+glyphLabel("buttonMenu")+" settings/pause."+
+        (isNativeShell()?" Native app.":"");
       status.classList.remove("none");
+    }else if(isNativeShell()){
+      status.textContent="No controller detected — pair one in iOS "+
+        "Settings → Bluetooth, then press any button. Touch works too. "+
+        "Native app.";
+      status.classList.add("none");
     }else{
       status.textContent="No controller detected — press any button on your "+
         "controller to connect it. Touch and keyboard work too.";
@@ -7090,11 +7145,12 @@ function renderControls(){
   var host=$("controls-profile");if(!host)return;
   var p=activeProfile;
   var head=$("controls-pad-name");
-  if(head)head.textContent=p?
+  if(head)head.textContent=(p?
     "Showing prompts for your "+brandDisplayName(p)+
       " controller: "+p.name:
     "No controller connected — showing the generic layout. Press any "+
-      "button on your controller and these prompts will match it.";
+      "button on your controller and these prompts will match it.")+
+    (isNativeShell()?" · Native app":"");
   function missing(el,alternate){
     return(p&&!p[el])?"Not on this controller — use "+alternate+".":null;
   }
@@ -7143,20 +7199,74 @@ function renderControls(){
     " and the triggers never activate or cancel anything in menus "+
     "(triggers only fast-scroll long lists). Rumble patterns for lock, "+
     "cannon, missile, damage and explosions follow the Settings toggle "+
-    "where the browser supports them. If a stick ever misbehaves, the live "+
+    (isNativeShell()?"through the native app. ":
+      "where the browser supports them. ")+
+    "If a stick ever misbehaves, the live "+
     "Controller test below (also in Settings) shows exactly what your "+
     "controller is sending.</p>";
   padTestNextAt=0;updatePadTestPanels();
 }
-function pollGamepad(dt){
-  var pads=null;
-  try{pads=navigator.getGamepads?navigator.getGamepads():null;}catch(e){pads=null;}
-  var profiles={},rawPads={};
-  if(pads)for(var i=0;i<pads.length;i++)
-    if(pads[i]&&pads[i].connected){
-      profiles[i]=extendedGamepadProfile(pads[i],i);
-      rawPads[i]=pads[i];
+/* v2.7 native pad bridge. WKWebView may not expose navigator.getGamepads,
+   so the shell feeds GCController state in as a web-gamepad-shaped object
+   at ~60Hz: window.__nativePadState={t,id,axes:[lx,ly,rx,ry],
+   buttons:[{pressed,value} x17]} in standard mapping (A,B,X,Y,LB,RB,LT,RT,
+   View,Menu,L3,R3,DUp,DDown,DLeft,DRight,Home), ly/ry down-positive.
+   A fresh state (<300ms old) is synthesized into a pad object and run
+   through the exact same profile/polling path as a web pad — glyphs from
+   id, deadzone, menu nav, flight bindings, connect toast, auto-hide.
+   Stale or absent: fall back to navigator.getGamepads() exactly as before
+   (which also makes a shell-side disconnect read as a pad disconnect:
+   toast + auto-pause in flight). Fresh native wins outright over web pads
+   so a frozen WKWebView snapshot can never fight the real controller. */
+var NATIVE_PAD_INDEX=100; /* clear of web pad slots */
+function nativePadSnapshot(){
+  try{
+    var s=window.__nativePadState;
+    if(!s||typeof s!=="object")return null;
+    var t=+s.t;
+    if(!isFinite(t))return null;
+    /* Accept epoch ms (Date.now) or monotonic ms (performance.now /
+       CACurrentMediaTime) so the shell can stamp with whichever clock it
+       has; a genuinely stale stamp is old on both clocks. */
+    var ageEpoch=Date.now()-t,ageMono=performance.now()-t;
+    var fresh=(ageEpoch>=-50&&ageEpoch<300)||(ageMono>=-50&&ageMono<300);
+    if(!fresh)return null;
+    var axes=[0,0,0,0];
+    if(s.axes)for(var i=0;i<4;i++){
+      var a=+s.axes[i];
+      axes[i]=isFinite(a)?Math.max(-1,Math.min(1,a)):0;
     }
+    var buttons=[];
+    for(var j=0;j<17;j++){
+      var b=s.buttons?s.buttons[j]:null;
+      var v=b?+b.value:0;
+      if(!isFinite(v))v=0;
+      v=Math.max(0,Math.min(1,v));
+      buttons.push({pressed:!!(b&&b.pressed)||v>0.5,value:v});
+    }
+    return{id:String(s.id||"Native controller"),index:NATIVE_PAD_INDEX,
+      mapping:"standard",connected:true,axes:axes,buttons:buttons,
+      native:true};
+  }catch(e){return null;}
+}
+function pollGamepad(dt){
+  var profiles={},rawPads={};
+  var nativePad=nativePadSnapshot();
+  if(nativePad){
+    profiles[nativePad.index]=
+      extendedGamepadProfile(nativePad,nativePad.index);
+    profiles[nativePad.index].native=true;
+    rawPads[nativePad.index]=nativePad;
+  }else{
+    var pads=null;
+    try{pads=navigator.getGamepads?navigator.getGamepads():null;}
+    catch(e){pads=null;}
+    if(pads)for(var i=0;i<pads.length;i++)
+      if(pads[i]&&pads[i].connected){
+        profiles[i]=extendedGamepadProfile(pads[i],i);
+        rawPads[i]=pads[i];
+      }
+  }
   var indices=Object.keys(profiles).map(Number);
   /* --- connection lifecycle (GCController-notification style) --- */
   var disconnectedActive=null;
@@ -7243,7 +7353,8 @@ function pollGamepad(dt){
   input.lookX=rs.x;
   input.lookY=rs.y;         /* Apple y-up */
   padSnapshot={id:p.id,mapping:p.mapping,index:p.index,brand:p.brand,
-    name:p.name,axes:p.rawAxes,buttons:p.rawButtons,profile:p,
+    name:p.name,native:!!p.native,axes:p.rawAxes,buttons:p.rawButtons,
+    profile:p,
     pitch:input.padPitch,roll:input.padRoll,
     lookX:input.lookX,lookY:input.lookY};
   if(mode==="flying"){
@@ -7357,9 +7468,13 @@ function padTestHtml(){
     " (Apple sign: y up)</div>";
   var p=activeProfile;
   if(!p||!input.padActive){
-    return '<div class="test-head">No controller detected</div>'+
-      '<div class="test-meta">Press any button on your controller — iOS '+
-      "only reveals it to the page after that first press.<br>"+
+    return '<div class="test-head">No controller detected'+
+      (isNativeShell()?" · Native app":"")+'</div>'+
+      '<div class="test-meta">'+(isNativeShell()?
+        "Pair a controller in iOS Settings → Bluetooth, then press any "+
+        "button — the native app feeds it straight to the game.<br>":
+        "Press any button on your controller — iOS "+
+        "only reveals it to the page after that first press.<br>")+
       "buttonA "+glyphLabel("buttonA")+" · buttonB "+glyphLabel("buttonB")+
       " · leftThumbstick x — · y —</div>"+tail;
   }
@@ -7368,10 +7483,12 @@ function padTestHtml(){
     if(i===1||i===3)val=-val;   /* web y-down -> Apple y-up */
     return "["+i+"] "+val.toFixed(2);}).join("  ");
   return '<div class="test-head">'+escapeHtml(p.name)+" · "+
-    brandDisplayName(p)+" prompts</div>"+
+    brandDisplayName(p)+" prompts"+(p.native?" · Native app":"")+'</div>'+
     '<div class="test-meta">Pad: '+escapeHtml(p.id)+
     "<br>Mapping: "+escapeHtml(p.mapping||"(empty — non-standard, axes 0-3 used)")+
-    " · Index: "+p.index+" · Buttons: "+p.rawButtons.length+
+    " · Index: "+p.index+" · Source: "+
+    (p.native?"Native app bridge":"Web Gamepad API")+
+    " · Buttons: "+p.rawButtons.length+
     " · Axes: "+p.rawAxes.length+
     "<br>Axes (Apple sign, y up): "+(appleAxes||"—")+"</div>"+
     '<div class="stick-plots">'+
@@ -7453,12 +7570,15 @@ function isFullscreen(){
   return !!(document.fullscreenElement||document.webkitFullscreenElement);
 }
 function fullscreenLabel(){
+  if(isNativeShell())return"⛶ Fullscreen ✓ · Native app";
   if(isStandalone())return"⛶ Fullscreen ✓ · Home Screen";
   if(isFullscreen())return"⛶ Exit fullscreen";
   if(!canFullscreen())return"⛶ Fullscreen · Add to Home Screen";
   return"⛶ Enter fullscreen";
 }
 function fullscreenDescText(){
+  if(isNativeShell())
+    return"Already fullscreen — running in the native app.";
   if(isStandalone())
     return"Already fullscreen — running standalone from your Home Screen.";
   if(isFullscreen())return"Fullscreen now. Tap to exit (or press U).";
@@ -7480,9 +7600,41 @@ function updateFullscreenUI(){
   var note=$("help-fs-note");
   if(note)note.textContent=fullscreenDescText();
   var hs=$("help-standalone");
-  if(hs)hs.textContent=isStandalone()?
+  if(hs)hs.textContent=isNativeShell()?
+    "Running in the native app — fullscreen, landscape, safe areas respected.":
+    isStandalone()?
     "Running from your Home Screen — standalone fullscreen, landscape, safe areas respected.":
     "Running in a browser tab. Fully playable here; use ⛶ Fullscreen, or Add to Home Screen for true fullscreen on iPhone.";
+  applyNativeShellUI();
+}
+/* Native shell: no Add-to-Home-Screen / fullscreen-API instructions
+   anywhere — the app already is fullscreen. Idempotent; a no-op in
+   Safari, where every one of those instructions stays exactly as-is. */
+function applyNativeShellUI(){
+  if(!isNativeShell())return;
+  document.body.classList.add("native-shell");
+  document.body.classList.add("standalone");
+  var sub=$("m-help-sub");
+  if(sub){
+    sub.textContent="Touch, keyboard, gamepad";
+    if(sub.parentNode&&sub.parentNode.firstChild)
+      sub.parentNode.firstChild.textContent="Controls & Controller";
+  }
+  var title=$("help-title");
+  if(title)title.textContent="Controls & Controller";
+  var fsRow=$("help-row-fullscreen");
+  if(fsRow)fsRow.style.display="none";
+  var tip=$("help-pad-tip");
+  if(tip)tip.innerHTML="Pair your controller in iOS Settings → Bluetooth. "+
+    "The native app feeds it straight to the game — press any button and "+
+    "it connects.";
+  /* initial no-controller status (before any connect/disconnect event
+     rewrites it via setPadActive) */
+  var status=$("menu-pad-status");
+  if(status&&status.classList.contains("none"))
+    status.textContent="No controller detected — pair one in iOS "+
+      "Settings → Bluetooth, then press any button. Touch works too. "+
+      "Native app.";
 }
 function showFullscreenInstructions(){
   showPadToast("For fullscreen here: Share → Add to Home Screen, "+
@@ -7499,6 +7651,10 @@ function tryOrientationLock(){
 }
 function toggleFullscreen(){
   audioInit();
+  if(isNativeShell()){
+    showPadToast("Already fullscreen — running in the native app.");
+    updateFullscreenUI();return;
+  }
   if(isStandalone()){
     showPadToast("Already fullscreen — running from your Home Screen.");
     updateFullscreenUI();return;
@@ -7519,7 +7675,8 @@ function toggleFullscreen(){
   }catch(e){showFullscreenInstructions();}
 }
 function initPlatform(){
-  if(isStandalone())document.body.classList.add("standalone");
+  if(isStandalone()||isNativeShell())
+    document.body.classList.add("standalone");
   updateFullscreenUI();
   /* one delegated handler covers menu / pause / Settings / Help buttons,
      including the Settings one re-rendered with the list */
@@ -7833,6 +7990,8 @@ window.SKYBOUNTY={state:function(){return S;},mode:function(){return mode;},
   updateTouchVisibility:updateTouchVisibility,
   updatePromptContext:updatePromptContext,promptChips:promptChips,
   toggleFullscreen:toggleFullscreen,isStandalone:isStandalone,
+  isNativeShell:isNativeShell,nativePadSnapshot:nativePadSnapshot,
+  haptic:haptic,
   isFullscreen:isFullscreen,canFullscreen:canFullscreen,
   fullscreenLabel:fullscreenLabel,updateFullscreenUI:updateFullscreenUI,
   uiScale:function(){return uiScaleFactor;},applyUiScale:applyUiScale,
