@@ -40,7 +40,5 @@ where the browser allows it).
 
 ## License
 
-All rights reserved — viewing/playing only, no use, copying, or
-redistribution without written permission. See `LICENSE`. Third-party
-libraries bundled in the page (such as Three.js, MIT) remain under their
-own licenses.
+MIT — see `LICENSE`. Third-party libraries bundled in the page (such
+as Three.js, MIT) remain under their own licenses.
