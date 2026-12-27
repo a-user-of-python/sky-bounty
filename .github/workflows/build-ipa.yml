@@ -37,10 +37,10 @@ jobs:
           ls -la "$APP"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry "Sky Bounty v2.9.3.ipa" Payload
-          ls -lh "Sky Bounty v2.9.3.ipa"
+          zip -qry "Sky Bounty v2.9.4.ipa" Payload
+          ls -lh "Sky Bounty v2.9.4.ipa"
 
       - uses: actions/upload-artifact@v4
         with:
           name: Sky-Bounty-IPA
-          path: "Sky Bounty v2.9.3.ipa"
+          path: "Sky Bounty v2.9.4.ipa"
