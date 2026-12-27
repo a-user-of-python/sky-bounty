@@ -5,7 +5,6 @@ on:
   push:
     paths:
       - "ios/**"
-      - "index.html"
       - ".github/workflows/build-ipa.yml"
 
 concurrency:
@@ -17,9 +16,6 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
-
-      - name: Bundle game into app
-        run: cp index.html ios/SkyBounty/game.html
 
       - name: Build unsigned app
         run: |
@@ -38,14 +34,13 @@ jobs:
           APP=$(find build -name "SkyBounty.app" -maxdepth 3 | head -1)
           echo "App: $APP"
           test -n "$APP"
-          test -f "$APP/game.html"
           ls -la "$APP"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry "Sky Bounty v2.9.ipa" Payload
-          ls -lh "Sky Bounty v2.9.ipa"
+          zip -qry "Sky Bounty v3.0.ipa" Payload
+          ls -lh "Sky Bounty v3.0.ipa"
 
       - uses: actions/upload-artifact@v4
         with:
           name: Sky-Bounty-IPA
-          path: "Sky Bounty v2.9.ipa"
+          path: "Sky Bounty v3.0.ipa"

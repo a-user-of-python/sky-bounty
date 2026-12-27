@@ -1,145 +1,100 @@
 import SwiftUI
-import WebKit
+import MetalKit
 import GameController
-import UIKit
 
+// Stage-1 native checkpoint: Metal flight over golden-seeded terrain.
+// HUD is SwiftUI overlay (justification: identical layout work is stage 3;
+// SwiftUI gives Dynamic Type/contrast for free and zero GPU cost, while
+// the 3D scene is pure Metal). Governor menu per the 70% rule.
 struct ContentView: View {
+    @State private var showPerfMenu = false
+    @State private var renderer: Renderer?
     var body: some View {
-        GameWebView()
-            .ignoresSafeArea()
-            .background(Color.black)
+        ZStack {
+            MetalView(renderer: $renderer)
+                .ignoresSafeArea()
+            VStack {
+                HStack {
+                    Text("SKY BOUNTY v3.0 native stage 1")
+                        .font(.headline).foregroundStyle(.white)
+                        .padding(8).background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+                    Spacer()
+                    Text(renderer?.fpsText ?? "")
+                        .font(.headline.monospacedDigit()).foregroundStyle(.white)
+                        .padding(8).background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+                }
+                Spacer()
+                Text("Left stick fly · A boost · B brake · touch drag steer")
+                    .font(.subheadline).foregroundStyle(.white)
+                    .padding(8).background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+            }
+            .padding()
+            if showPerfMenu {
+                VStack(spacing: 16) {
+                    Text("Performance").font(.title2.bold())
+                    Text("Frame rate dropped below 70% of this display's refresh rate.")
+                        .multilineTextAlignment(.center)
+                    Button("Auto-tune for this phone") {
+                        renderer?.governor.autoTune(); showPerfMenu = false
+                    }.buttonStyle(.borderedProminent)
+                    Button("Keep current settings") {
+                        renderer?.governor.dismissed = true; showPerfMenu = false
+                    }
+                }
+                .padding(24)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                .padding(40)
+            }
+        }
+        .onReceive(Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()) { _ in
+            if renderer?.governor.needsMenu == true { showPerfMenu = true }
+        }
     }
 }
 
-/// Full-screen WKWebView hosting the bundled game, with a native
-/// GCController bridge (WKWebView does not reliably expose the web
-/// Gamepad API) and a haptics message handler.
-struct GameWebView: UIViewRepresentable {
+struct MetalView: UIViewRepresentable {
+    @Binding var renderer: Renderer?
+    func makeUIView(context: Context) -> MTKView {
+        let view = MTKView()
+        let r = Renderer(mtkView: view)
+        view.delegate = r
+        DispatchQueue.main.async { renderer = r }
+        context.coordinator.renderer = r
+        context.coordinator.start()
+        let pan = UIPanGestureRecognizer(target: context.coordinator,
+                                         action: #selector(Coordinator.pan(_:)))
+        view.addGestureRecognizer(pan)
+        return view
+    }
+    func updateUIView(_ uiView: MTKView, context: Context) {}
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeUIView(context: Context) -> WKWebView {
-        let config = WKWebViewConfiguration()
-        config.allowsInlineMediaPlayback = true
-        config.mediaTypesRequiringUserActionForPlayback = []
-        // Default data store: localStorage autosave persists in the app container.
-        config.websiteDataStore = .default()
-
-        let userContent = WKUserContentController()
-        userContent.add(context.coordinator, name: "haptics")
-        let shellFlag = WKUserScript(
-            source: "window.__nativeShell = true;",
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: true
-        )
-        userContent.addUserScript(shellFlag)
-        config.userContentController = userContent
-
-        let webView = WKWebView(frame: .zero, configuration: config)
-        webView.isOpaque = false
-        webView.backgroundColor = .black
-        webView.scrollView.isScrollEnabled = false
-        webView.scrollView.bounces = false
-        webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.allowsBackForwardNavigationGestures = false
-
-        context.coordinator.webView = webView
-        context.coordinator.startControllerBridge()
-
-        if let url = Bundle.main.url(forResource: "game", withExtension: "html") {
-            webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
-        }
-        return webView
-    }
-
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
-
-    final class Coordinator: NSObject, WKScriptMessageHandler {
-        weak var webView: WKWebView?
-        private var displayLink: CADisplayLink?
-        private var lastPadID: String?
-
-        // MARK: - Controller bridge
-
-        func startControllerBridge() {
+    final class Coordinator: NSObject {
+        var renderer: Renderer?
+        private var link: CADisplayLink?
+        func start() {
             GCController.startWirelessControllerDiscovery(completionHandler: nil)
-            let link = CADisplayLink(target: self, selector: #selector(pollController))
-            link.preferredFramesPerSecond = 60
-            link.add(to: .main, forMode: .common)
-            displayLink = link
+            let l = CADisplayLink(target: self, selector: #selector(poll))
+            l.preferredFramesPerSecond = 120
+            l.add(to: .main, forMode: .common)
+            link = l
         }
-
-        @objc private func pollController() {
-            guard let webView = webView else { return }
-            guard let controller = GCController.controllers().first(where: { $0.extendedGamepad != nil }),
-                  let pad = controller.extendedGamepad else {
-                if lastPadID != nil {
-                    lastPadID = nil
-                    webView.evaluateJavaScript("window.__nativePadState = null;", completionHandler: nil)
-                }
-                return
-            }
-
-            let vendor = controller.vendorName ?? "Game Controller"
-            lastPadID = vendor
-
-            // Standard web-gamepad button order:
-            // A B X Y LB RB LT RT View Menu L3 R3 DUp DDown DLeft DRight Home
-            let buttons: [(Bool, Float)] = [
-                (pad.buttonA.isPressed, pad.buttonA.value),
-                (pad.buttonB.isPressed, pad.buttonB.value),
-                (pad.buttonX.isPressed, pad.buttonX.value),
-                (pad.buttonY.isPressed, pad.buttonY.value),
-                (pad.leftShoulder.isPressed, pad.leftShoulder.value),
-                (pad.rightShoulder.isPressed, pad.rightShoulder.value),
-                (pad.leftTrigger.isPressed, pad.leftTrigger.value),
-                (pad.rightTrigger.isPressed, pad.rightTrigger.value),
-                (pad.buttonOptions?.isPressed ?? false, pad.buttonOptions?.value ?? 0),
-                (pad.buttonMenu.isPressed, pad.buttonMenu.value),
-                (pad.leftThumbstickButton?.isPressed ?? false, pad.leftThumbstickButton?.value ?? 0),
-                (pad.rightThumbstickButton?.isPressed ?? false, pad.rightThumbstickButton?.value ?? 0),
-                (pad.dpad.up.isPressed, pad.dpad.up.value),
-                (pad.dpad.down.isPressed, pad.dpad.down.value),
-                (pad.dpad.left.isPressed, pad.dpad.left.value),
-                (pad.dpad.right.isPressed, pad.dpad.right.value),
-                (pad.buttonHome?.isPressed ?? false, pad.buttonHome?.value ?? 0),
-            ]
-            let buttonJSON = buttons
-                .map { "{\"pressed\":\($0.0),\"value\":\($0.1)}" }
-                .joined(separator: ",")
-
-            // GCController thumbsticks are y-up; web gamepad axes are y-down.
-            let lx = pad.leftThumbstick.xAxis.value
-            let ly = -pad.leftThumbstick.yAxis.value
-            let rx = pad.rightThumbstick.xAxis.value
-            let ry = -pad.rightThumbstick.yAxis.value
-            let nowMs = Int(Date().timeIntervalSince1970 * 1000)
-            let safeID = vendor.replacingOccurrences(of: "\"", with: "")
-
-            let js = "window.__nativePadState = {t:\(nowMs),id:\"\(safeID)\",axes:[\(lx),\(ly),\(rx),\(ry)],buttons:[\(buttonJSON)]};"
-            webView.evaluateJavaScript(js, completionHandler: nil)
+        @objc func poll() {
+            guard let r = renderer,
+                  let pad = GCController.controllers().first?.extendedGamepad else { return }
+            // JS mapping: left stick pitch/roll, A boost, B brake.
+            r.input.roll = Double(pad.leftThumbstick.xAxis.value)
+            r.input.pitch = Double(-pad.leftThumbstick.yAxis.value)
+            r.input.boost = pad.buttonA.isPressed
+            r.input.brake = pad.buttonB.isPressed
         }
-
-        // MARK: - Haptics bridge
-
-        func userContentController(_ userContentController: WKUserContentController,
-                                   didReceive message: WKScriptMessage) {
-            guard message.name == "haptics",
-                  let body = message.body as? [String: Any] else { return }
-            let intensity = (body["intensity"] as? NSNumber)?.doubleValue ?? 0.5
-            let pattern = body["pattern"] as? String ?? ""
-
-            switch pattern {
-            case "damage", "explosion":
-                let generator = UINotificationFeedbackGenerator()
-                generator.notificationOccurred(.error)
-            case "lock":
-                let generator = UISelectionFeedbackGenerator()
-                generator.selectionChanged()
-            default:
-                let style: UIImpactFeedbackGenerator.FeedbackStyle =
-                    intensity > 0.66 ? .heavy : (intensity > 0.33 ? .medium : .light)
-                let generator = UIImpactFeedbackGenerator(style: style)
-                generator.impactOccurred(intensity: CGFloat(max(0.1, min(1.0, intensity))))
+        @objc func pan(_ g: UIPanGestureRecognizer) {
+            guard let r = renderer, let v = g.view else { return }
+            let t = g.translation(in: v)
+            r.input.roll = max(-1, min(1, Double(t.x) / 160))
+            r.input.pitch = max(-1, min(1, Double(t.y) / 160))
+            if g.state == .ended || g.state == .cancelled {
+                r.input.roll = 0; r.input.pitch = 0
             }
         }
     }
