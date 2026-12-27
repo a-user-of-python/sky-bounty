@@ -1,6 +1,7 @@
 import SwiftUI
 import WebKit
 import GameController
+import CoreHaptics
 import UIKit
 
 /// Web shell entry point (revert 2026-12-27): WKWebView loading bundled
@@ -93,15 +94,87 @@ struct LegacyWebShellView: UIViewRepresentable {
             web.evaluateJavaScript(js, completionHandler: nil)
         }
 
+        // Cached controller haptics engines per locality; creating one per
+        // pulse adds latency and can fail under rapid fire (native v3.1
+        // Audio.swift Haptics.rumbleController pattern).
+        private var rumbleEngines: [GCHapticsLocality: CHHapticEngine] = [:]
+        private var rumbleControllerID: ObjectIdentifier?
+
         func userContentController(_ userContentController: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
             guard message.name == "haptics",
                   let body = message.body as? [String: Any] else { return }
+            // JS posts one message per pulse: {intensity, durationMs,
+            // pattern: fire|damage|lock|explosion}, already gated by the
+            // in-game rumble toggle and spaced duration+55ms in JS.
             let pattern = body["pattern"] as? String ?? ""
+            let intensity = min(1.0, max(0.0, (body["intensity"] as? NSNumber)?.doubleValue ?? 0.5))
+            let durationMs = min(1000.0, max(10.0, (body["durationMs"] as? NSNumber)?.doubleValue ?? 60))
+            // Phone side.
             switch pattern {
-            case "explosion", "damage": heavy.impactOccurred()
-            case "lock": light.impactOccurred()
-            default: impact.impactOccurred()
+            case "explosion", "damage":
+                heavy.prepare(); heavy.impactOccurred(intensity: CGFloat(max(0.1, intensity)))
+            case "lock":
+                light.prepare(); light.impactOccurred(intensity: CGFloat(max(0.1, intensity)))
+            default:
+                impact.prepare(); impact.impactOccurred(intensity: CGFloat(max(0.1, intensity)))
+            }
+            // Controller side: GameSir rumble, same pulse.
+            rumbleController(pattern: pattern, intensity: intensity, durationMs: durationMs)
+        }
+
+        private func rumbleController(pattern: String, intensity: Double, durationMs: Double) {
+            guard let controller = GCController.controllers()
+                    .first(where: { $0.haptics != nil }),
+                  let deviceHaptics = controller.haptics
+            else { return } // no actuator: phone haptics already fired
+            let cid = ObjectIdentifier(controller)
+            if rumbleControllerID != cid {
+                rumbleEngines.removeAll()
+                rumbleControllerID = cid
+            }
+            // Default locality always; handles too when the pad exposes
+            // them, so both grip motors rumble like dual-rumble in JS.
+            var localities: [GCHapticsLocality] = [.default]
+            if deviceHaptics.supportedLocalities.contains(.handles) {
+                localities.append(.handles)
+            }
+            // Sharpness mirrors JS weak magnitude feel per pattern family.
+            let sharpness: Float
+            switch pattern {
+            case "explosion": sharpness = 0.55
+            case "damage": sharpness = 0.40
+            case "lock": sharpness = 0.55
+            default: sharpness = 0.26 // fire (cannon/missile/flare)
+            }
+            for locality in localities {
+                if rumbleEngines[locality] == nil {
+                    let engine = deviceHaptics.createEngine(withLocality: locality)
+                    engine?.stoppedHandler = { [weak self] _ in
+                        DispatchQueue.main.async { self?.rumbleEngines[locality] = nil }
+                    }
+                    engine?.resetHandler = { [weak engine] in try? engine?.start() }
+                    rumbleEngines[locality] = engine
+                }
+                guard let engine = rumbleEngines[locality] else { continue }
+                do {
+                    try engine.start()
+                    let event = CHHapticEvent(
+                        eventType: .hapticContinuous,
+                        parameters: [
+                            CHHapticEventParameter(parameterID: .hapticIntensity,
+                                                   value: Float(intensity)),
+                            CHHapticEventParameter(parameterID: .hapticSharpness,
+                                                   value: sharpness),
+                        ],
+                        relativeTime: 0,
+                        duration: durationMs / 1000)
+                    let pat = try CHHapticPattern(events: [event], parameters: [])
+                    let player = try engine.makePlayer(with: pat)
+                    try player.start(atTime: CHHapticTimeImmediate)
+                } catch {
+                    rumbleEngines[locality] = nil // rebuild next pulse
+                }
             }
         }
     }
