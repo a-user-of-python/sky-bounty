@@ -1130,7 +1130,7 @@ extension Renderer {
     func collectInstances() -> [String: [Instance]] {
         var out: [String: [Instance]] = [:]
         func add(_ key: String, _ inst: Instance) { out[key, default: []].append(inst) }
-        let viewR = game.governor.tuneStep >= 2 ? 2400.0 : 3400.0
+        let viewR = game.governor.tuneStep >= 2 ? 2600.0 : 3800.0
         // props near camera (chunked 800u, frustum-ish distance cull)
         let ccx = Int(floor(camPos.x / 800)), ccz = Int(floor(camPos.z / 800))
         let cr = Int(viewR / 800) + 1

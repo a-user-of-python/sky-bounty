@@ -163,7 +163,7 @@ final class Governor {
     }
     func dismiss() { dismissed = true; needsMenu = false }
     // Quality scale from tune step: resolution/particles/streaming.
-    var resScale: Double { [0.85, 0.75, 0.62, 0.5][tuneStep] }
+    var resScale: Double { [1.0, 0.85, 0.7, 0.55][tuneStep] }
     var particleScale: Double { [1.0, 0.7, 0.45, 0.3][tuneStep] }
     var low1: Double { onePercentLow }
     var refresh: Double { nativeHz }

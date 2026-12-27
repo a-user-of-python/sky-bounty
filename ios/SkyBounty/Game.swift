@@ -1139,7 +1139,7 @@ extension Game {
                         _ grav: Double, _ mode: String = "spark") {
         let n = max(1, Int(Double(count) * governor.particleScale))
         for _ in 0..<n {
-            if particles.count > 1800 { return }
+            if particles.count > 2600 { return }
             let a = Double.random(in: 0..<(Double.pi * 2))
             let e = Double.random(in: -1...1)
             let sp = speed * Double.random(in: 0.3...1)
