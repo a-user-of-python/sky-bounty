@@ -13,7 +13,7 @@ struct SkyBountyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            LegacyWebShellView()
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)
                 .ignoresSafeArea()
