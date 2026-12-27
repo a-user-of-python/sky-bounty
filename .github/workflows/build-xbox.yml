@@ -11,27 +11,28 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
       - name: Create self-signed cert
         shell: pwsh
         run: |
           $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=user" -KeyUsage DigitalSignature -FriendlyName "SkyBountyXbox" -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
           $pwd = ConvertTo-SecureString -String "skybounty" -Force -AsPlainText
-          Export-PfxCertificate -Cert $cert -FilePath xbox/SkyBountyXbox/SkyBountyXbox_TemporaryKey.pfx -Password $pwd
-          Export-Certificate -Cert $cert -FilePath xbox/SkyBountyXbox.cer
-      - name: Restore and build
+          Export-PfxCertificate -Cert $cert -FilePath SkyBountyXbox.pfx -Password $pwd
+          Export-Certificate -Cert $cert -FilePath SkyBountyXbox.cer
+      - name: Pack and sign appx
         shell: pwsh
         run: |
-          msbuild xbox/SkyBountyXbox/SkyBountyXbox.csproj /restore /p:Configuration=Release /p:Platform=x64 /p:AppxPackageDir="$env:GITHUB_WORKSPACE\xbox\out\" /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:PackageCertificatePassword=skybounty /v:m
-      - name: Collect package
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force xbox/package | Out-Null
-          Get-ChildItem -Recurse xbox/out -Include *.appx,*.appxbundle,*.msix | Copy-Item -Destination xbox/package/
-          Copy-Item xbox/SkyBountyXbox.cer xbox/package/
-          Get-ChildItem -Recurse xbox/package | ForEach-Object { "$($_.FullName) $($_.Length)" }
+          $sdk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          $makeappx = Join-Path $sdk.FullName "x64\makeappx.exe"
+          $signtool = Join-Path $sdk.FullName "x64\signtool.exe"
+          Write-Host "SDK $($sdk.Name) $makeappx"
+          New-Item -ItemType Directory -Force package | Out-Null
+          & $makeappx pack /d xbox\jsapp /p package\SkyBounty_2.9.4.0_x64.appx /o
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $signtool sign /fd SHA256 /a /f SkyBountyXbox.pfx /p skybounty package\SkyBounty_2.9.4.0_x64.appx
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item SkyBountyXbox.cer package\
+          Get-ChildItem package | ForEach-Object { "$($_.Name) $($_.Length)" }
       - uses: actions/upload-artifact@v4
         with:
           name: Sky-Bounty-Xbox
-          path: xbox/package/
+          path: package/
