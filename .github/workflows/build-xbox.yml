@@ -26,7 +26,7 @@ jobs:
           $signtool = Join-Path $sdk.FullName "x64\signtool.exe"
           Write-Host "SDK $($sdk.Name) $makeappx"
           New-Item -ItemType Directory -Force package | Out-Null
-          & $makeappx pack /d xbox\jsapp /p package\SkyBounty_2.9.4.0_x64.appx /o
+          & $makeappx pack /nv /d xbox\jsapp /p package\SkyBounty_2.9.4.0_x64.appx /o
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $signtool sign /fd SHA256 /a /f SkyBountyXbox.pfx /p skybounty package\SkyBounty_2.9.4.0_x64.appx
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
