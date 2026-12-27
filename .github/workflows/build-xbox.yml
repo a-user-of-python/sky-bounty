@@ -21,7 +21,7 @@ jobs:
       - name: Pack and sign appx
         shell: pwsh
         run: |
-          $sdk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          $sdk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Directory -Filter "10.*" | Sort-Object Name -Descending | Select-Object -First 1
           $makeappx = Join-Path $sdk.FullName "x64\makeappx.exe"
           $signtool = Join-Path $sdk.FullName "x64\signtool.exe"
           Write-Host "SDK $($sdk.Name) $makeappx"
