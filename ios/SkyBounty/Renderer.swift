@@ -83,11 +83,11 @@ final class Renderer: NSObject, MTKViewDelegate {
     func boxVertices() -> [Vertex] {
         let c = SIMD3<Float>(1, 1, 1)
         let f: [(SIMD3<Float>, SIMD3<Float>, SIMD3<Float>, SIMD3<Float>)] = [
-            ((-0.5,0,-0.5),(0.5,0,-0.5),(0.5,1,-0.5),(-0.5,1,-0.5)),
-            ((0.5,0,0.5),(-0.5,0,0.5),(-0.5,1,0.5),(0.5,1,0.5)),
-            ((-0.5,0,0.5),(-0.5,0,-0.5),(-0.5,1,-0.5),(-0.5,1,0.5)),
-            ((0.5,0,-0.5),(0.5,0,0.5),(0.5,1,0.5),(0.5,1,-0.5)),
-            ((-0.5,1,-0.5),(0.5,1,-0.5),(0.5,1,0.5),(-0.5,1,0.5)),
+            (SIMD3<Float>(-0.5,0,-0.5),SIMD3<Float>(0.5,0,-0.5),SIMD3<Float>(0.5,1,-0.5),SIMD3<Float>(-0.5,1,-0.5)),
+            (SIMD3<Float>(0.5,0,0.5),SIMD3<Float>(-0.5,0,0.5),SIMD3<Float>(-0.5,1,0.5),SIMD3<Float>(0.5,1,0.5)),
+            (SIMD3<Float>(-0.5,0,0.5),SIMD3<Float>(-0.5,0,-0.5),SIMD3<Float>(-0.5,1,-0.5),SIMD3<Float>(-0.5,1,0.5)),
+            (SIMD3<Float>(0.5,0,-0.5),SIMD3<Float>(0.5,0,0.5),SIMD3<Float>(0.5,1,0.5),SIMD3<Float>(0.5,1,-0.5)),
+            (SIMD3<Float>(-0.5,1,-0.5),SIMD3<Float>(0.5,1,-0.5),SIMD3<Float>(0.5,1,0.5),SIMD3<Float>(-0.5,1,0.5)),
         ]
         var out: [Vertex] = []
         for q in f { out += [q.0, q.1, q.2, q.0, q.2, q.3].map { Vertex(pos: $0, color: c) } }
@@ -108,11 +108,11 @@ final class Renderer: NSObject, MTKViewDelegate {
         // Simple dart: nose -Z, wings, tail. Stage-2 replaces with ported model builder.
         let body = SIMD3<Float>(0.68, 0.75, 0.82), accent = SIMD3<Float>(1, 0.77, 0.33)
         let tris: [(SIMD3<Float>, SIMD3<Float>, SIMD3<Float>, SIMD3<Float>)] = [
-            ((0,0,-7),(1.2,0.6,3),(-1.2,0.6,3),body),
-            ((0,0,-7),(-1.2,-0.5,3),(1.2,-0.5,3),body),
-            ((-1,0,1),(-7,0,4.5),(-1,0,4.8),accent),
-            ((1,0,1),(1,0,4.8),(7,0,4.5),accent),
-            ((0,0.4,3.4),(0,3,5.4),(0,0.4,5.6),accent),
+            (SIMD3<Float>(0,0,-7),SIMD3<Float>(1.2,0.6,3),SIMD3<Float>(-1.2,0.6,3),body),
+            (SIMD3<Float>(0,0,-7),SIMD3<Float>(-1.2,-0.5,3),SIMD3<Float>(1.2,-0.5,3),body),
+            (SIMD3<Float>(-1,0,1),SIMD3<Float>(-7,0,4.5),SIMD3<Float>(-1,0,4.8),accent),
+            (SIMD3<Float>(1,0,1),SIMD3<Float>(1,0,4.8),SIMD3<Float>(7,0,4.5),accent),
+            (SIMD3<Float>(0,0.4,3.4),SIMD3<Float>(0,3,5.4),SIMD3<Float>(0,0.4,5.6),accent),
         ]
         return tris.flatMap { [Vertex(pos: $0.0, color: $0.3),
                                Vertex(pos: $0.1, color: $0.3),
