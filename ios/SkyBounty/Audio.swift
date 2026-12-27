@@ -106,6 +106,11 @@ final class AudioEngine {
             switch kind {
             case "explosion": resolved = "bigboom"
             case "flare": resolved = "missile"
+            case "cannon": resolved = "shot"
+            case "enemyCannon": resolved = "eshot"
+            case "gate": resolved = "ring"
+            case "pickup": resolved = "cash"
+            case "warn": resolved = "locked"
             default: resolved = kind
             }
             guard let buffer = sfxBuffer(resolved) else { return }

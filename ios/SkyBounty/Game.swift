@@ -49,13 +49,19 @@ final class Enemy: Identifiable {
     var attackTower = false, attackTransport = false
     var color: Int; var burstLeft = 0
     var aiState = "patrol"; var aiT: Double = 0; var fleeCount = 0
+    var state = "patrol"; var stateT: Double = 0
+    var vel = SIMD3<Double>(repeating: 0); var curSpeed: Double = 0
+    var bank: Double = 0; var home = SIMD3<Double>(repeating: 0)
+    var patrolA: Double = 0; var rally = SIMD3<Double>(repeating: 0)
+    var evadeDir: Double = 1; var burst = 0; var burstT: Double = 0
+    var smokeT: Double = 0
     var fleeCd: Double = 0; var aiSeed: Double
     init(id: Int, kind: String, pos: SIMD3<Double>, hp: Double, speed: Double,
          agility: Double, name: String, radius: Double, color: Int) {
         self.id = id; self.kind = kind; self.pos = pos
         self.hp = hp; self.maxHp = hp; self.speed = speed; self.agility = agility
         self.name = name; self.radius = radius; self.color = color
-        self.center = pos; self.phase = Double.random(in: 0..<10)
+        self.center = pos; self.home = pos; self.curSpeed = speed; self.phase = Double.random(in: 0..<10)
         self.aiSeed = Double.random(in: 0..<10)
         self.fireCd = 1; self.mslCd = 4
     }
@@ -66,6 +72,7 @@ final class GroundTarget: Identifiable {
     var pos: SIMD3<Double>; var baseY: Double; var rotY: Double
     var hp: Double; var maxHp: Double; var fireCd: Double; var mslCd: Double
     var name: String; var radius: Double; var dead = false; var burstLeft = 0
+    var burst = 0; var burstT: Double = 0
     init(id: Int, kind: String, pos: SIMD3<Double>, baseY: Double, rotY: Double, hp: Double) {
         self.id = id; self.kind = kind; self.pos = pos; self.baseY = baseY
         self.rotY = rotY; self.hp = hp; self.maxHp = hp
@@ -75,39 +82,63 @@ final class GroundTarget: Identifiable {
         self.mslCd = 3 + Double.random(in: 0..<3)
     }
 }
-struct Bullet {
+final class Bullet {
     var pos: SIMD3<Double>; var prev: SIMD3<Double>; var vel: SIMD3<Double>
-    var dmg: Double; var life: Double; var friendly: Bool; var drop: Double = 0
+    var dmg: Double; var life: Double; var friendly: Bool; var dead = false
+    init(pos: SIMD3<Double>, prev: SIMD3<Double>, vel: SIMD3<Double>,
+         life: Double, friendly: Bool, dmg: Double) {
+        self.pos = pos; self.prev = prev; self.vel = vel
+        self.life = life; self.friendly = friendly; self.dmg = dmg
+    }
 }
 final class MissileEnt {
     var pos: SIMD3<Double>; var vel: SIMD3<Double>
     var targetEnemy: Enemy?; var targetGround: GroundTarget?
     var friendly: Bool; var dmg: Double; var life: Double = 14
-    var broken = false; var smokeT: Double = 0
-    init(pos: SIMD3<Double>, vel: SIMD3<Double>, friendly: Bool, dmg: Double) {
+    var broken = false; var smokeT: Double = 0; var dead = false
+    var decoy = false; var trailT: Double = 0
+    var quat = simd_quatd(ix: 0, iy: 0, iz: 0, r: 1)
+    init(pos: SIMD3<Double>, vel: SIMD3<Double>, friendly: Bool, dmg: Double = 85) {
         self.pos = pos; self.vel = vel; self.friendly = friendly; self.dmg = dmg
     }
 }
-struct Particle {
+final class Particle {
     var pos: SIMD3<Double>; var vel: SIMD3<Double>
     var life: Double; var maxLife: Double; var size: Double
-    var color: SIMD3<Float>; var grav: Double; var mode: String // spark|smoke|fire
+    var color: SIMD3<Float>; var grav: Double; var mode: String
+    init(pos: SIMD3<Double>, vel: SIMD3<Double>, life: Double,
+         maxLife: Double, size: Double, color: SIMD3<Float>,
+         grav: Double, mode: String) {
+        self.pos = pos; self.vel = vel; self.life = life
+        self.maxLife = maxLife; self.size = size; self.color = color
+        self.grav = grav; self.mode = mode
+    }
 }
-struct Pickup { var pos: SIMD3<Double>; var amount: Double; var life: Double = 30 }
+final class Pickup {
+    var pos: SIMD3<Double>; var amount: Double; var life: Double = 30
+    var dead = false
+    init(pos: SIMD3<Double>, amount: Double) { self.pos = pos; self.amount = amount }
+}
 final class RingEnt {
     var pos: SIMD3<Double>; var heading: Double; var done = false
     var event = false; var low = false; var expiresAt: Double = 0
     init(pos: SIMD3<Double>, heading: Double) { self.pos = pos; self.heading = heading }
 }
-struct Rubble {
+final class Rubble {
     var pos: SIMD3<Double>; var vel: SIMD3<Double>
     var rot: Double; var rotV: Double; var scale: Double; var settled = false
+    init(pos: SIMD3<Double>, vel: SIMD3<Double>, rot: Double,
+         rotV: Double, scale: Double) {
+        self.pos = pos; self.vel = vel; self.rot = rot
+        self.rotV = rotV; self.scale = scale
+    }
 }
 final class DynTree {
     var pos: SIMD3<Double>; var vel: SIMD3<Double>
     var quat = simd_quatd(ix: 0, iy: 0, iz: 0, r: 1)
     var angVel: SIMD3<Double>; var scale: Double; var kind: String
-    var color: Int; var rest = false
+    var color: Int; var rest = false; var settled = false
+    var ang = SIMD3<Double>(repeating: 0)
     init(pos: SIMD3<Double>, vel: SIMD3<Double>, angVel: SIMD3<Double>,
          scale: Double, kind: String, color: Int) {
         self.pos = pos; self.vel = vel; self.angVel = angVel
@@ -133,14 +164,14 @@ final class WaterPatch {
 }
 struct MissionState {
     var type: String = "free"; var kills = 0; var groundKills = 0
-    var ringsDone = 0; var timer: Double = 0; var timeLimit: Double = 0
+    var gatesDone = 0; var timer: Double = 0; var timeLimit: Double = 0
     var towerHp: Double = 650; var towerMax: Double = 650
     var wave = 0; var spawnT: Double = 3; var earned: Double = 0
     var phase = 0; var finished = false; var weapon: String? = nil
     var startElapsed: Double = 0; var need = 0; var score = 0
     var eventT: Double = 26; var craterCount = 0
     var markerPos: SIMD3<Double>? = nil
-    var bridgeSegs: [(x: Double, z: Double, deckY: Double, depotId: Int, fall: Double)] = []
+    var bridgeSegs: [(x: Double, z: Double, deckY: Double, depotId: Int, dropT: Double)] = []
     var bridgeWinT: Double = 0
     var huntBountyId: String? = nil; var huntMissiles = 0
     var huntDamage: Double = 0; var huntStart: Double = 0
@@ -188,7 +219,12 @@ final class Game: ObservableObject {
     var lockGrace: Double = 0
     var lockBeepT: Double = 0
     var radarFilter = 0 // 0 all, 1 air, 2 ground
-    var camMode = 0 // 0 chase, 1 cockpit, 2 far
+    var cameraMode = 0 // 0 chase, 1 cockpit, 2 far
+    var warnMissile: Double = 0
+    var toastT: Double = 0
+    var regionToast: String? = nil
+    var regionToastT: Double = 0
+    var towerHp: Double = 100
     var shake: Double = 0
     var toastUntil: Double = 0
     var warning: String? = nil
@@ -242,7 +278,10 @@ final class Game: ObservableObject {
         let coreJet = Core.Jet(id: j.id, price: j.price, speed: j.speed,
                                agility: j.agility, armor: j.armor,
                                cannon: j.cannon, missiles: j.missiles, radar: j.radar)
-        return Core.stats(jet: coreJet, upgrades: save.upgrades)
+        var out = Core.stats(jet: coreJet, upgrades: save.upgrades)
+        out["maxFlares"] = out["flares"]
+        out["heatPerShot"] = 0.045
+        return out
     }
     func fmt(_ n: Double) -> String {
         let v = Int(n.rounded())
@@ -250,7 +289,7 @@ final class Game: ObservableObject {
         return "$" + (f.string(from: NSNumber(value: v)) ?? "\(v)")
     }
     func showToast(_ msg: String) {
-        toast = msg; toastUntil = elapsed + 2.2
+        toast = msg; toastT = 2.2; toastUntil = elapsed + 2.2
     }
     func earnCash(_ n0: Double, _ label: String) {
         var n = (n0 * (Core.diff()["reward"] ?? 1)).rounded()
@@ -361,6 +400,16 @@ final class Game: ObservableObject {
         }
         lastRegion = nil
     }
+    func buildingFloorAt(_ x: Double, _ z: Double) -> Double {
+        var floor = -1e9
+        for b in buildings {
+            let hw = max(b.w, 14)
+            if abs(x - b.x) < hw && abs(z - b.z) < hw {
+                floor = max(floor, b.top + 3.2)
+            }
+        }
+        return floor
+    }
     func towerXZ() -> (x: Double, z: Double) {
         Core.worldCfg.biome == "city" ? (Core.CITY.x, Core.CITY.z) : (520, -320)
     }
@@ -395,12 +444,12 @@ final class Game: ObservableObject {
         player.speed = (st["maxSpeed"] ?? 105) * 0.8
         player.throttle = 0.8; input.throttle = 0.8
         player.maxHull = st["maxHull"] ?? 100; player.hull = player.maxHull
-        player.missiles = (st["maxMissiles"] ?? 4) + Double(rz.mslBonus)
-        player.flares = (st["flares"] ?? 6) + Double(rz.flareBonus)
+        player.missiles = Int(st["maxMissiles"] ?? 4) + rz.mslBonus
+        player.flares = Int(st["flares"] ?? 6) + rz.flareBonus
         player.flareCd = 0; player.dead = false; player.invuln = 1.2
         player.fireCd = 0; player.mslCd = 0
         player.sPitch = 0; player.sRoll = 0; player.sPitchV = 0; player.sRollV = 0
-        player.gunHeat = 0; player.gunOverheated = false; player.gunCoolDelay = 0
+        player.gunHeat = 0; player.gunOverheated = false; player.overheated = false; player.gunCoolDelay = 0
         player.lastDamage = -99; player.stallT = 0; player.gTime = 0; player.glocT = 0
         player.span = 0.55 + 4.6 * jetDef.shape.span
         lockEnemy = nil; lockGround = nil; lockProgress = 0

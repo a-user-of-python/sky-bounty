@@ -5106,5 +5106,862 @@
   0.588637,
   0.60764,
   0.625967
- ]
+ ],
+ "missions": [
+  {
+   "id": "m1",
+   "type": "drones",
+   "biome": "coast",
+   "seed": 1137,
+   "reward": 420,
+   "count": 3,
+   "scale": 1
+  },
+  {
+   "id": "m2",
+   "type": "strike",
+   "biome": "coast",
+   "seed": 1274,
+   "reward": 540,
+   "count": 3,
+   "scale": 1.035
+  },
+  {
+   "id": "m3",
+   "type": "rings",
+   "biome": "coast",
+   "seed": 1411,
+   "reward": 660,
+   "count": 4,
+   "scale": 1.07
+  },
+  {
+   "id": "m4",
+   "type": "escort",
+   "biome": "coast",
+   "seed": 1548,
+   "reward": 780,
+   "count": 5,
+   "scale": 1.105
+  },
+  {
+   "id": "m5",
+   "type": "lowalt",
+   "biome": "coast",
+   "seed": 1685,
+   "reward": 900,
+   "count": 5,
+   "scale": 1.1400000000000001
+  },
+  {
+   "id": "m6",
+   "type": "missile",
+   "biome": "coast",
+   "seed": 1822,
+   "reward": 1020,
+   "count": 6,
+   "scale": 1.175
+  },
+  {
+   "id": "m7",
+   "type": "defense",
+   "biome": "coast",
+   "seed": 1959,
+   "reward": 1140,
+   "count": 7,
+   "scale": 1.21
+  },
+  {
+   "id": "m8",
+   "type": "cannon",
+   "biome": "coast",
+   "seed": 2096,
+   "reward": 1260,
+   "count": 7,
+   "scale": 1.245
+  },
+  {
+   "id": "m9",
+   "type": "ace",
+   "biome": "coast",
+   "seed": 2233,
+   "reward": 1380,
+   "count": 8,
+   "scale": 1.28
+  },
+  {
+   "id": "m10",
+   "type": "finale",
+   "biome": "coast",
+   "seed": 2370,
+   "reward": 1500,
+   "count": 9,
+   "scale": 1.315
+  },
+  {
+   "id": "m11",
+   "type": "drones",
+   "biome": "forest",
+   "seed": 2507,
+   "reward": 800,
+   "count": 4,
+   "scale": 1.16
+  },
+  {
+   "id": "m12",
+   "type": "strike",
+   "biome": "forest",
+   "seed": 2644,
+   "reward": 920,
+   "count": 4,
+   "scale": 1.1949999999999998
+  },
+  {
+   "id": "m13",
+   "type": "rings",
+   "biome": "forest",
+   "seed": 2781,
+   "reward": 1040,
+   "count": 5,
+   "scale": 1.23
+  },
+  {
+   "id": "m14",
+   "type": "escort",
+   "biome": "forest",
+   "seed": 2918,
+   "reward": 1160,
+   "count": 6,
+   "scale": 1.265
+  },
+  {
+   "id": "m15",
+   "type": "lowalt",
+   "biome": "forest",
+   "seed": 3055,
+   "reward": 1280,
+   "count": 6,
+   "scale": 1.2999999999999998
+  },
+  {
+   "id": "m16",
+   "type": "missile",
+   "biome": "forest",
+   "seed": 3192,
+   "reward": 1400,
+   "count": 7,
+   "scale": 1.335
+  },
+  {
+   "id": "m17",
+   "type": "defense",
+   "biome": "forest",
+   "seed": 3329,
+   "reward": 1520,
+   "count": 8,
+   "scale": 1.3699999999999999
+  },
+  {
+   "id": "m18",
+   "type": "cannon",
+   "biome": "forest",
+   "seed": 3466,
+   "reward": 1640,
+   "count": 8,
+   "scale": 1.405
+  },
+  {
+   "id": "m19",
+   "type": "ace",
+   "biome": "forest",
+   "seed": 3603,
+   "reward": 1760,
+   "count": 9,
+   "scale": 1.44
+  },
+  {
+   "id": "m20",
+   "type": "finale",
+   "biome": "forest",
+   "seed": 3740,
+   "reward": 1880,
+   "count": 10,
+   "scale": 1.475
+  },
+  {
+   "id": "m21",
+   "type": "drones",
+   "biome": "desert",
+   "seed": 3877,
+   "reward": 1180,
+   "count": 5,
+   "scale": 1.32
+  },
+  {
+   "id": "m22",
+   "type": "strike",
+   "biome": "desert",
+   "seed": 4014,
+   "reward": 1300,
+   "count": 5,
+   "scale": 1.355
+  },
+  {
+   "id": "m23",
+   "type": "rings",
+   "biome": "desert",
+   "seed": 4151,
+   "reward": 1420,
+   "count": 6,
+   "scale": 1.3900000000000001
+  },
+  {
+   "id": "m24",
+   "type": "escort",
+   "biome": "desert",
+   "seed": 4288,
+   "reward": 1540,
+   "count": 7,
+   "scale": 1.425
+  },
+  {
+   "id": "m25",
+   "type": "lowalt",
+   "biome": "desert",
+   "seed": 4425,
+   "reward": 1660,
+   "count": 7,
+   "scale": 1.46
+  },
+  {
+   "id": "m26",
+   "type": "missile",
+   "biome": "desert",
+   "seed": 4562,
+   "reward": 1780,
+   "count": 8,
+   "scale": 1.495
+  },
+  {
+   "id": "m27",
+   "type": "defense",
+   "biome": "desert",
+   "seed": 4699,
+   "reward": 1900,
+   "count": 9,
+   "scale": 1.53
+  },
+  {
+   "id": "m28",
+   "type": "cannon",
+   "biome": "desert",
+   "seed": 4836,
+   "reward": 2020,
+   "count": 9,
+   "scale": 1.5650000000000002
+  },
+  {
+   "id": "m29",
+   "type": "ace",
+   "biome": "desert",
+   "seed": 4973,
+   "reward": 2140,
+   "count": 10,
+   "scale": 1.6
+  },
+  {
+   "id": "m30",
+   "type": "finale",
+   "biome": "desert",
+   "seed": 5110,
+   "reward": 2260,
+   "count": 11,
+   "scale": 1.6350000000000002
+  },
+  {
+   "id": "m31",
+   "type": "drones",
+   "biome": "frozen",
+   "seed": 5247,
+   "reward": 1560,
+   "count": 6,
+   "scale": 1.48
+  },
+  {
+   "id": "m32",
+   "type": "strike",
+   "biome": "frozen",
+   "seed": 5384,
+   "reward": 1680,
+   "count": 6,
+   "scale": 1.515
+  },
+  {
+   "id": "m33",
+   "type": "rings",
+   "biome": "frozen",
+   "seed": 5521,
+   "reward": 1800,
+   "count": 7,
+   "scale": 1.55
+  },
+  {
+   "id": "m34",
+   "type": "escort",
+   "biome": "frozen",
+   "seed": 5658,
+   "reward": 1920,
+   "count": 8,
+   "scale": 1.585
+  },
+  {
+   "id": "m35",
+   "type": "lowalt",
+   "biome": "frozen",
+   "seed": 5795,
+   "reward": 2040,
+   "count": 8,
+   "scale": 1.62
+  },
+  {
+   "id": "m36",
+   "type": "missile",
+   "biome": "frozen",
+   "seed": 5932,
+   "reward": 2160,
+   "count": 9,
+   "scale": 1.655
+  },
+  {
+   "id": "m37",
+   "type": "defense",
+   "biome": "frozen",
+   "seed": 6069,
+   "reward": 2280,
+   "count": 10,
+   "scale": 1.69
+  },
+  {
+   "id": "m38",
+   "type": "cannon",
+   "biome": "frozen",
+   "seed": 6206,
+   "reward": 2400,
+   "count": 10,
+   "scale": 1.725
+  },
+  {
+   "id": "m39",
+   "type": "ace",
+   "biome": "frozen",
+   "seed": 6343,
+   "reward": 2520,
+   "count": 11,
+   "scale": 1.76
+  },
+  {
+   "id": "m40",
+   "type": "finale",
+   "biome": "frozen",
+   "seed": 6480,
+   "reward": 2640,
+   "count": 12,
+   "scale": 1.795
+  },
+  {
+   "id": "m41",
+   "type": "drones",
+   "biome": "city",
+   "seed": 6617,
+   "reward": 1940,
+   "count": 7,
+   "scale": 1.6400000000000001
+  },
+  {
+   "id": "m42",
+   "type": "strike",
+   "biome": "city",
+   "seed": 6754,
+   "reward": 2060,
+   "count": 7,
+   "scale": 1.675
+  },
+  {
+   "id": "m43",
+   "type": "rings",
+   "biome": "city",
+   "seed": 6891,
+   "reward": 2180,
+   "count": 8,
+   "scale": 1.7100000000000002
+  },
+  {
+   "id": "m44",
+   "type": "escort",
+   "biome": "city",
+   "seed": 7028,
+   "reward": 2300,
+   "count": 9,
+   "scale": 1.745
+  },
+  {
+   "id": "m45",
+   "type": "lowalt",
+   "biome": "city",
+   "seed": 7165,
+   "reward": 2420,
+   "count": 9,
+   "scale": 1.7800000000000002
+  },
+  {
+   "id": "m46",
+   "type": "missile",
+   "biome": "city",
+   "seed": 7302,
+   "reward": 2540,
+   "count": 10,
+   "scale": 1.8150000000000002
+  },
+  {
+   "id": "m47",
+   "type": "defense",
+   "biome": "city",
+   "seed": 7439,
+   "reward": 2660,
+   "count": 11,
+   "scale": 1.85
+  },
+  {
+   "id": "m48",
+   "type": "cannon",
+   "biome": "city",
+   "seed": 7576,
+   "reward": 2780,
+   "count": 11,
+   "scale": 1.8850000000000002
+  },
+  {
+   "id": "m49",
+   "type": "ace",
+   "biome": "city",
+   "seed": 7713,
+   "reward": 2900,
+   "count": 12,
+   "scale": 1.9200000000000002
+  },
+  {
+   "id": "m50",
+   "type": "finale",
+   "biome": "city",
+   "seed": 7850,
+   "reward": 3020,
+   "count": 13,
+   "scale": 1.955
+  },
+  {
+   "id": "m51",
+   "type": "intercept",
+   "biome": "coast",
+   "seed": 19761,
+   "reward": 2800,
+   "count": 3,
+   "scale": 1.25
+  },
+  {
+   "id": "m52",
+   "type": "breach",
+   "biome": "coast",
+   "seed": 19972,
+   "reward": 3200,
+   "count": 3,
+   "scale": 1.25
+  },
+  {
+   "id": "m53",
+   "type": "runway",
+   "biome": "forest",
+   "seed": 20183,
+   "reward": 3000,
+   "count": 3,
+   "scale": 1.25
+  },
+  {
+   "id": "m54",
+   "type": "bridge",
+   "biome": "forest",
+   "seed": 20394,
+   "reward": 3400,
+   "count": 3,
+   "scale": 1.3
+  },
+  {
+   "id": "m55",
+   "type": "flood",
+   "biome": "coast",
+   "seed": 20605,
+   "reward": 3100,
+   "count": 2,
+   "scale": 1.25
+  },
+  {
+   "id": "m56",
+   "type": "lowalt",
+   "biome": "desert",
+   "seed": 20816,
+   "reward": 3600,
+   "count": 8,
+   "scale": 1.3
+  },
+  {
+   "id": "m57",
+   "type": "escort",
+   "biome": "forest",
+   "seed": 21027,
+   "reward": 3800,
+   "count": 4,
+   "scale": 1.3
+  },
+  {
+   "id": "m58",
+   "type": "drones",
+   "biome": "frozen",
+   "seed": 21238,
+   "reward": 3900,
+   "count": 7,
+   "scale": 1.35
+  },
+  {
+   "id": "m59",
+   "type": "strike",
+   "biome": "desert",
+   "seed": 21449,
+   "reward": 4000,
+   "count": 6,
+   "scale": 1.35
+  },
+  {
+   "id": "m60",
+   "type": "defense",
+   "biome": "city",
+   "seed": 21660,
+   "reward": 4200,
+   "count": 4,
+   "scale": 1.4
+  },
+  {
+   "id": "m61",
+   "type": "intercept",
+   "biome": "frozen",
+   "seed": 21871,
+   "reward": 4400,
+   "count": 3,
+   "scale": 1.4
+  },
+  {
+   "id": "m62",
+   "type": "missile",
+   "biome": "coast",
+   "seed": 22082,
+   "reward": 4300,
+   "count": 7,
+   "scale": 1.4
+  },
+  {
+   "id": "m63",
+   "type": "cannon",
+   "biome": "forest",
+   "seed": 22293,
+   "reward": 4500,
+   "count": 7,
+   "scale": 1.45
+  },
+  {
+   "id": "m64",
+   "type": "breach",
+   "biome": "desert",
+   "seed": 22504,
+   "reward": 4700,
+   "count": 3,
+   "scale": 1.45
+  },
+  {
+   "id": "m65",
+   "type": "finale",
+   "biome": "city",
+   "seed": 22715,
+   "reward": 6200,
+   "count": 6,
+   "scale": 1.5
+  }
+ ],
+ "bountyTable": [
+  {
+   "id": "vex",
+   "payout": 1100,
+   "hp": 90,
+   "speed": 64,
+   "agility": 1.2,
+   "elite": false,
+   "wingmen": 0
+  },
+  {
+   "id": "marrow",
+   "payout": 1600,
+   "hp": 190,
+   "speed": 58,
+   "agility": 0.85,
+   "elite": false,
+   "wingmen": 0
+  },
+  {
+   "id": "sable",
+   "payout": 2200,
+   "hp": 130,
+   "speed": 70,
+   "agility": 1.15,
+   "elite": false,
+   "wingmen": 0
+  },
+  {
+   "id": "rook",
+   "payout": 4800,
+   "hp": 260,
+   "speed": 66,
+   "agility": 0.95,
+   "elite": false,
+   "wingmen": 0
+  },
+  {
+   "id": "havoc",
+   "payout": 3000,
+   "hp": 170,
+   "speed": 88,
+   "agility": 1.5,
+   "elite": false,
+   "wingmen": 0
+  },
+  {
+   "id": "gull",
+   "payout": 700,
+   "hp": 70,
+   "speed": 56,
+   "agility": 1,
+   "elite": false,
+   "wingmen": 0
+  },
+  {
+   "id": "briar",
+   "payout": 1350,
+   "hp": 95,
+   "speed": 66,
+   "agility": 1.3,
+   "elite": false,
+   "wingmen": 0
+  },
+  {
+   "id": "dune",
+   "payout": 1900,
+   "hp": 220,
+   "speed": 60,
+   "agility": 0.9,
+   "elite": false,
+   "wingmen": 0
+  },
+  {
+   "id": "frost",
+   "payout": 2600,
+   "hp": 145,
+   "speed": 74,
+   "agility": 1.2,
+   "elite": false,
+   "wingmen": 0
+  },
+  {
+   "id": "static",
+   "payout": 3600,
+   "hp": 300,
+   "speed": 70,
+   "agility": 1,
+   "elite": false,
+   "wingmen": 0
+  },
+  {
+   "id": "widow",
+   "payout": 6500,
+   "hp": 210,
+   "speed": 78,
+   "agility": 1.35,
+   "elite": true,
+   "wingmen": 2
+  },
+  {
+   "id": "baron",
+   "payout": 7800,
+   "hp": 380,
+   "speed": 72,
+   "agility": 1.05,
+   "elite": true,
+   "wingmen": 2
+  },
+  {
+   "id": "sirocco",
+   "payout": 9800,
+   "hp": 240,
+   "speed": 94,
+   "agility": 1.55,
+   "elite": true,
+   "wingmen": 3
+  },
+  {
+   "id": "vandal",
+   "payout": 11200,
+   "hp": 460,
+   "speed": 68,
+   "agility": 1,
+   "elite": true,
+   "wingmen": 3
+  },
+  {
+   "id": "nightjar",
+   "payout": 13800,
+   "hp": 300,
+   "speed": 86,
+   "agility": 1.6,
+   "elite": true,
+   "wingmen": 4
+  },
+  {
+   "id": "landlord",
+   "payout": 17500,
+   "hp": 340,
+   "speed": 96,
+   "agility": 1.65,
+   "elite": true,
+   "wingmen": 4
+  }
+ ],
+ "economyTable": {
+  "startingCash": 750,
+  "upgradeGrowth": 2.05,
+  "dailyBonus": 1100,
+  "dailyReward": 1400,
+  "rankBonusBase": 600,
+  "rankBonusStep": 350,
+  "killCash": {
+   "drone": 65,
+   "aceRepeat": 400,
+   "turret": 110,
+   "sam": 110,
+   "depot": 150,
+   "gate": 60,
+   "ring": 240,
+   "lowGate": 350
+  },
+  "endlessWaveBase": 180,
+  "endlessWaveStep": 65,
+  "missionRewardBase": 420,
+  "missionRewardChapter": 380,
+  "missionRewardIndex": 120
+ },
+ "jetTable": [
+  {
+   "id": "kestrel",
+   "price": 0,
+   "speed": 62,
+   "agility": 1,
+   "armor": 100,
+   "cannon": 10,
+   "missiles": 4,
+   "radar": 900
+  },
+  {
+   "id": "viper",
+   "price": 4200,
+   "speed": 72,
+   "agility": 1.35,
+   "armor": 75,
+   "cannon": 9,
+   "missiles": 4,
+   "radar": 950
+  },
+  {
+   "id": "hammer",
+   "price": 8000,
+   "speed": 56,
+   "agility": 0.78,
+   "armor": 170,
+   "cannon": 17,
+   "missiles": 6,
+   "radar": 850
+  },
+  {
+   "id": "spectre",
+   "price": 14000,
+   "speed": 68,
+   "agility": 1.1,
+   "armor": 95,
+   "cannon": 11,
+   "missiles": 10,
+   "radar": 1500
+  },
+  {
+   "id": "titan",
+   "price": 23000,
+   "speed": 66,
+   "agility": 0.85,
+   "armor": 210,
+   "cannon": 15,
+   "missiles": 12,
+   "radar": 1200
+  },
+  {
+   "id": "aurora",
+   "price": 38000,
+   "speed": 92,
+   "agility": 1.45,
+   "armor": 85,
+   "cannon": 13,
+   "missiles": 8,
+   "radar": 1300
+  }
+ ],
+ "upgradeTable": [
+  {
+   "id": "engine",
+   "name": "Engine",
+   "desc": "+8% top speed and stronger afterburner per level.",
+   "base": 450
+  },
+  {
+   "id": "armor",
+   "name": "Armor Plating",
+   "desc": "+18% hull strength per level.",
+   "base": 450
+  },
+  {
+   "id": "missiles",
+   "name": "Missile Rack",
+   "desc": "+2 missiles and faster lock-on per level.",
+   "base": 520
+  },
+  {
+   "id": "cannon",
+   "name": "Cannon",
+   "desc": "+22% cannon damage, faster fire rate, +12% heat capacity and faster cooling per level.",
+   "base": 520
+  },
+  {
+   "id": "radar",
+   "name": "Radar",
+   "desc": "+25% lock range and a wider lock cone per level.",
+   "base": 380
+  },
+  {
+   "id": "flares",
+   "name": "Countermeasures",
+   "desc": "+3 flares per mission per level. Flares break incoming missile locks.",
+   "base": 420
+  }
+ ],
+ "goldenNote": "missions/bounty/economy/jet/upgrade tables node-extracted from web v2.9.1 and deep-compared against Swift DataTables payload (exact match). AI/weapon/flight traces: not yet golden-extracted; constants ported 1:1, device verdict pending."
 }

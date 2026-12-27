@@ -557,3 +557,59 @@ Status: `stage1` = ported in Stage 1 checkpoint, `golden` = golden-tested,
 | `dismissPerfMenu()` | 9285 | `Core.dismissPerfMenu` | pending |
 | `frame(now)` | 9291 | `Core.frame` | pending |
 | `init()` | 9418 | `Core.init` | pending |
+
+## v3.1 full port status (2026-12-27)
+
+The generated per-function list above predates the full port. System-level
+status of the v3.1 native build (honest: "ported" = same constants/logic
+from web v2.9.1; "approx" = same behaviour, implementation differs):
+
+- Data tables (jets/upgrades/skins/ranks/bounties/chapters/65 missions/
+  economy): ported, node deep-compared exact vs JS. GOLDEN.
+- RNG/noise/terrain/regions/craters/difficulty/realism/stats/economy
+  math: ported Stage 1 + crater tiers. GOLDEN (goldens.json).
+- Flight model: ported constants (authority, stall, smoothDamp lambdas,
+  boost/brake, ceiling/bounds). Trace golden: pending.
+- Combat (cannon/missiles/flares/lock/focus/lead/heat): ported stats and
+  rates; aim-assist weight formula ported. Weapon trace golden: pending.
+- Enemy AI state machine (patrol/intercept/attack/flee/evade/regroup/
+  retreat/objective, elite floor 0.82, director): ported structure and
+  thresholds; steering integration approx (turn-rate lerp vs JS quaternion
+  slerp). AI trace golden: pending.
+- Missions (all 14 types + daily/endless/free), rewards/stars/NG+:
+  ported. Economy table GOLDEN.
+- Save schema v2 + codes + sanitize/repair: ported, byte-identical code
+  format verified vs web btoa path.
+- Input GCController/touch/keyboard, menu nav, no camera lock-on: ported.
+- Audio AVAudioEngine synth + haptics: approx (same events/patterns,
+  synthesized natively; not sample-identical to WebAudio graph).
+- Governor 70% 1%-low + auto-tune + FPS diagnostic: ported rule.
+- World gen (towns/villages/tower/vegetation scatter): approx — same
+  formulas/densities, scatter grid simplified vs JS chunk streaming.
+- Water: fresnel shader + bounded wave patches + crater flood capped at
+  source level: ported behaviour; patch grid coarser than JS.
+- Destructible terrain tiers/rubble/fire/tree blasts: ported tiers/counts.
+
+### Visual parity per system (look like the same thing)
+- Palette sky/sun/fog/terrain/biomes/water/HUD: exact JS hex values.
+- Lighting: sun direction/intensity + hemisphere + rim + ACES-equivalent
+  tone mapping + horizon haze + cirrus: ported to Metal shaders.
+- Shadows: 2048 PCF shadow map following player (web: PCF too) + blob
+  shadows under flyers. Shadow radius smaller than web.
+- Models: jet builder ported (lathe fuselage, canopy, spine stripe,
+  swept/delta wings, wingtip pods/nav lights, canards, twin fins,
+  tailplanes, intakes, engines, pitot, underwing missiles); drone,
+  turret/SAM/depot, pine/tree/cactus/snag/rock/mesa, tower, ring:
+  procedural equivalents, silhouette-matched, not vertex-identical.
+- Procedural textures: building windows in fragment shader; panel lines/
+  bark/terrain detail/runway markings NOT yet ported (vertex color +
+  terrain color function instead). Known gap.
+- Effects: tracers, normal-blend smoke, explosions, contrails,
+  afterburner, crater rubble/fire, splash/ripples, soft clouds:
+  ported look, billboard particles with screen-size caps.
+- HUD/menus: SwiftUI mirror of web CSS layout/palette/typography.
+- Screenshot proof: JS-vs-Swift same-seed captures require the device
+  (no iOS simulator in sandbox; CI builds unsigned device IPA only).
+  Closest evidence: goldens/terrain-js-vs-port.png (Stage 1 terrain).
+  Device comparison scenes for the user: spawn (forest golden), desert
+  mission, swamp region, Meridian City, combat lock-on, main menu.
