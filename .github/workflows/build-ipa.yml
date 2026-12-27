@@ -8,13 +8,13 @@ on:
       - "index.html"
       - ".github/workflows/build-ipa.yml"
 
+concurrency:
+  group: build-ipa
+  cancel-in-progress: true
+
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-26]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
@@ -42,10 +42,10 @@ jobs:
           ls -la "$APP"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry "Sky Bounty v2.7.ipa" Payload
-          ls -lh "Sky Bounty v2.7.ipa"
+          zip -qry "Sky Bounty v2.8.ipa" Payload
+          ls -lh "Sky Bounty v2.8.ipa"
 
       - uses: actions/upload-artifact@v4
         with:
           name: Sky-Bounty-IPA
-          path: "Sky Bounty v2.7.ipa"
+          path: "Sky Bounty v2.8.ipa"
