@@ -13,8 +13,7 @@
 		A10000000000000000000005 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* Renderer.swift */; };
 		A10000000000000000000004 /* Flight.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* Flight.swift */; };
 		A10000000000000000000003 /* Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* Core.swift */; };
-		A10000000000000000000003 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* Assets.xcassets */; };
-		A10000000000000000000004 /* game.html in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* game.html */; };
+		A10000000000000000000007 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,10 +23,9 @@
 		B10000000000000000000005 /* Renderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
 		B10000000000000000000004 /* Flight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flight.swift; sourceTree = "<group>"; };
 		B10000000000000000000003 /* Core.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core.swift; sourceTree = "<group>"; };
-		B10000000000000000000003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		B10000000000000000000004 /* game.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = game.html; sourceTree = "<group>"; };
-		B10000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		B10000000000000000000006 /* SkyBounty.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SkyBounty.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000007 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B10000000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B10000000000000000000009 /* SkyBounty.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SkyBounty.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -58,9 +56,8 @@
 				B10000000000000000000005 /* Renderer.swift */,
 				B10000000000000000000004 /* Flight.swift */,
 				B10000000000000000000003 /* Core.swift */,
-				B10000000000000000000003 /* Assets.xcassets */,
-				B10000000000000000000004 /* game.html */,
-				B10000000000000000000005 /* Info.plist */,
+				B10000000000000000000007 /* Assets.xcassets */,
+				B10000000000000000000008 /* Info.plist */,
 			);
 			path = SkyBounty;
 			sourceTree = "<group>";
@@ -68,7 +65,7 @@
 		D10000000000000000000003 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				B10000000000000000000006 /* SkyBounty.app */,
+				B10000000000000000000009 /* SkyBounty.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -90,7 +87,7 @@
 			);
 			name = SkyBounty;
 			productName = SkyBounty;
-			productReference = B10000000000000000000006 /* SkyBounty.app */;
+			productReference = B10000000000000000000009 /* SkyBounty.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -131,8 +128,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000003 /* Assets.xcassets in Resources */,
-				A10000000000000000000004 /* game.html in Resources */,
+				A10000000000000000000007 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
