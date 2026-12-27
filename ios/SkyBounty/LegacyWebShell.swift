@@ -46,27 +46,59 @@ struct LegacyWebShellView: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKScriptMessageHandler {
         weak var webView: WKWebView?
-        private var timer: Timer?
+        private var displayLink: CADisplayLink?
+        private var lastPadID: String?
         private let impact = UIImpactFeedbackGenerator(style: .medium)
         private let heavy = UIImpactFeedbackGenerator(style: .heavy)
         private let light = UIImpactFeedbackGenerator(style: .light)
 
         func startPadPolling() {
-            GCController.startWirelessControllerDiscovery {}
-            timer?.invalidate()
-            // ~60Hz controller feed, matching the JS bridge contract.
-            timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
-                self?.pushPadState()
-            }
-            if let t = timer { RunLoop.main.add(t, forMode: .common) }
+            GCController.startWirelessControllerDiscovery(completionHandler: nil)
+            // CADisplayLink like the known-good v2.7-v2.9 shell (Timer in
+            // the revert rewrite could starve under SwiftUI runloop modes).
+            let link = CADisplayLink(target: self, selector: #selector(pushPadState))
+            link.preferredFramesPerSecond = 60
+            link.add(to: .main, forMode: .common)
+            displayLink = link
         }
 
-        private func pushPadState() {
+        @objc private func pushPadState() {
             guard let web = webView else { return }
-            guard let pad = GCController.controllers().first?.extendedGamepad else {
-                // No controller: stop stamping so JS sees stale -> disconnect.
+            // REGRESSION FIX v2.9.3: the revert rewrite used
+            // controllers().first?.extendedGamepad — if the first listed
+            // controller is not the extended profile (GameSir presents
+            // multiple HID profiles), injection silently stopped and JS
+            // fell back to WKWebView's web gamepad: buttons alive, axes
+            // dead. Known-good shell filtered for extendedGamepad.
+            // Now: among ALL extended pads pick the one with activity
+            // (stick deflection or button), else the first extended pad.
+            let pads: [(GCController, GCExtendedGamepad)] =
+                GCController.controllers().compactMap { c in
+                    c.extendedGamepad.map { (c, $0) }
+                }
+            guard !pads.isEmpty else {
+                if lastPadID != nil {
+                    lastPadID = nil
+                    web.evaluateJavaScript("window.__nativePadState=null;",
+                                           completionHandler: nil)
+                }
                 return
             }
+            func activity(_ pad: GCExtendedGamepad) -> Float {
+                let axes = abs(pad.leftThumbstick.xAxis.value)
+                    + abs(pad.leftThumbstick.yAxis.value)
+                    + abs(pad.rightThumbstick.xAxis.value)
+                    + abs(pad.rightThumbstick.yAxis.value)
+                let btns: [GCControllerButtonInput] = [
+                    pad.buttonA, pad.buttonB, pad.buttonX, pad.buttonY,
+                    pad.leftShoulder, pad.rightShoulder,
+                    pad.leftTrigger, pad.rightTrigger, pad.buttonMenu,
+                    pad.dpad.up, pad.dpad.down, pad.dpad.left, pad.dpad.right]
+                return axes + btns.reduce(0) { $0 + $1.value }
+            }
+            let (controller, pad) = pads.max {
+                activity($0.1) < activity($1.1)
+            } ?? pads[0]
             func b(_ pressed: Bool, _ value: Float) -> String {
                 "{\"pressed\":\(pressed),\"value\":\(value)}"
             }
@@ -87,10 +119,15 @@ struct LegacyWebShellView: UIViewRepresentable {
                 btn(pad.dpad.left), btn(pad.dpad.right),
                 pad.buttonHome.map(btn) ?? b(false, 0),
             ].joined(separator: ",")
-            let id = (GCController.controllers().first?.vendorName ?? "Native controller")
+            let id = (controller.vendorName ?? "Native controller")
                 .replacingOccurrences(of: "\"", with: "")
+            lastPadID = id
+            let lx = pad.leftThumbstick.xAxis.value
+            let ly = -pad.leftThumbstick.yAxis.value
+            let rx = pad.rightThumbstick.xAxis.value
+            let ry = -pad.rightThumbstick.yAxis.value
             let t = Int(Date().timeIntervalSince1970 * 1000)
-            let js = "window.__nativePadState={t:\(t),id:\"\(id)\",axes:[\(pad.leftThumbstick.xAxis.value),\(-pad.leftThumbstick.yAxis.value),\(pad.rightThumbstick.xAxis.value),\(-pad.rightThumbstick.yAxis.value)],buttons:[\(buttons)]};"
+            let js = "window.__nativePadState={t:\(t),id:\"\(id)\",axes:[\(lx),\(ly),\(rx),\(ry)],buttons:[\(buttons)]};"
             web.evaluateJavaScript(js, completionHandler: nil)
         }
 
