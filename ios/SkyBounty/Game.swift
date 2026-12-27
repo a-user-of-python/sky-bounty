@@ -1103,9 +1103,14 @@ extension Game {
                 }
                 focusIndex = 0
             case .pause:
-                if focusIndex == 0 { resume() }
-                else if focusIndex == 1 { restart() }
-                else { quitToMenu() }
+                // UI order: Resume / Objectives / Settings / Restart / Quit
+                switch focusIndex {
+                case 0: resume()
+                case 1: screen = .objectives
+                case 2: screen = .settings
+                case 3: restart()
+                default: quitToMenu()
+                }
             case .summary:
                 if canNextMission && focusIndex == 0 { nextMission() }
                 else if focusIndex <= 1 { restart() }
