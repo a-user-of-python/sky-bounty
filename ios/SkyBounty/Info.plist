@@ -61,5 +61,7 @@
 			<string>MicroGamepad</string>
 		</dict>
 	</array>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 </dict>
 </plist>
