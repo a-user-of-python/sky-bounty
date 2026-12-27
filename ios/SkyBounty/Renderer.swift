@@ -811,7 +811,9 @@ final class Renderer: NSObject, MTKViewDelegate {
         updateCamera(dt: frameDt)
         let aspect = Float(view.drawableSize.width / max(1, view.drawableSize.height))
         let vp = makeVP(aspect: aspect)
-        game.updateProjection(vp: simd_double4x4(vp))
+        game.updateProjection(vp: simd_double4x4(columns: (
+            SIMD4<Double>(vp.columns.0), SIMD4<Double>(vp.columns.1),
+            SIMD4<Double>(vp.columns.2), SIMD4<Double>(vp.columns.3))))
         var u = makeUniforms(vp: vp)
         guard let cmd = queue.makeCommandBuffer() else { return }
         // shadow pass

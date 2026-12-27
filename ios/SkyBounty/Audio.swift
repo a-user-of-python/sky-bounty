@@ -610,7 +610,7 @@ private final class EngineVoice: @unchecked Sendable {
             subPhase += 28 / sampleRate
             if subPhase >= 1 { subPhase -= floorf(subPhase) }
             let saw = 2 * phase - 1
-            let sub = 2 * absf(2 * (subPhase - floorf(subPhase + 0.5))) - 1
+            let sub = 2 * fabsf(2 * (subPhase - floorf(subPhase + 0.5))) - 1
 
             // One-pole lowpass standing in for the JS biquad; cutoff is the
             // exact engineSound value, response shape is close at these

@@ -44,6 +44,7 @@ final class Player {
     var span: Double = 5.15
     var boosting = false
     func fwd() -> SIMD3<Double> { quat.act(SIMD3(0, 0, -1)) }
+    var vel: SIMD3<Double> { fwd() * speed }
     func right() -> SIMD3<Double> { quat.act(SIMD3(1, 0, 0)) }
 
     // Returns scrape impact speed if terrain contact this tick, else 0.

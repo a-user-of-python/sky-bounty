@@ -7,8 +7,16 @@ enum Screen: Equatable {
     case settings, help, pause, perf, summary, flying
 }
 struct Marker: Identifiable {
-    var id: Int; var x: Double; var y: Double
-    var label: String; var kind: String; var locked: Bool
+    let id = UUID()
+    var x: Double = 0
+    var y: Double = 0
+    var kind: String
+    var label: String
+    var locked: Bool
+    var pos: SIMD3<Double> = SIMD3(repeating: 0)
+    init(kind: String, label: String, locked: Bool, pos: SIMD3<Double>) {
+        self.kind = kind; self.label = label; self.locked = locked; self.pos = pos
+    }
 }
 struct HudSnapshot {
     var speedKt: Double = 0
@@ -172,7 +180,7 @@ struct MissionState {
     var eventT: Double = 26; var craterCount = 0
     var markerPos: SIMD3<Double>? = nil
     var bridgeSegs: [(x: Double, z: Double, deckY: Double, depotId: Int, dropT: Double)] = []
-    var bridgeWinT: Double = 0
+    var bridgeWinT: Double = 0; var runwayCraters = 0
     var huntBountyId: String? = nil; var huntMissiles = 0
     var huntDamage: Double = 0; var huntStart: Double = 0
 }
@@ -191,6 +199,8 @@ final class Game: ObservableObject {
     @Published var perfMenu: Bool = false
     @Published var focusIndex: Int = 0
     var input = InputState()
+    var markers: [Marker] = []
+    var lead: SIMD3<Double>? = nil
     let player = Player()
     var governor: Governor
     var enemies: [Enemy] = []
@@ -1542,8 +1552,7 @@ extension Game {
         if input.flarePressed && player.flareCd <= 0 && player.flares > 0 {
             player.flares -= 1; player.flareCd = 0.7
             spawnParticles(player.pos, 0xffd98a, 22, 18, 1.3, 3.4, -8)
-            for m in missiles where !m.friendly && m.target == nil
-                || (m.friendly == false) {
+            for m in missiles where !m.friendly {
                 if simd_length(m.pos - player.pos) < 900 {
                     m.decoy = true
                 }
@@ -2340,8 +2349,8 @@ extension Game {
         guard let best = w.max(by: { $0.value < $1.value }),
               best.value > 0.55 else { return }
         let name = Core.REGIONS[best.key]?.name ?? best.key
-        if name != regionName {
-            regionName = name
+        if name != lastRegion {
+            lastRegion = name
             regionToast = name; regionToastT = 3.2
         }
     }
@@ -2479,7 +2488,7 @@ extension Game {
             } else {
                 deathTimer -= dt
                 player.pos += player.vel * dt
-                player.vel.y -= 30 * dt
+                player.pos.y -= 30 * dt * dt * 8
                 if deathTimer <= 0 {
                     if freeFlight {
                         let st = stats()

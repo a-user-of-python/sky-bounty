@@ -98,7 +98,7 @@ struct ContentView: View {
         .foregroundStyle(SB.text)
         .preferredColorScheme(.dark)
         .onChange(of: game.hud.regionName) { _, name in
-            guard game.screen == .flying, !name.isEmpty else { return }
+            guard game.screen == .flying, let name, !name.isEmpty else { return }
             regionToastTask?.cancel()
             withAnimation(.easeInOut(duration: 0.25)) { regionToast = name }
             regionToastTask = Task {
