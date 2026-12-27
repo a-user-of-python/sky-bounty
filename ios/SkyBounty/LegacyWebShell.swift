@@ -103,11 +103,6 @@ struct LegacyWebShellView: UIViewRepresentable {
             case "lock": light.impactOccurred()
             default: impact.impactOccurred()
             }
-            // Controller rumble when supported.
-            if let haptics = GCController.controllers().first?.haptics,
-               let engine = try? haptics.createEngine(withLocality: .default) {
-                try? engine.start()
-            }
         }
     }
 }
