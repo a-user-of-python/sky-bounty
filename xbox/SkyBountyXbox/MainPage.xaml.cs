@@ -74,7 +74,7 @@ namespace SkyBountyXbox
                   T(r.LeftTrigger)+","+T(r.RightTrigger)+","+
                   B(GamepadButtons.View)+","+B(GamepadButtons.Menu)+","+
                   B(GamepadButtons.LeftThumbstick)+","+B(GamepadButtons.RightThumbstick)+","+
-                  B(GamepadButtons.DPadUp)+","+B(GamepadButtons.DPadDown)+","+B(GamepadButtons.DPadLeft)+","+B(GamepadButtons.DPadRight)+","{pressed:false,value:0}]," +
+                  B(GamepadButtons.DPadUp)+","+B(GamepadButtons.DPadDown)+","+B(GamepadButtons.DPadLeft)+","+B(GamepadButtons.DPadRight)+","+"{pressed:false,value:0}]," +
                   "axes:["+N(r.LeftThumbstickX)+","+N(-r.LeftThumbstickY)+","+N(r.RightThumbstickX)+","+N(-r.RightThumbstickY)+"]," +
                   "t:Date.now(),id:'Xbox controller'};";
                 await GameView.InvokeScriptAsync("eval", new[] { js });
