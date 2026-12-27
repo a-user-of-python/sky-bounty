@@ -46,6 +46,8 @@ struct HudSnapshot {
     var capReason: String = ""
     var tier: String = ""
     var governorState: String = ""
+    var cpuMs: Double = 0; var gpuMs: Double = 0; var simMs: Double = 0
+    var drawCalls: Int = 0; var triangles: Int = 0
 }
 final class Enemy: Identifiable {
     let id: Int; var kind: String // drone | ace
@@ -214,7 +216,8 @@ final class Game: ObservableObject {
     var dynTrees: [DynTree] = []
     var waterPatches: [WaterPatch] = []
     var clouds: [Cloud] = []
-    var propsByChunk: [String: [Prop]] = [:]
+    var propsByChunk: [Int64: [Prop]] = [:]
+    static func chunkKey(_ gx: Int, _ gz: Int) -> Int64 { (Int64(gx + 512) << 32) | Int64(gz + 512) }
     var buildings: [Prop] = []
     var villagePositions: [(x: Double, z: Double)] = []
     var destroyedProps: Set<Int> = []
@@ -250,6 +253,8 @@ final class Game: ObservableObject {
     var hudT: Double = 0
     var autosaveT: Double = 0
     var displayHz: Double = 120
+    var perfCpuMs = 0.0, perfGpuMs = 0.0, perfSimMs = 0.0
+    var perfDrawCalls = 0, perfTriangles = 0
     // camera projection set by renderer for markers/lead
     var camPos = SIMD3<Double>(0, 300, 0)
     var camFwd = SIMD3<Double>(0, 0, -1)
@@ -283,7 +288,11 @@ final class Game: ObservableObject {
     var skinDef: SkinDef {
         DataTables.SKINS.first { $0.id == save.skin } ?? DataTables.SKINS[0]
     }
+    private var statsCache: [String: Double]? = nil
+    private var statsKey = ""
     func stats() -> [String: Double] {
+        let key = "\(save.jet)|\(save.upgrades)"
+        if key == statsKey, let c = statsCache { return c }
         let j = jetDef
         let coreJet = Core.Jet(id: j.id, price: j.price, speed: j.speed,
                                agility: j.agility, armor: j.armor,
@@ -291,6 +300,7 @@ final class Game: ObservableObject {
         var out = Core.stats(jet: coreJet, upgrades: save.upgrades)
         out["maxFlares"] = out["flares"]
         out["heatPerShot"] = 0.045
+        statsCache = out; statsKey = key
         return out
     }
     func fmt(_ n: Double) -> String {
@@ -423,8 +433,8 @@ final class Game: ObservableObject {
     func towerXZ() -> (x: Double, z: Double) {
         Core.worldCfg.biome == "city" ? (Core.CITY.x, Core.CITY.z) : (520, -320)
     }
-    func addProp(_ p: Prop) {
-        let key = "\(Int(floor(p.x / 800)))_\(Int(floor(p.z / 800)))"
+        func addProp(_ p: Prop) {
+        let key = Game.chunkKey(Int(floor(p.x / 800)), Int(floor(p.z / 800)))
         propsByChunk[key, default: []].append(p)
         if p.kind == "building" || p.kind == "tower" { buildings.append(p) }
     }
@@ -1129,7 +1139,7 @@ extension Game {
                         _ grav: Double, _ mode: String = "spark") {
         let n = max(1, Int(Double(count) * governor.particleScale))
         for _ in 0..<n {
-            if particles.count > 2600 { particles.removeFirst(particles.count - 2600) }
+            if particles.count > 1800 { return }
             let a = Double.random(in: 0..<(Double.pi * 2))
             let e = Double.random(in: -1...1)
             let sp = speed * Double.random(in: 0.3...1)
@@ -1196,7 +1206,7 @@ extension Game {
         let cx = Int(floor(bx / 800)), cz = Int(floor(bz / 800))
         for gx in (cx - 1)...(cx + 1) {
             for gz in (cz - 1)...(cz + 1) {
-                for p in propsByChunk["\(gx)_\(gz)"] ?? [] {
+                for p in propsByChunk[Game.chunkKey(gx, gz)] ?? [] {
                     if blasted >= 14 || dynTrees.count >= 30 { return }
                     guard ["pine", "tree", "cactus", "snag"].contains(p.kind),
                           !destroyedProps.contains(p.id) else { continue }
@@ -2386,6 +2396,8 @@ extension Game {
         h.onePercentLow = governor.low1; h.displayHz = governor.refresh
         h.capReason = governor.capReason; h.tier = governor.tierName
         h.governorState = governor.stateText
+        h.cpuMs = perfCpuMs; h.gpuMs = perfGpuMs; h.simMs = perfSimMs
+        h.drawCalls = perfDrawCalls; h.triangles = perfTriangles
         hud = h
         // world markers (projected in updateProjection)
         var mk: [Marker] = []
@@ -2532,6 +2544,7 @@ extension Game {
         }
         updateParticles(dt)
         updateWaterSim(dt)
-        buildHud()
+        hudT += dt
+        if hudT >= 0.05 { hudT = 0; buildHud() }  // 20Hz HUD publish
     }
 }

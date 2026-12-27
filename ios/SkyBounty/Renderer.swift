@@ -94,12 +94,12 @@ float shadowFactor(VOut in, constant Uniforms &u, depth2d<float> smap,
     if (p.x < -1 || p.x > 1 || p.y < -1 || p.y > 1 || p.z > 1) return 1.0;
     float2 uv = float2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
     float bias = 0.0018;
-    float s = 0;
-    for (int i = -1; i <= 1; i++)
-        for (int j = -1; j <= 1; j++)
-            s += smap.sample(ss, uv + float2(i, j) / 2048.0) < p.z - bias
-                ? 0.45 : 1.0;
-    return s / 9.0;
+    float2 o = 0.75 / 1536.0;
+    float s = (smap.sample(ss, uv + float2(-o.x, -o.y)) < p.z - bias ? 0.45 : 1.0)
+            + (smap.sample(ss, uv + float2( o.x, -o.y)) < p.z - bias ? 0.45 : 1.0)
+            + (smap.sample(ss, uv + float2(-o.x,  o.y)) < p.z - bias ? 0.45 : 1.0)
+            + (smap.sample(ss, uv + float2( o.x,  o.y)) < p.z - bias ? 0.45 : 1.0);
+    return s * 0.25;
 }
 fragment float4 f_main(VOut in [[stage_in]], constant Uniforms &u [[buffer(1)]],
                        depth2d<float> smap [[texture(0)]],
@@ -582,6 +582,21 @@ final class Renderer: NSObject, MTKViewDelegate {
     var fov: Double = 66
     var menuAngle: Double = 0
     var frameCount = 0
+    var drawCalls = 0, triangles = 0
+    var instBuffers: [[String: (MTLBuffer, Int)]] = [[:], [:], [:]]
+    var frameGroups: [String: [Instance]] = [:]
+    func reusableBuffer(slot: Int, key: String, bytes: UnsafeRawPointer,
+                        length: Int) -> MTLBuffer {
+        if let (buf, cap) = instBuffers[slot][key], cap >= length {
+            buf.contents().copyMemory(from: bytes, byteCount: length)
+            return buf
+        }
+        let cap = max(length, 4096)
+        let buf = device.makeBuffer(length: cap, options: .storageModeShared)!
+        buf.contents().copyMemory(from: bytes, byteCount: length)
+        instBuffers[slot][key] = (buf, cap)
+        return buf
+    }
 
     init(mtkView: MTKView, game: Game) {
         self.game = game
@@ -658,7 +673,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     }
     func buildShadowTexture() {
         let d = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .depth32Float, width: 2048, height: 2048,
+            pixelFormat: .depth32Float, width: 1536, height: 1536,
             mipmapped: false)
         d.usage = [.renderTarget, .shaderRead]
         d.storageMode = .private
@@ -680,32 +695,50 @@ final class Renderer: NSObject, MTKViewDelegate {
     func terrainChunk(cx: Int, cz: Int) -> (MTLBuffer, Int) {
         let key = "\(cx)_\(cz)"
         if let m = terrainChunks[key] { return m }
-        let size = 1600.0, cells = 44
-        var b = MeshBuilder()
-        func H(_ x: Double, _ z: Double) -> Double { Core.heightAt(x, z) }
-        func C(_ x: Double, _ z: Double, _ h: Double) -> SIMD3<Float> {
-            let e = 26.0
-            let slope = min(1, (abs(H(x + e, z) - H(x - e, z))
-                + abs(H(x, z + e) - H(x, z - e))) / (2 * e) * 1.4)
-            return Core.terrainColorAt(x, z, h, slope)
-        }
+        let size = 1600.0, cells = 40
         let x0 = Double(cx) * size, z0 = Double(cz) * size
         let step = size / Double(cells)
+        // shared (cells+1)^2 height grid: 1 heightAt per vertex, not ~12
+        var hs = [Double](repeating: 0, count: (cells + 1) * (cells + 1))
+        for i in 0...cells { for j in 0...cells {
+            hs[i * (cells + 1) + j] = Core.heightAt(x0 + Double(i) * step,
+                                                    z0 + Double(j) * step)
+        } }
+        func H(_ i: Int, _ j: Int) -> Double {
+            hs[max(0, min(cells, i)) * (cells + 1) + max(0, min(cells, j))]
+        }
+        var b = MeshBuilder()
+        b.verts.reserveCapacity(cells * cells * 2 * 27)
         for i in 0..<cells {
             for j in 0..<cells {
                 let x = x0 + Double(i) * step, z = z0 + Double(j) * step
-                let p00 = SIMD3<Float>(Float(x), Float(H(x, z)), Float(z))
-                let p10 = SIMD3<Float>(Float(x + step), Float(H(x + step, z)), Float(z))
-                let p01 = SIMD3<Float>(Float(x), Float(H(x, z + step)), Float(z + step))
-                let p11 = SIMD3<Float>(Float(x + step), Float(H(x + step, z + step)), Float(z + step))
-                b.tri(p00, p01, p10, C(x, z, Double(p00.y)))
-                b.tri(p10, p01, p11, C(x + step, z + step, Double(p11.y)))
+                let slope = min(1, (abs(H(i + 1, j) - H(i - 1, j))
+                    + abs(H(i, j + 1) - H(i, j - 1))) / (2 * step) * 1.4) * 40
+                let c = Core.terrainColorAt(x + step / 2, z + step / 2,
+                                            H(i, j), slope)
+                func P(_ di: Int, _ dj: Int) -> SIMD3<Float> {
+                    SIMD3(Float(x + Double(di) * step), Float(H(i + di, j + dj)),
+                          Float(z + Double(dj) * step))
+                }
+                b.tri(P(0, 0), P(0, 1), P(1, 0), c)
+                b.tri(P(1, 0), P(0, 1), P(1, 1), c)
             }
         }
         let m = buffer(for: b)
         terrainChunks[key] = m
-        if terrainChunks.count > 64 {
-            terrainChunks = [key: m]
+        if terrainChunks.count > 96 {  // evict farthest, never nuke all
+            let ccx = Int(floor(camPos.x / 1600)), ccz = Int(floor(camPos.z / 1600))
+            let sorted = terrainChunks.keys.sorted { a, b2 in
+                func d(_ k: String) -> Int {
+                    let q = k.split(separator: "_")
+                    let dx = (Int(q[0]) ?? 0) - ccx, dz = (Int(q[1]) ?? 0) - ccz
+                    return dx * dx + dz * dz
+                }
+                return d(a) > d(b2)
+            }
+            for k in sorted.prefix(terrainChunks.count - 80) {
+                terrainChunks.removeValue(forKey: k)
+            }
         }
         return m
     }
@@ -772,9 +805,12 @@ final class Renderer: NSObject, MTKViewDelegate {
         lastTime = now
         frameDt = min(frameDt, 0.1)
         frameCount += 1
+        drawCalls = 0; triangles = 0
+        let cpuT0 = CACurrentMediaTime()
         checkWorld()
         // fixed-step sim 60Hz
         accumulator += frameDt
+        let simT0 = CACurrentMediaTime()
         var steps = 0
         while accumulator >= 1.0 / 60 && steps < 4 {
             game.step(dt: 1.0 / 60, input: game.input)
@@ -787,6 +823,8 @@ final class Renderer: NSObject, MTKViewDelegate {
             steps += 1
         }
         if steps == 4 { accumulator = 0 }
+        game.perfSimMs = game.perfSimMs * 0.85
+            + (CACurrentMediaTime() - simT0) * 1000 * 0.15
         game.governor.record(frameMs: frameDt * 1000,
                              flying: game.screen == .flying)
         if game.governor.needsMenu && game.screen == .flying {
@@ -809,11 +847,15 @@ final class Renderer: NSObject, MTKViewDelegate {
         guard let drawable = view.currentDrawable,
               let rpd = view.currentRenderPassDescriptor else { return }
         updateCamera(dt: frameDt)
+        budgetTerrainBuilds()
+        frameGroups = collectInstances()  // once per frame, both passes
         let aspect = Float(view.drawableSize.width / max(1, view.drawableSize.height))
         let vp = makeVP(aspect: aspect)
-        game.updateProjection(vp: simd_double4x4(columns: (
-            SIMD4<Double>(vp.columns.0), SIMD4<Double>(vp.columns.1),
-            SIMD4<Double>(vp.columns.2), SIMD4<Double>(vp.columns.3))))
+        if frameCount % 4 == 0 {  // markers at 30Hz, not 120Hz publish
+            game.updateProjection(vp: simd_double4x4(columns: (
+                SIMD4<Double>(vp.columns.0), SIMD4<Double>(vp.columns.1),
+                SIMD4<Double>(vp.columns.2), SIMD4<Double>(vp.columns.3))))
+        }
         var u = makeUniforms(vp: vp)
         guard let cmd = queue.makeCommandBuffer() else { return }
         // shadow pass
@@ -838,14 +880,10 @@ final class Renderer: NSObject, MTKViewDelegate {
         rpd.depthAttachment.loadAction = .clear
         rpd.depthAttachment.clearDepth = 1
         guard let enc = cmd.makeRenderCommandEncoder(descriptor: rpd) else { return }
-        // sky
-        enc.setRenderPipelineState(skyPipe)
-        enc.setDepthStencilState(skyDepthState)
+        // opaque terrain + far (sky drawn after: depth rejects covered px)
+        enc.setRenderPipelineState(opaquePipe)
         enc.setVertexBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 1)
         enc.setFragmentBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 1)
-        enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
-        // opaque terrain + far
-        enc.setRenderPipelineState(opaquePipe)
         enc.setDepthStencilState(depthState)
         enc.setFragmentTexture(shadowTex, index: 0)
         enc.setFragmentSamplerState(sampler, index: 0)
@@ -853,6 +891,13 @@ final class Renderer: NSObject, MTKViewDelegate {
         // opaque instances (props/buildings/jets/enemies/ground)
         enc.setRenderPipelineState(instPipe)
         drawInstances(enc, uniforms: &u, shadow: false)
+        // sky last among opaque: far-plane depth, only uncovered pixels shade
+        enc.setRenderPipelineState(skyPipe)
+        enc.setDepthStencilState(skyDepthState)
+        enc.setVertexBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 1)
+        enc.setFragmentBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 1)
+        enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        drawCalls += 1
         // water (after opaque, before FX: never over particles)
         if let wm = waterMesh {
             enc.setRenderPipelineState(waterPipe)
@@ -861,6 +906,7 @@ final class Renderer: NSObject, MTKViewDelegate {
             enc.setVertexBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 1)
             enc.setFragmentBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 1)
             enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: wm.1)
+            drawCalls += 1; triangles += wm.1 / 3
         }
         // transparent instances: crater discs, blob shadows, clouds
         enc.setRenderPipelineState(transPipe)
@@ -869,6 +915,14 @@ final class Renderer: NSObject, MTKViewDelegate {
         // particles last
         drawParticles(enc, uniforms: &u)
         enc.endEncoding()
+        game.perfDrawCalls = drawCalls; game.perfTriangles = triangles
+        game.perfCpuMs = game.perfCpuMs * 0.85
+            + (CACurrentMediaTime() - cpuT0) * 1000 * 0.15
+        let g = game
+        cmd.addCompletedHandler { cb in
+            let ms = (cb.gpuEndTime - cb.gpuStartTime) * 1000
+            if ms > 0 { g.perfGpuMs = g.perfGpuMs * 0.85 + ms * 0.15 }
+        }
         cmd.present(drawable)
         cmd.commit()
     }
@@ -1010,35 +1064,53 @@ extension Renderer {
             deepCol: col3(region.deep), shallowColA: 0,
             shallowCol: col3(region.shallow), pad: 0)
     }
-    func drawTerrain(_ enc: MTLRenderCommandEncoder, shadow: Bool) {
+    /// Build at most 2 missing near chunks per frame (far terrain covers
+    /// the gap) — chunk generation can no longer spike a frame.
+    func budgetTerrainBuilds() {
         let cx = Int(floor(camPos.x / 1600)), cz = Int(floor(camPos.z / 1600))
         let radius = game.governor.tuneStep >= 2 ? 2 : 3
+        var missing: [(Int, Int, Int)] = []
+        for dx in -radius...radius { for dz in -radius...radius {
+            if terrainChunks["\(cx + dx)_\(cz + dz)"] == nil {
+                missing.append((dx * dx + dz * dz, cx + dx, cz + dz))
+            }
+        } }
+        for m in missing.sorted(by: { $0.0 < $1.0 }).prefix(2) {
+            _ = terrainChunk(cx: m.1, cz: m.2)
+        }
+    }
+    func drawTerrain(_ enc: MTLRenderCommandEncoder, shadow: Bool) {
+        let cx = Int(floor(camPos.x / 1600)), cz = Int(floor(camPos.z / 1600))
+        let radius = shadow ? 1 : (game.governor.tuneStep >= 2 ? 2 : 3)
         if !shadow, let far = farTerrain {
             enc.setVertexBuffer(far.0, offset: 0, index: 0)
             enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: far.1)
+            drawCalls += 1; triangles += far.1 / 3
         }
         for dx in -radius...radius {
             for dz in -radius...radius {
-                let chunk = terrainChunk(cx: cx + dx, cz: cz + dz)
+                guard let chunk = terrainChunks["\(cx + dx)_\(cz + dz)"]
+                else { continue }
                 enc.setVertexBuffer(chunk.0, offset: 0, index: 0)
                 enc.drawPrimitives(type: .triangle, vertexStart: 0,
                                    vertexCount: chunk.1)
+                drawCalls += 1; triangles += chunk.1 / 3
             }
         }
     }
     func collectInstances() -> [String: [Instance]] {
         var out: [String: [Instance]] = [:]
         func add(_ key: String, _ inst: Instance) { out[key, default: []].append(inst) }
-        let viewR = game.governor.tuneStep >= 2 ? 2600.0 : 3800.0
+        let viewR = game.governor.tuneStep >= 2 ? 2400.0 : 3400.0
         // props near camera (chunked 800u, frustum-ish distance cull)
         let ccx = Int(floor(camPos.x / 800)), ccz = Int(floor(camPos.z / 800))
         let cr = Int(viewR / 800) + 1
         for gx in (ccx - cr)...(ccx + cr) {
             for gz in (ccz - cr)...(ccz + cr) {
-                for p in game.propsByChunk["\(gx)_\(gz)"] ?? [] {
+                for p in game.propsByChunk[Game.chunkKey(gx, gz)] ?? [] {
                     if game.destroyedProps.contains(p.id) { continue }
-                    let d = hypot(p.x - camPos.x, p.z - camPos.z)
-                    if d > viewR { continue }
+                    let dx = p.x - camPos.x, dz = p.z - camPos.z
+                    if dx * dx + dz * dz > viewR * viewR { continue }
                     if p.kind == "building" {
                         add("building", Instance(
                             model: mat4Yaw(p.rotY, SIMD3(p.x, p.y, p.z),
@@ -1125,7 +1197,7 @@ extension Renderer {
         }
         // clouds
         for c in game.clouds {
-            if hypot(c.pos.x - camPos.x, c.pos.z - camPos.z) > 9000 { continue }
+            if hypot(c.pos.x - camPos.x, c.pos.z - camPos.z) > 6500 { continue }
             add("cloud", Instance(
                 model: mat4Yaw(0, c.pos, c.scale, c.scale * 0.32, c.scale),
                 color: SIMD3(1, 1, 1), kind: 0))
@@ -1219,21 +1291,33 @@ extension Renderer {
     }
     func drawInstances(_ enc: MTLRenderCommandEncoder,
                        uniforms u: inout Uniforms, shadow: Bool) {
-        let groups = collectInstances()
         enc.setVertexBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 1)
         if !shadow {
             enc.setFragmentBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 1)
         }
-        for (key, insts) in groups {
+        let slot = frameCount % 3
+        for (key, all) in frameGroups {
             if key == "cloud" && shadow { continue }
+            var insts = all
+            if shadow {  // shadow camera radius 950: only near instances
+                let fx = game.player.pos.x, fz = game.player.pos.z
+                insts = all.filter {
+                    let t = $0.model.columns.3
+                    let dx = Double(t.x) - fx, dz = Double(t.z) - fz
+                    return dx * dx + dz * dz < 1250 * 1250
+                }
+                if insts.isEmpty { continue }
+            }
             let m = meshForKey(key)
-            let buf = device.makeBuffer(bytes: insts,
-                length: insts.count * MemoryLayout<Instance>.stride,
-                options: .storageModeShared)!
+            let buf = insts.withUnsafeBytes {
+                reusableBuffer(slot: slot, key: key + (shadow ? "_s" : ""),
+                               bytes: $0.baseAddress!, length: $0.count)
+            }
             enc.setVertexBuffer(m.0, offset: 0, index: 0)
             enc.setVertexBuffer(buf, offset: 0, index: 2)
             enc.drawPrimitives(type: .triangle, vertexStart: 0,
                                vertexCount: m.1, instanceCount: insts.count)
+            drawCalls += 1; triangles += m.1 / 3 * insts.count
         }
     }
     func drawTransparent(_ enc: MTLRenderCommandEncoder,
@@ -1267,15 +1351,17 @@ extension Renderer {
                       SIMD3(cos(a0), 0, sin(a0)), SIMD3(1, 1, 1))
             }
             return m }
-        let buf = device.makeBuffer(bytes: discs,
-            length: discs.count * MemoryLayout<Instance>.stride,
-            options: .storageModeShared)!
+        let buf = discs.withUnsafeBytes {
+            reusableBuffer(slot: frameCount % 3, key: "discs",
+                           bytes: $0.baseAddress!, length: $0.count)
+        }
         enc.setVertexBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 1)
         enc.setFragmentBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 1)
         enc.setVertexBuffer(disc.0, offset: 0, index: 0)
         enc.setVertexBuffer(buf, offset: 0, index: 2)
         enc.drawPrimitives(type: .triangle, vertexStart: 0,
                            vertexCount: disc.1, instanceCount: discs.count)
+        drawCalls += 1; triangles += disc.1 / 3 * discs.count
     }
     func drawParticles(_ enc: MTLRenderCommandEncoder,
                        uniforms u: inout Uniforms) {
@@ -1315,14 +1401,16 @@ extension Renderer {
                 color: SIMD4(1, 0.85, 0.5, 0.9)))
         }
         if parts.isEmpty { return }
-        let buf = device.makeBuffer(bytes: parts,
-            length: parts.count * MemoryLayout<ParticleInst>.stride,
-            options: .storageModeShared)!
+        let buf = parts.withUnsafeBytes {
+            reusableBuffer(slot: frameCount % 3, key: "parts",
+                           bytes: $0.baseAddress!, length: $0.count)
+        }
         enc.setRenderPipelineState(partPipe)
         enc.setDepthStencilState(depthReadState)
         enc.setVertexBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 1)
         enc.setVertexBuffer(buf, offset: 0, index: 2)
         enc.drawPrimitives(type: .triangleStrip, vertexStart: 0,
                            vertexCount: 4, instanceCount: parts.count)
+        drawCalls += 1; triangles += 2 * parts.count
     }
 }

@@ -471,6 +471,10 @@ struct ContentView: View {
                         diagLine("display", hud.displayHz > 0
                                  ? "~\(Int(hud.displayHz.rounded())) Hz" : "~-- Hz",
                                  "tier", hud.tier.isEmpty ? "--" : hud.tier)
+                        diagLine("cpu", String(format: "%.1f ms", hud.cpuMs),
+                                 "gpu", String(format: "%.1f ms", hud.gpuMs))
+                        diagLine("sim", String(format: "%.1f ms", hud.simMs),
+                                 "draws", "\(hud.drawCalls) · \(hud.triangles / 1000)k tri")
                         if !hud.capReason.isEmpty {
                             Text(hud.capReason)
                                 .font(.footnote.weight(.semibold))

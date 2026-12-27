@@ -138,6 +138,7 @@ final class Governor {
     var dismissed = false
     var needsMenu = false
     var tuneStep = 0
+    private var sinceSort = 0
     var onePercentLow: Double = 0
     var fps: Double = 0
     var frameMs: Double = 0
@@ -149,6 +150,9 @@ final class Governor {
         frameTimes.append(ms)
         if frameTimes.count > 600 { frameTimes.removeFirst(frameTimes.count - 600) }
         guard frameTimes.count >= 300 else { return }
+        sinceSort += 1
+        guard sinceSort >= 30 else { return }  // 1% low at 4Hz, not per frame
+        sinceSort = 0
         let sorted = frameTimes.sorted()
         let p99 = sorted[min(sorted.count - 1, Int(Double(sorted.count) * 0.99))]
         onePercentLow = 1000 / max(p99, 0.01)
@@ -159,7 +163,7 @@ final class Governor {
     }
     func dismiss() { dismissed = true; needsMenu = false }
     // Quality scale from tune step: resolution/particles/streaming.
-    var resScale: Double { [1.0, 0.85, 0.7, 0.55][tuneStep] }
+    var resScale: Double { [0.85, 0.75, 0.62, 0.5][tuneStep] }
     var particleScale: Double { [1.0, 0.7, 0.45, 0.3][tuneStep] }
     var low1: Double { onePercentLow }
     var refresh: Double { nativeHz }
