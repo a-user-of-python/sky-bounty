@@ -1807,9 +1807,10 @@ extension Game {
     func updateEnemies(_ dt: Double) {
         let diff = Core.diff()
         let baseT = Core.aiT()
+        let realismCache = Core.realism()
         for e in enemies where !e.dead {
             let t = e.elite ? max(baseT, 0.82) : baseT
-            let r = Core.realism()
+            let r = realismCache
             let toPlayer = player.pos - e.pos
             let dist = simd_length(toPlayer)
             e.stateT -= dt; e.fireCd -= dt; e.mslCd -= dt; e.burstT -= dt
@@ -2299,11 +2300,20 @@ extension Game {
         }
     }
     func updateParticles(_ dt: Double) {
-        for p in particles {
-            p.life -= dt
-            p.vel.y += p.grav * dt
-            p.pos += p.vel * dt
-            if p.mode == "smoke" { p.size += dt * 2.4 }
+        // Parallel across cores when the pool is large; each particle is
+        // independent, removal happens serially after.
+        if particles.count > 400 {
+            let ps = particles
+            DispatchQueue.concurrentPerform(iterations: ps.count) { i in
+                let p = ps[i]
+                p.life -= dt; p.vel.y += p.grav * dt; p.pos += p.vel * dt
+                if p.mode == "smoke" { p.size += dt * 2.4 }
+            }
+        } else {
+            for p in particles {
+                p.life -= dt; p.vel.y += p.grav * dt; p.pos += p.vel * dt
+                if p.mode == "smoke" { p.size += dt * 2.4 }
+            }
         }
         particles.removeAll { $0.life <= 0 }
         for rb in rubble where !rb.settled {

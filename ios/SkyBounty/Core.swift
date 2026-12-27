@@ -137,8 +137,12 @@ enum Core {
         return h
     }
     static func heightAt(_ x: Double, _ z: Double) -> Double {
+        heightAt(x, z, craters: craters)
+    }
+    /// Snapshot variant: safe on background chunk-generation queues.
+    static func heightAt(_ x: Double, _ z: Double, craters cs: [Crater]) -> Double {
         var h = baseHeightAt(x, z)
-        if !craters.isEmpty { h += deformAt(x, z) }
+        if !cs.isEmpty { h += deformAt(x, z, craters: cs) }
         return h
     }
 
@@ -212,9 +216,9 @@ extension Core {
     ]
     static let RUBBLE_COUNTS = ["bullet": 4, "missile": 30, "drone": 44,
                                 "plane": 62, "ground": 34, "depot": 48]
-    static func deformAt(_ x: Double, _ z: Double) -> Double {
+    static func deformAt(_ x: Double, _ z: Double, craters cs: [Crater]? = nil) -> Double {
         var sum = 0.0
-        for c in craters {
+        for c in cs ?? craters {
             let dx = x - c.x, dz = z - c.z, d2 = dx * dx + dz * dz
             let ext = c.r * 1.75
             if d2 > ext * ext { continue }
@@ -228,9 +232,9 @@ extension Core {
         }
         return sum
     }
-    static func scorchAt(_ x: Double, _ z: Double) -> Double {
+    static func scorchAt(_ x: Double, _ z: Double, craters cs: [Crater]? = nil) -> Double {
         var m = 0.0
-        for c in craters {
+        for c in cs ?? craters {
             let t = hypot(x - c.x, z - c.z) / c.r
             if t < 1.45 { m = max(m, c.scorch * max(0, 1 - t / 1.45)) }
         }
@@ -349,7 +353,7 @@ extension Core {
     }
     // 1:1 port of JS terrainColorAt (fields palette approximated from region)
     static func terrainColorAt(_ x: Double, _ z: Double, _ h: Double,
-                               _ slope: Double) -> SIMD3<Float> {
+                               _ slope: Double, craters cs: [Crater]? = nil) -> SIMD3<Float> {
         let b = biome(), bc = biomeCol()
         let moist = vnoise(x * 0.0016 + worldCfg.seed, z * 0.0016 + worldCfg.seed * 2)
         var c = mix(hex(bc.grass), hex(bc.dry), max(0, min(1, 1 - moist * 1.5)))
@@ -377,7 +381,7 @@ extension Core {
         let snowLine = b.snow - (rw["snow"] ?? 0) * 200
         c = mix(c, hex(0xf4f7fa),
                 smoothstep(snowLine, snowLine + 110, h) * (1 - smoothstep(26, 54, slope)))
-        let sc = scorchAt(x, z)
+        let sc = scorchAt(x, z, craters: cs)
         if sc > 0 { c = mix(c, hex(0x3a2c20), sc * 0.85) }
         c *= Float(0.92 + vnoise(x * 0.05, z * 0.05) * 0.16)
         return c

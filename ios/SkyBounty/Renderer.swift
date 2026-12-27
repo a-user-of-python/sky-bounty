@@ -585,6 +585,13 @@ final class Renderer: NSObject, MTKViewDelegate {
     var drawCalls = 0, triangles = 0
     var instBuffers: [[String: (MTLBuffer, Int)]] = [[:], [:], [:]]
     var frameGroups: [String: [Instance]] = [:]
+    // Async chunk generation: verts built on a concurrent queue from a
+    // crater snapshot; GPU buffers installed on main, <=2 per frame.
+    let chunkQueue = DispatchQueue(label: "sky.chunkgen", qos: .userInitiated,
+                                   attributes: .concurrent)
+    var pendingChunks: Set<String> = []
+    var readyChunks: [(String, [Float], String)] = []
+    let readyLock = NSLock()
     func reusableBuffer(slot: Int, key: String, bytes: UnsafeRawPointer,
                         length: Int) -> MTLBuffer {
         if let (buf, cap) = instBuffers[slot][key], cap >= length {
@@ -692,17 +699,14 @@ final class Renderer: NSObject, MTKViewDelegate {
         return m
     }
     // Terrain chunk 1600u, 44x44 cells near; far mesh whole map.
-    func terrainChunk(cx: Int, cz: Int) -> (MTLBuffer, Int) {
-        let key = "\(cx)_\(cz)"
-        if let m = terrainChunks[key] { return m }
+    static func chunkVerts(cx: Int, cz: Int, craters: [Crater]) -> [Float] {
         let size = 1600.0, cells = 40
         let x0 = Double(cx) * size, z0 = Double(cz) * size
         let step = size / Double(cells)
-        // shared (cells+1)^2 height grid: 1 heightAt per vertex, not ~12
         var hs = [Double](repeating: 0, count: (cells + 1) * (cells + 1))
         for i in 0...cells { for j in 0...cells {
-            hs[i * (cells + 1) + j] = Core.heightAt(x0 + Double(i) * step,
-                                                    z0 + Double(j) * step)
+            hs[i * (cells + 1) + j] = Core.heightAt(
+                x0 + Double(i) * step, z0 + Double(j) * step, craters: craters)
         } }
         func H(_ i: Int, _ j: Int) -> Double {
             hs[max(0, min(cells, i)) * (cells + 1) + max(0, min(cells, j))]
@@ -715,7 +719,7 @@ final class Renderer: NSObject, MTKViewDelegate {
                 let slope = min(1, (abs(H(i + 1, j) - H(i - 1, j))
                     + abs(H(i, j + 1) - H(i, j - 1))) / (2 * step) * 1.4) * 40
                 let c = Core.terrainColorAt(x + step / 2, z + step / 2,
-                                            H(i, j), slope)
+                                            H(i, j), slope, craters: craters)
                 func P(_ di: Int, _ dj: Int) -> SIMD3<Float> {
                     SIMD3(Float(x + Double(di) * step), Float(H(i + di, j + dj)),
                           Float(z + Double(dj) * step))
@@ -724,8 +728,12 @@ final class Renderer: NSObject, MTKViewDelegate {
                 b.tri(P(1, 0), P(0, 1), P(1, 1), c)
             }
         }
-        let m = buffer(for: b)
-        terrainChunks[key] = m
+        return b.verts
+    }
+    func installChunk(key: String, verts: [Float]) {
+        let buf = device.makeBuffer(bytes: verts,
+            length: max(4, verts.count * 4), options: .storageModeShared)!
+        terrainChunks[key] = (buf, verts.count / 9)
         if terrainChunks.count > 96 {  // evict farthest, never nuke all
             let ccx = Int(floor(camPos.x / 1600)), ccz = Int(floor(camPos.z / 1600))
             let sorted = terrainChunks.keys.sorted { a, b2 in
@@ -740,7 +748,6 @@ final class Renderer: NSObject, MTKViewDelegate {
                 terrainChunks.removeValue(forKey: k)
             }
         }
-        return m
     }
     func buildFarTerrain() {
         var b = MeshBuilder()
@@ -1064,19 +1071,41 @@ extension Renderer {
             deepCol: col3(region.deep), shallowColA: 0,
             shallowCol: col3(region.shallow), pad: 0)
     }
-    /// Build at most 2 missing near chunks per frame (far terrain covers
-    /// the gap) — chunk generation can no longer spike a frame.
+    /// Install <=2 finished chunks/frame; dispatch missing chunks to the
+    /// concurrent queue (far terrain covers gaps). Generation never blocks
+    /// the render thread.
     func budgetTerrainBuilds() {
+        readyLock.lock()
+        let ready = readyChunks; readyChunks = []
+        readyLock.unlock()
+        var installed = 0
+        for (key, verts, wk) in ready {
+            pendingChunks.remove(key)
+            if wk == worldKey && installed < 4 {
+                installChunk(key: key, verts: verts); installed += 1
+            }
+        }
         let cx = Int(floor(camPos.x / 1600)), cz = Int(floor(camPos.z / 1600))
         let radius = game.governor.tuneStep >= 2 ? 2 : 3
         var missing: [(Int, Int, Int)] = []
         for dx in -radius...radius { for dz in -radius...radius {
-            if terrainChunks["\(cx + dx)_\(cz + dz)"] == nil {
+            let key = "\(cx + dx)_\(cz + dz)"
+            if terrainChunks[key] == nil && !pendingChunks.contains(key) {
                 missing.append((dx * dx + dz * dz, cx + dx, cz + dz))
             }
         } }
-        for m in missing.sorted(by: { $0.0 < $1.0 }).prefix(2) {
-            _ = terrainChunk(cx: m.1, cz: m.2)
+        for m in missing.sorted(by: { $0.0 < $1.0 }).prefix(6) {
+            let key = "\(m.1)_\(m.2)"
+            pendingChunks.insert(key)
+            let craters = Core.craters, wk = worldKey
+            let (mx, mz) = (m.1, m.2)
+            chunkQueue.async { [weak self] in
+                let verts = Renderer.chunkVerts(cx: mx, cz: mz, craters: craters)
+                guard let self else { return }
+                self.readyLock.lock()
+                self.readyChunks.append((key, verts, wk))
+                self.readyLock.unlock()
+            }
         }
     }
     func drawTerrain(_ enc: MTLRenderCommandEncoder, shadow: Bool) {
