@@ -144,6 +144,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000007 /* Assets.xcassets in Resources */,
+				A10000000000000000000015 /* game.html in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
