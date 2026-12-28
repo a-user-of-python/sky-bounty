@@ -3,16 +3,57 @@ import WebKit
 import GameController
 import CoreHaptics
 import UIKit
+import QuartzCore
 
-/// Web shell entry point (revert 2026-12-27): WKWebView loading bundled
-/// game.html (web v2.9.1) with native controller + haptics bridges.
-/// Native Swift/Metal port sources remain in the repo, excluded from the
-/// build target until/unless the port resumes.
+/// Web shell entry point: WKWebView loading bundled game.html (web
+/// v2.9.5) with native controller + haptics bridges. Native Swift/Metal
+/// port sources remain in the repo, excluded from the build target.
+///
+/// 120Hz reality (researched 2026-12-27): WKWebView pins
+/// requestAnimationFrame near 60fps by design (WebKit bug 294338);
+/// CADisableMinimumFrameDurationOnPhone unlocks native/CoreAnimation
+/// only, not the web view. Safari has a feature flag
+/// (PreferPageRenderingUpdatesNear60FPSEnabled) with no public
+/// WKWebView equivalent. Below: (1) public display-link pacing at
+/// 120Hz keeps the panel from dropping to 60 and polls the pad at
+/// 120Hz; (2) a guarded PRIVATE-API attempt to flip that WebKit
+/// preference via WKPreferences' private _setEnabled:forFeature:.
+/// Reports say the flip is ignored on iOS 26+; it is included because
+/// this build is sideloaded (no App Store review), it is
+/// responds(to:)-guarded, and if a future iOS honors it the game
+/// loop is already dt-based and correct at 120. Do not ship this
+/// selector to the App Store.
 struct LegacyWebShellView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
+    /// PRIVATE API (sideload only, see header): flip WebKit's internal
+    /// PreferPageRenderingUpdatesNear60FPSEnabled preference off via
+    /// WKPreferences._setEnabled:forFeature: if the selector exists.
+    /// No-op where absent/ignored (reported ignored on iOS 26+).
+    static func unlockHighRefreshRate(preferences: WKPreferences? = nil) {
+        let prefs = preferences ?? WKPreferences()
+        let sel = NSSelectorFromString("_setEnabled:forFeature:")
+        let listSel = NSSelectorFromString("_features")
+        guard prefs.responds(to: sel), prefs.responds(to: listSel),
+              let features = prefs.perform(listSel)?.takeUnretainedValue() as? [AnyObject]
+        else { return }
+        typealias SetEnabled = @convention(c) (AnyObject, Selector, Bool, AnyObject) -> Void
+        let imp = prefs.method(for: sel)
+        let setEnabled = unsafeBitCast(imp, to: SetEnabled.self)
+        for feature in features {
+            let nameSel = NSSelectorFromString("name")
+            guard feature.responds(to: nameSel),
+                  let name = feature.perform(nameSel)?.takeUnretainedValue() as? String,
+                  name.contains("PreferPageRenderingUpdatesNear60FPS")
+            else { continue }
+            setEnabled(prefs, sel, false, feature)
+        }
+    }
+
     func makeUIView(context: Context) -> WKWebView {
+        Self.unlockHighRefreshRate()
         let config = WKWebViewConfiguration()
+        Self.unlockHighRefreshRate(preferences: config.preferences)
         config.websiteDataStore = .default() // localStorage autosave persists
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
@@ -57,7 +98,15 @@ struct LegacyWebShellView: UIViewRepresentable {
             // CADisplayLink like the known-good v2.7-v2.9 shell (Timer in
             // the revert rewrite could starve under SwiftUI runloop modes).
             let link = CADisplayLink(target: self, selector: #selector(pushPadState))
-            link.preferredFramesPerSecond = 60
+            // 120Hz pad polling + panel pacing (public API). JS reads
+            // __nativePadState per rAF; fresher state = lower latency
+            // even while rAF itself stays 60 in WKWebView.
+            if #available(iOS 15.0, *) {
+                link.preferredFrameRateRange = CAFrameRateRange(
+                    minimum: 60, maximum: 120, preferred: 120)
+            } else {
+                link.preferredFramesPerSecond = 120
+            }
             link.add(to: .main, forMode: .common)
             displayLink = link
         }

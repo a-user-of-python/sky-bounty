@@ -13,7 +13,7 @@ struct SkyBountyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            LegacyWebShellView() /* v2.9.5: web shell is the shipping game; native port excluded */
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)
         }
