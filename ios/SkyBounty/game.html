@@ -7330,8 +7330,14 @@ function updatePlayer(dt){
   if(!player.dead&&player.hull<player.maxHull&&elapsed-player.lastDamage>7){
     player.hull=Math.min(player.maxHull,player.hull+diff().regen*dt);
   }
-  /* RTB repair: fly low over the friendly base tower to patch up */
-  if(!player.dead&&player.hull<player.maxHull-0.5){
+  /* RTB repair: fly low over the friendly base tower to patch up.
+     v2.9.5: gated to an actual flyby — airborne, moving, and not
+     freshly hit. The ungated zone let a jet sit in a crater pit by
+     the tower and regenerate hull forever, even under fire. */
+  if(!player.dead&&player.hull<player.maxHull-0.5&&
+     elapsed-player.lastDamage>6&&
+     player.speed>=st.maxSpeed*0.35&&
+     player.pos.y>heightAt(player.pos.x,player.pos.z)+28){
     var bdx=player.pos.x-towerPos.x,bdz=player.pos.z-towerPos.z;
     if(bdx*bdx+bdz*bdz<230*230&&
        player.pos.y<heightAt(towerPos.x,towerPos.z)+360){
