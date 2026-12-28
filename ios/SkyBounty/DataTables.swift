@@ -136,7 +136,7 @@ struct EconomyDef: Codable, Equatable {
 }
 
 enum DataTables {
-    static let APP_VERSION = "2.9.1"
+    static let APP_VERSION = "3.2"
 
     private struct Payload: Decodable {
         var ECONOMY: EconomyDef

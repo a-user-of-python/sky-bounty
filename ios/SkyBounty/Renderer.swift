@@ -22,6 +22,7 @@ struct Uniforms {
     var skyHor: SIMD3<Float>; var haze: Float
     var deepCol: SIMD3<Float>; var shallowColA: Float
     var shallowCol: SIMD3<Float>; var pad: Float
+    var skySun: SIMD3<Float>; var pad2: Float
 }
 struct Instance {
     var model: simd_float4x4
@@ -49,22 +50,39 @@ struct Uniforms {
     float3 skyHor; float haze;
     float3 deepCol; float shallowColA;
     float3 shallowCol; float pad;
+    float3 skySun; float pad2;
 };
 struct VIn { float3 pos [[attribute(0)]]; float3 nrm [[attribute(1)]];
              float3 col [[attribute(2)]]; };
 struct VOut { float4 clip [[position]]; float3 world; float3 nrm;
               float3 col; float3 local; float kind; float4 shadowPos; };
 struct Instance { float4x4 model; float3 color; float kind; };
-float3 aces(float3 x) {
-    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14),
-                 0.0, 1.0);
+// Three.js ACESFilmicToneMapping (tonemapping_pars_fragment) port.
+float3 rrtFit(float3 v) {
+    float3 a = v * (v + 0.0245786) - 0.000090537;
+    float3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
+    return a / b;
+}
+float3 acesFilmic(float3 color, float exposure) {
+    const float3x3 inMat = float3x3(
+        float3(0.59719, 0.07600, 0.02840),
+        float3(0.35458, 0.90834, 0.13383),
+        float3(0.04823, 0.01566, 0.83777));
+    const float3x3 outMat = float3x3(
+        float3( 1.60475, -0.10208, -0.00327),
+        float3(-0.53108,  1.10813, -0.07276),
+        float3(-0.07367, -0.00605,  1.07602));
+    color *= exposure / 0.6;
+    color = inMat * color;
+    color = rrtFit(color);
+    color = outMat * color;
+    return saturate(color);
 }
 float3 finish(float3 lin, float3 world, constant Uniforms &u) {
     float d = length(world - u.camPos);
     float f = smoothstep(u.fogNear, u.fogFar, d);
-    float3 fogLin = pow(u.fogColor, float3(2.2));
-    lin = mix(lin, fogLin * 1.15, f);
-    return pow(aces(lin * u.exposure), float3(1.0 / 2.2));
+    lin = mix(lin, u.fogColor, f);
+    return pow(acesFilmic(lin, u.exposure), float3(1.0 / 2.2));
 }
 vertex VOut v_main(VIn in [[stage_in]], constant Uniforms &u [[buffer(1)]]) {
     VOut o;
@@ -101,10 +119,31 @@ float shadowFactor(VOut in, constant Uniforms &u, depth2d<float> smap,
             + (smap.sample(ss, uv + float2( o.x,  o.y)) < p.z - bias ? 0.45 : 1.0);
     return s * 0.25;
 }
+float hash21(float2 p) {
+    return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
+}
+float vnoise2(float2 p) {
+    float2 i = floor(p), f = fract(p);
+    f = f * f * (3 - 2 * f);
+    return mix(mix(hash21(i), hash21(i + float2(1, 0)), f.x),
+               mix(hash21(i + float2(0, 1)), hash21(i + float2(1, 1)), f.x), f.y);
+}
 fragment float4 f_main(VOut in [[stage_in]], constant Uniforms &u [[buffer(1)]],
                        depth2d<float> smap [[texture(0)]],
                        sampler ss [[sampler(0)]]) {
     float3 albedo = pow(max(in.col, 0.0), float3(2.2));
+    // procedural stand-in for web detailTex (terrain, rocks) / barkTex
+    // (trees, mesas): multiplies albedo in linear space.
+    if (in.kind < 0.5) {
+        float2 dp = in.world.xz;
+        float d = 0.80 + (vnoise2(dp * 0.045) - 0.5) * 0.20
+                       + (vnoise2(dp * 0.33) - 0.5) * 0.16
+                       + (hash21(floor(dp * 1.7)) - 0.5) * 0.05;
+        albedo *= pow(clamp(d, 0.25, 1.0), 2.2);
+    } else if (in.kind > 3.5) {
+        float d = 0.74 + (vnoise2(in.local.xz * 0.5 + in.local.y * 0.7) - 0.5) * 0.34;
+        albedo *= pow(clamp(d, 0.25, 1.0), 2.2);
+    }
     if (in.kind > 0.5 && in.kind < 1.5) {
         // building windows: grid on side faces, lit at dusk via sun height
         float3 an = abs(normalize(in.nrm));
@@ -127,10 +166,12 @@ fragment float4 f_main(VOut in [[stage_in]], constant Uniforms &u [[buffer(1)]],
     float3 n = normalize(in.nrm);
     float ndl = max(dot(n, u.sunDir), 0.0);
     float3 hemi = mix(u.hemiGround, u.hemiSky, n.y * 0.5 + 0.5);
-    float3 view = normalize(u.camPos - in.world);
-    float rim = pow(1.0 - max(dot(n, view), 0.0), 3.0) * 0.22;
+    // rim directional light 0x9fc4ff @ 0.5 from (1200,500,1400) (linear)
+    float3 rimCol = pow(float3(0.6235, 0.7686, 1.0), float3(2.2)) * 0.5;
+    float ndr = max(dot(n, normalize(float3(1200.0, 500.0, 1400.0))), 0.0);
     float sh = shadowFactor(in, u, smap, ss);
-    float3 lin = albedo * (hemi + u.sunColor * ndl * sh + rim);
+    const float INV_PI = 0.318309886;
+    float3 lin = albedo * (hemi + u.sunColor * ndl * sh + rimCol * ndr) * INV_PI;
     return float4(finish(lin, in.world, u), 1);
 }
 fragment float4 f_trans(VOut in [[stage_in]], constant Uniforms &u [[buffer(1)]]) {
@@ -142,7 +183,7 @@ fragment float4 f_trans(VOut in [[stage_in]], constant Uniforms &u [[buffer(1)]]
     float fres = pow(1.0 - max(view.y, 0.0), 2.0);
     float3 col = mix(u.deepCol, u.shallowCol, 0.35 + fres * 0.5);
     float spec = pow(max(dot(reflect(-u.sunDir, float3(0, 1, 0)), view), 0.0), 90.0);
-    float3 lin = pow(col, float3(2.2)) * 1.1 + u.sunColor * spec;
+    float3 lin = col * 1.1 + u.sunColor * spec;
     return float4(finish(lin, in.world, u), 0.88);
 }
 // Sky fullscreen
@@ -153,34 +194,24 @@ vertex SOut v_sky(uint vid [[vertex_id]]) {
     o.clip = float4(o.ndc, 1.0, 1.0);
     return o;
 }
-float hash21(float2 p) {
-    return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
-}
-float vnoise2(float2 p) {
-    float2 i = floor(p), f = fract(p);
-    f = f * f * (3 - 2 * f);
-    return mix(mix(hash21(i), hash21(i + float2(1, 0)), f.x),
-               mix(hash21(i + float2(0, 1)), hash21(i + float2(1, 1)), f.x), f.y);
-}
 fragment float4 f_sky(SOut in [[stage_in]], constant Uniforms &u [[buffer(1)]]) {
     float4 far4 = u.invVP * float4(in.ndc, 1, 1);
     float3 dir = normalize(far4.xyz / far4.w - u.camPos);
-    float h = clamp(dir.y, -0.08, 1.0);
-    float3 col = mix(u.skyHor, u.skyMid, smoothstep(0.0, 0.24, h));
-    col = mix(col, u.skyTop, smoothstep(0.18, 0.72, h));
-    float sd = max(dot(dir, u.sunDir), 0.0);
-    col += u.sunColor * (pow(sd, 700.0) * 3.2 + pow(sd, 24.0) * 0.34
-                         + pow(sd, 4.0) * 0.10);
-    // cirrus bands
-    if (dir.y > 0.02) {
-        float2 cp = dir.xz / (dir.y + 0.18) * 1.6 + float2(u.time * 0.004, 0);
-        float cir = vnoise2(cp * float2(1.0, 3.2)) * vnoise2(cp * 2.7);
-        col = mix(col, float3(1.02), smoothstep(0.32, 0.62, cir)
-                  * 0.20 * smoothstep(0.02, 0.22, dir.y));
-    }
-    col = mix(col, u.fogColor, (1.0 - smoothstep(-0.02, 0.16, dir.y)) * u.haze);
-    float3 lin = pow(max(col, 0.0), float3(2.2));
-    return float4(pow(aces(lin * u.exposure), float3(1.0 / 2.2)), 1);
+    // Web skyMat shader (v2.9.4): inputs are linear Color values and the
+    // raw ShaderMaterial output is written without tone mapping.
+    float h = dir.y;
+    float3 c = h > 0.16 ? mix(u.skyMid, u.skyTop, smoothstep(0.16, 0.72, h))
+                        : mix(u.skyHor, u.skyMid, smoothstep(-0.05, 0.16, h));
+    float s = max(dot(dir, normalize(u.sunDir)), 0.0);
+    c += u.skySun * (pow(s, 600.0) * 2.4 + pow(s, 24.0) * 0.45
+                     + pow(s, 4.0) * 0.14);
+    float2 cp = dir.xz / (abs(h) + 0.28);
+    float cir = vnoise2(cp * 2.6 + float2(3.7, 1.3)) * 0.6
+              + vnoise2(cp * 6.1) * 0.4;
+    c = mix(c, float3(1.0), smoothstep(0.58, 0.92, cir)
+            * smoothstep(0.14, 0.5, h) * 0.32);
+    c = mix(c, u.skyHor, (1.0 - smoothstep(-0.04, 0.14, h)) * 0.55);
+    return float4(c, 1.0);
 }
 // Water grid
 vertex VOut v_water(VIn in [[stage_in]], constant Uniforms &u [[buffer(1)]]) {
@@ -206,7 +237,7 @@ fragment float4 f_water(VOut in [[stage_in]], constant Uniforms &u [[buffer(1)]]
     float spec = pow(max(dot(reflect(-u.sunDir, n), view), 0.0), 140.0);
     float glitter = step(0.965, vnoise2(p * 0.9 + u.time * 1.4)) * spec * 2.2;
     float foam = smoothstep(0.78, 0.95, vnoise2(p * 0.11 + u.time * 0.12)) * 0.16;
-    float3 lin = pow(col, float3(2.2)) * 1.12 + u.sunColor * (spec * 0.9 + glitter)
+    float3 lin = col * 1.12 + u.sunColor * (spec * 0.9 + glitter)
                + foam;
     return float4(finish(lin, in.world, u), 0.87);
 }
@@ -308,8 +339,8 @@ struct MeshBuilder {
         }
     }
     mutating func sphere(cx: Float, cy: Float, cz: Float, r: Float,
-                         col: SIMD3<Float>, sy: Float = 1) {
-        let lat = 6, lon = 9
+                         col: SIMD3<Float>, sy: Float = 1,
+                         lat: Int = 6, lon: Int = 9) {
         func P(_ i: Int, _ j: Int) -> SIMD3<Float> {
             let th = Float(i) / Float(lat) * .pi
             let ph = Float(j) / Float(lon) * .pi * 2
@@ -354,6 +385,13 @@ struct MeshBuilder {
 }
 
 func col3(_ hex: Int) -> SIMD3<Float> { Core.hex(hex) }
+func lin3(_ hex: Int) -> SIMD3<Float> {
+    let c = Core.hex(hex)
+    return SIMD3(pow(c.x, 2.2), pow(c.y, 2.2), pow(c.z, 2.2))
+}
+func lin3(_ c: SIMD3<Float>) -> SIMD3<Float> {
+    SIMD3(pow(c.x, 2.2), pow(c.y, 2.2), pow(c.z, 2.2))
+}
 func shade(_ c: SIMD3<Float>, _ f: Float) -> SIMD3<Float> { c * f }
 
 // Jet model builder (JS buildJet: lathe fuselage, canopy, spine stripe,
@@ -504,36 +542,72 @@ func buildPropMesh(kind: String) -> MeshBuilder {
     var m = MeshBuilder()
     let white = SIMD3<Float>(1, 1, 1)
     switch kind {
-    case "pine":
-        m.cyl(cx: 0, cy: 0, cz: 0, r0: 0.16, r1: 0.11, h: 0.34,
+    // Tree meshes match the JS treeGeometry(kind) dimensions (world units,
+    // instanced at 0.75..2.05 scale) so silhouettes and heights match web.
+    case "pine", "fir":
+        let trunkH: Float = 4.6
+        m.cyl(cx: 0, cy: 0, cz: 0, r0: 0.78, r1: 0.34, h: trunkH,
               col: col3(0x5a4230), seg: 6)
-        m.cone(cx: 0, cy: 0.22, cz: 0, r: 0.42, h: 0.5, col: white, seg: 8)
-        m.cone(cx: 0, cy: 0.48, cz: 0, r: 0.32, h: 0.44, col: white, seg: 8)
-        m.cone(cx: 0, cy: 0.72, cz: 0, r: 0.2, h: 0.36, col: white, seg: 8)
-    case "tree":
-        m.cyl(cx: 0, cy: 0, cz: 0, r0: 0.14, r1: 0.09, h: 0.42,
-              col: col3(0x5f4632), seg: 6)
-        m.sphere(cx: 0, cy: 0.72, cz: 0, r: 0.46, col: white, sy: 0.9)
-        m.sphere(cx: 0.3, cy: 0.55, cz: 0.15, r: 0.3, col: white, sy: 0.9)
-        m.sphere(cx: -0.28, cy: 0.58, cz: -0.12, r: 0.28, col: white, sy: 0.9)
+        m.cone(cx: 0, cy: -0.15, cz: 0, r: 1.35, h: 1.9,
+               col: col3(0x4a3826), seg: 6)
+        let layers: [(Float, Float, Float)] = kind == "pine"
+            ? [(6.6, 8.5, 7.6), (5.4, 7.6, 11.4), (4.0, 6.6, 15.0), (2.5, 5.4, 18.2)]
+            : [(4.6, 12, 9.6), (3.5, 10, 14.6), (2.2, 7.6, 19.0)]
+        let shades: [Float] = [0.87, 1.0, 0.93, 0.97]
+        for (li, l) in layers.enumerated() {
+            m.cone(cx: 0, cy: l.2 - l.1 / 2, cz: 0, r: l.0, h: l.1,
+                   col: white * shades[li % 4], seg: 8)
+        }
+        let topY = layers.last?.2 ?? 19
+        m.cone(cx: 0, cy: topY + 2.1, cz: 0, r: 0.8, h: 2.6,
+               col: white, seg: 6)
+    case "round":
+        m.cyl(cx: 0, cy: 0, cz: 0, r0: 0.78, r1: 0.34, h: 5.6,
+              col: col3(0x5a4230), seg: 6)
+        m.cone(cx: 0, cy: -0.15, cz: 0, r: 1.35, h: 1.9,
+               col: col3(0x4a3826), seg: 6)
+        let blobs: [(Float, Float, Float, Float, Float)] = [
+            (0, 10.4, 0, 6.4, 1.0), (3.8, 8.6, 1.8, 4.3, 0.89),
+            (-3.6, 8.9, -1.4, 4.0, 0.95), (0.8, 12.6, -2.6, 3.7, 0.85),
+            (-1.8, 7.8, 3.4, 3.3, 0.93)]
+        for bl in blobs {
+            m.sphere(cx: bl.0, cy: bl.1, cz: bl.2, r: bl.3,
+                     col: white * bl.4, sy: 0.84, lat: 4, lon: 6)
+        }
     case "cactus":
-        m.cyl(cx: 0, cy: 0, cz: 0, r0: 0.17, r1: 0.15, h: 1.0, col: white, seg: 8)
-        m.cyl(cx: 0.3, cy: 0.45, cz: 0, r0: 0.1, r1: 0.09, h: 0.42, col: white, seg: 7)
-        m.cyl(cx: 0.16, cy: 0.42, cz: 0, r0: 0.09, r1: 0.09, h: 0.3, col: white,
-              seg: 7, axis: SIMD3(1, 0, 0))
-        m.cyl(cx: -0.28, cy: 0.6, cz: 0, r0: 0.09, r1: 0.08, h: 0.34, col: white, seg: 7)
-        m.cyl(cx: -0.15, cy: 0.58, cz: 0, r0: 0.08, r1: 0.08, h: 0.26, col: white,
-              seg: 7, axis: SIMD3(-1, 0, 0))
-    case "snag":
-        m.cyl(cx: 0, cy: 0, cz: 0, r0: 0.13, r1: 0.04, h: 1.0, col: white, seg: 6)
-        m.cyl(cx: 0.05, cy: 0.62, cz: 0, r0: 0.05, r1: 0.02, h: 0.5, col: white,
-              seg: 5, axis: SIMD3(0.8, 0.7, 0.2))
-        m.cyl(cx: -0.04, cy: 0.78, cz: 0, r0: 0.04, r1: 0.015, h: 0.42, col: white,
-              seg: 5, axis: SIMD3(-0.7, 0.8, -0.3))
+        m.cyl(cx: 0, cy: 0, cz: 0, r0: 1.05, r1: 0.85, h: 9.5,
+              col: white, seg: 8)
+        m.sphere(cx: 0, cy: 9.5, cz: 0, r: 0.85, col: shade(white, 0.95),
+                 sy: 0.75, lat: 5, lon: 8)
+        for (sx, by, bh) in [(Float(1), Float(5.6), Float(2.6)),
+                             (Float(-1), Float(6.8), Float(2.1))] {
+            m.cyl(cx: sx * 0.6, cy: by, cz: 0, r0: 0.42, r1: 0.42, h: 1.7,
+                  col: shade(white, 0.91), seg: 7, axis: SIMD3(sx, 0, 0))
+            m.cyl(cx: sx * 2.25, cy: by - 0.3, cz: 0, r0: 0.48, r1: 0.42,
+                  h: bh, col: white, seg: 7)
+            m.sphere(cx: sx * 2.25, cy: by + bh - 0.3, cz: 0, r: 0.42,
+                     col: shade(white, 0.95), sy: 0.9)
+        }
+    case "dead":
+        m.cyl(cx: 0, cy: 0, cz: 0, r0: 0.72, r1: 0.22, h: 10.5,
+              col: col3(0x8a7d6e), seg: 6)
+        m.cone(cx: 0, cy: -0.15, cz: 0, r: 1.25, h: 1.7,
+               col: col3(0x6e6052), seg: 7)
+        for db in 0..<5 {
+            let by = Float(5.4 + Double(db) * 0.95)
+            let len = Float(4.6 - Double(db) * 0.5) * 0.62
+            let ang = Float(db) * 2.35 + 0.6
+            m.cyl(cx: 0, cy: by, cz: 0, r0: 0.17, r1: 0.05, h: len,
+                  col: col3(0x7d6f60), seg: 5,
+                  axis: SIMD3(cos(ang), 0.85, sin(ang)))
+        }
+        m.cyl(cx: 0, cy: 9.6, cz: 0, r0: 0.13, r1: 0.03, h: 0.35,
+              col: col3(0x8a7d6e), seg: 5, axis: SIMD3(0.7, 1, 0.2))
     case "mesa":
-        m.cyl(cx: 0, cy: 0, cz: 0, r0: 1.0, r1: 0.78, h: 0.62, col: white, seg: 9)
-        m.cyl(cx: 0, cy: 0.58, cz: 0, r0: 0.8, r1: 0.74, h: 0.1,
-              col: shade(white, 1.08), seg: 9)
+        m.cyl(cx: 0, cy: 0, cz: 0, r0: 1.0, r1: 0.68, h: 1.0,
+              col: white, seg: 8)
+        m.cyl(cx: 0, cy: 0.97, cz: 0, r0: 0.68, r1: 0.7, h: 0.1,
+              col: shade(white, 0.93), seg: 8)
     case "tower":
         m.cyl(cx: 0, cy: 0, cz: 0, r0: 15, r1: 8.5, h: 240,
               col: col3(0xd8dee6), seg: 10)
@@ -543,9 +617,9 @@ func buildPropMesh(kind: String) -> MeshBuilder {
               col: col3(0x39424e), seg: 7)
         m.sphere(cx: 0, cy: 302, cz: 0, r: 2.4, col: col3(0xff3b30))
         m.box(cx: 0, cy: 14, cz: 0, sx: 46, sy: 28, sz: 46, col: col3(0xb9c2cc))
-    default: // rock
-        m.sphere(cx: 0, cy: 0.32, cz: 0, r: 0.62, col: white, sy: 0.72)
-        m.sphere(cx: 0.4, cy: 0.2, cz: 0.25, r: 0.4, col: shade(white, 0.9), sy: 0.7)
+    default: // rock: normalized DodecahedronGeometry(7) jittered (r=0.5)
+        m.sphere(cx: 0, cy: 0, cz: 0, r: 0.5, col: white, sy: 0.72,
+                 lat: 4, lon: 6)
     }
     return m
 }
@@ -570,7 +644,11 @@ final class Renderer: NSObject, MTKViewDelegate {
     var sampler: MTLSamplerState!
     var shadowTex: MTLTexture!
     var meshCache: [String: (MTLBuffer, Int)] = [:]
-    var terrainChunks: [String: (MTLBuffer, Int)] = [:]
+    struct TerrainChunk {
+        var buf: MTLBuffer; var count: Int; var seg: Int; var isNear: Bool
+        var cx: Double; var cz: Double
+    }
+    var terrainChunks: [String: TerrainChunk] = [:]
     var farTerrain: (MTLBuffer, Int)?
     var waterMesh: (MTLBuffer, Int)?
     var worldKey = ""
@@ -589,8 +667,13 @@ final class Renderer: NSObject, MTKViewDelegate {
     // crater snapshot; GPU buffers installed on main, <=2 per frame.
     let chunkQueue = DispatchQueue(label: "sky.chunkgen", qos: .userInitiated,
                                    attributes: .concurrent)
+    struct ReadyChunk {
+        var key: String; var verts: [Float]; var wk: String; var gen: Int
+        var seg: Int; var isNear: Bool; var cx: Double; var cz: Double
+    }
     var pendingChunks: Set<String> = []
-    var readyChunks: [(String, [Float], String)] = []
+    var readyChunks: [ReadyChunk] = []
+    var terrainGen = 0
     let readyLock = NSLock()
     func reusableBuffer(slot: Int, key: String, bytes: UnsafeRawPointer,
                         length: Int) -> MTLBuffer {
@@ -698,54 +781,76 @@ final class Renderer: NSObject, MTKViewDelegate {
         meshCache[key] = m
         return m
     }
-    // Terrain chunk 1600u, 44x44 cells near; far mesh whole map.
-    static func chunkVerts(cx: Int, cz: Int, craters: [Crater]) -> [Float] {
-        let size = 1600.0, cells = 40
-        let x0 = Double(cx) * size, z0 = Double(cz) * size
-        let step = size / Double(cells)
-        var hs = [Double](repeating: 0, count: (cells + 1) * (cells + 1))
-        for i in 0...cells { for j in 0...cells {
-            hs[i * (cells + 1) + j] = Core.heightAt(
+    // Terrain chunk 800u centered on multiples of 800 (web CHUNK grid),
+    // near/mid segment counts per device tier; far mesh whole map.
+    static func chunkVerts(gcx: Int, gcz: Int, seg: Int,
+                           craters: [Crater]) -> [Float] {
+        let size = 800.0
+        let x0 = Double(gcx) * size - size / 2
+        let z0 = Double(gcz) * size - size / 2
+        let step = size / Double(seg)
+        var hs = [Double](repeating: 0, count: (seg + 1) * (seg + 1))
+        for i in 0...seg { for j in 0...seg {
+            hs[i * (seg + 1) + j] = Core.heightAt(
                 x0 + Double(i) * step, z0 + Double(j) * step, craters: craters)
         } }
         func H(_ i: Int, _ j: Int) -> Double {
-            hs[max(0, min(cells, i)) * (cells + 1) + max(0, min(cells, j))]
+            hs[max(0, min(seg, i)) * (seg + 1) + max(0, min(seg, j))]
         }
-        var b = MeshBuilder()
-        b.verts.reserveCapacity(cells * cells * 2 * 27)
-        for i in 0..<cells {
-            for j in 0..<cells {
-                let x = x0 + Double(i) * step, z = z0 + Double(j) * step
-                let slope = min(1, (abs(H(i + 1, j) - H(i - 1, j))
-                    + abs(H(i, j + 1) - H(i, j - 1))) / (2 * step) * 1.4) * 40
-                let c = Core.terrainColorAt(x + step / 2, z + step / 2,
-                                            H(i, j), slope, craters: craters)
-                func P(_ di: Int, _ dj: Int) -> SIMD3<Float> {
-                    SIMD3(Float(x + Double(di) * step), Float(H(i + di, j + dj)),
-                          Float(z + Double(dj) * step))
-                }
-                b.tri(P(0, 0), P(0, 1), P(1, 0), c)
-                b.tri(P(1, 0), P(0, 1), P(1, 1), c)
+        // Per-vertex colors + smoothed normals (web colorChunkRow: slope
+        // from forward height deltas * 16/step, colors interpolated).
+        let nv = (seg + 1) * (seg + 1)
+        var cols = [SIMD3<Float>](repeating: .zero, count: nv)
+        var nrms = [SIMD3<Float>](repeating: .zero, count: nv)
+        for i in 0...seg {
+            for j in 0...seg {
+                let h = H(i, j)
+                let slope = (abs(H(min(seg, i + 1), j) - h)
+                    + abs(H(i, min(seg, j + 1)) - h)) * (16.0 / step)
+                cols[i * (seg + 1) + j] = Core.terrainColorAt(
+                    x0 + Double(i) * step, z0 + Double(j) * step, h, slope,
+                    craters: craters)
+                let hl = H(max(0, i - 1), j), hr = H(min(seg, i + 1), j)
+                let hd = H(i, max(0, j - 1)), hu = H(i, min(seg, j + 1))
+                let dx = Double(max(1, min(seg, i + 1)) - max(0, i - 1)) * step
+                let dz = Double(max(1, min(seg, j + 1)) - max(0, j - 1)) * step
+                let nx = (hl - hr) / dx, nz = (hd - hu) / dz
+                let il = 1.0 / sqrt(nx * nx + 1 + nz * nz)
+                nrms[i * (seg + 1) + j] = SIMD3(Float(nx * il), Float(il), Float(nz * il))
             }
         }
-        return b.verts
+        var verts: [Float] = []
+        verts.reserveCapacity(seg * seg * 2 * 27)
+        func put(_ i: Int, _ j: Int) {
+            let idx = i * (seg + 1) + j
+            let n = nrms[idx], c = cols[idx]
+            verts.append(contentsOf: [
+                Float(x0 + Double(i) * step), Float(H(i, j)),
+                Float(z0 + Double(j) * step),
+                n.x, n.y, n.z, c.x, c.y, c.z])
+        }
+        for i in 0..<seg {
+            for j in 0..<seg {
+                put(i, j); put(i, j + 1); put(i + 1, j)
+                put(i + 1, j); put(i, j + 1); put(i + 1, j + 1)
+            }
+        }
+        return verts
     }
-    func installChunk(key: String, verts: [Float]) {
-        let buf = device.makeBuffer(bytes: verts,
-            length: max(4, verts.count * 4), options: .storageModeShared)!
-        terrainChunks[key] = (buf, verts.count / 9)
-        if terrainChunks.count > 96 {  // evict farthest, never nuke all
-            let ccx = Int(floor(camPos.x / 1600)), ccz = Int(floor(camPos.z / 1600))
-            let sorted = terrainChunks.keys.sorted { a, b2 in
-                func d(_ k: String) -> Int {
-                    let q = k.split(separator: "_")
-                    let dx = (Int(q[0]) ?? 0) - ccx, dz = (Int(q[1]) ?? 0) - ccz
-                    return dx * dx + dz * dz
-                }
-                return d(a) > d(b2)
+    func installChunk(_ r: ReadyChunk) {
+        let buf = device.makeBuffer(bytes: r.verts,
+            length: max(4, r.verts.count * 4), options: .storageModeShared)!
+        terrainChunks[r.key] = TerrainChunk(
+            buf: buf, count: r.verts.count / 9, seg: r.seg, isNear: r.isNear,
+            cx: r.cx, cz: r.cz)
+        if terrainChunks.count > 160 {  // evict farthest, never nuke all
+            let sorted = terrainChunks.sorted { a, b2 in
+                let da = hypot(a.value.cx - camPos.x, a.value.cz - camPos.z)
+                let db = hypot(b2.value.cx - camPos.x, b2.value.cz - camPos.z)
+                return da > db
             }
-            for k in sorted.prefix(terrainChunks.count - 80) {
-                terrainChunks.removeValue(forKey: k)
+            for kv in sorted.prefix(terrainChunks.count - 140) {
+                terrainChunks.removeValue(forKey: kv.key)
             }
         }
     }
@@ -784,12 +889,18 @@ final class Renderer: NSObject, MTKViewDelegate {
         }
         waterMesh = buffer(for: w)
     }
+    func bumpTerrainGen() {
+        terrainGen += 1
+        pendingChunks.removeAll()
+        readyLock.lock(); readyChunks.removeAll(); readyLock.unlock()
+    }
     func checkWorld() {
         let cfg = Core.worldCfg
         let key = "\(cfg.biome)_\(cfg.seed)_\(cfg.time)_\(cfg.weather)"
         if key != worldKey {
             worldKey = key
             terrainChunks = [:]
+            bumpTerrainGen()
             buildFarTerrain()
             craterCount = Core.craters.count
         }
@@ -797,11 +908,19 @@ final class Renderer: NSObject, MTKViewDelegate {
             // rebuild chunks touched by new craters
             let fresh = Core.craters.suffix(max(0, Core.craters.count - craterCount))
             for c in fresh {
-                let cx = Int(floor(c.x / 1600)), cz = Int(floor(c.z / 1600))
-                for dx in -1...1 { for dz in -1...1 {
-                    terrainChunks.removeValue(forKey: "\(cx + dx)_\(cz + dz)")
+                let ext = c.r * 1.75 + 400
+                let g0x = Int(((c.x - ext) / 800).rounded(.down))
+                let g1x = Int(((c.x + ext) / 800).rounded(.up))
+                let g0z = Int(((c.z - ext) / 800).rounded(.down))
+                let g1z = Int(((c.z + ext) / 800).rounded(.up))
+                for gx in g0x...g1x { for gz in g0z...g1z {
+                    let cx = Double(gx) * 800, cz = Double(gz) * 800
+                    if hypot(cx - c.x, cz - c.z) <= ext + 570 {
+                        terrainChunks.removeValue(forKey: "\(gx)_\(gz)")
+                    }
                 } }
             }
+            bumpTerrainGen()
             craterCount = Core.craters.count
         }
     }
@@ -832,18 +951,14 @@ final class Renderer: NSObject, MTKViewDelegate {
         if steps == 4 { accumulator = 0 }
         game.perfSimMs = game.perfSimMs * 0.85
             + (CACurrentMediaTime() - simT0) * 1000 * 0.15
+        game.governor.quality = game.save.settings.quality
+        game.governor.deviceTier = game.save.settings.deviceTier
+        game.governor.fpsCap = game.save.settings.fpsCap
         game.governor.record(frameMs: frameDt * 1000,
                              flying: game.screen == .flying)
-        if game.governor.needsMenu && game.screen == .flying {
-            game.governor.needsMenu = false
-            game.perfMenu = true
-            game.screen = .perf
-        }
-        // fps cap setting
-        let cap = game.save.settings.fpsCap
-        let native = Int(game.governor.nativeHz)
-        let want = cap == "60" ? 60 : cap == "90" ? min(90, native)
-            : cap == "120" ? native : native
+        // Frame rate cap setting (web targetFps: Auto follows display rate;
+        // Low Power-style adaptive quality is silent, no pop-up).
+        let want = Int(game.governor.targetFps.rounded())
         if view.preferredFramesPerSecond != want {
             view.preferredFramesPerSecond = want
         }
@@ -854,6 +969,12 @@ final class Renderer: NSObject, MTKViewDelegate {
         guard let drawable = view.currentDrawable,
               let rpd = view.currentRenderPassDescriptor else { return }
         updateCamera(dt: frameDt)
+        let sf = streamFocus()
+        let scatterBudget = (game.screen == .menu || game.screen == .summary)
+            ? 4.0 : game.governor.jobBudgetMs
+        game.pumpScatter(focusX: sf.0, focusZ: sf.1,
+                         radius: game.governor.midR + 320,
+                         budgetMs: scatterBudget)
         budgetTerrainBuilds()
         frameGroups = collectInstances()  // once per frame, both passes
         let aspect = Float(view.drawableSize.width / max(1, view.drawableSize.height))
@@ -979,16 +1100,43 @@ func lookAt(eye: SIMD3<Double>, target: SIMD3<Double>,
 extension Renderer {
     func updateCamera(dt: Double) {
         let p = game.player
-        if game.screen != .flying && game.screen != .pause
-            && game.screen != .perf && game.screen != .summary {
-            menuAngle += dt * 0.05
+        // Web v2.9.4 cinematic menu camera (~8083): jet orbits (-300,320)
+        // radius 300 at menuY = max(360, h+250) with bob; camera orbits 27u
+        // from the jet, fov 55. Summary orbits the last jet position.
+        if game.screen == .menu {
+            let t = game.elapsed * 0.11
             let cx = -300.0, cz = 320.0
-            let gy = Core.heightAt(cx, cz)
-            camPos = SIMD3(cx + cos(menuAngle) * 520, gy + 300,
-                           cz + sin(menuAngle) * 520)
-            let target = SIMD3(cx, gy + 130, cz)
-            camQuat = game.lookQuat(from: camPos, to: target)
-            fov = 58
+            let menuY = max(360, Core.heightAt(cx, cz) + 250)
+            let jp = SIMD3(cx + cos(t * 0.7) * 300,
+                           menuY + sin(game.elapsed * 0.23) * 30,
+                           cz + sin(t * 0.7) * 300)
+            p.pos = jp
+            let ahead = SIMD3(cx + cos(t * 0.7 + 0.4) * 300, menuY,
+                              cz + sin(t * 0.7 + 0.4) * 300)
+            var f = ahead - jp
+            let len = max(0.001, simd_length(f))
+            f /= len
+            let q = simd_quatd(from: SIMD3(0, 0, -1), to: f)
+            p.quat = simd_normalize(q * simd_quatd(angle: 0.42,
+                                                   axis: SIMD3(0, 0, 1)))
+            camPos = jp + SIMD3(cos(t) * 27,
+                                8 + sin(game.elapsed * 0.17) * 4,
+                                sin(t) * 27)
+            camQuat = game.lookQuat(from: camPos, to: jp + SIMD3(0, 1, 0))
+            fov += (55 - fov) * min(1, dt * 3)
+            return
+        }
+        if game.screen == .summary {
+            let t = game.elapsed * 0.11
+            camPos = p.pos + SIMD3(cos(t) * 27,
+                                   8 + sin(game.elapsed * 0.17) * 4,
+                                   sin(t) * 27)
+            camQuat = game.lookQuat(from: camPos, to: p.pos + SIMD3(0, 1, 0))
+            fov += (55 - fov) * min(1, dt * 3)
+            return
+        }
+        if game.screen != .flying && game.screen != .pause {
+            // Objectives / pause / menus other than .menu keep flight camera.
             return
         }
         let mode = game.cameraMode
@@ -1038,120 +1186,239 @@ extension Renderer {
         let tod = Core.timeOfDay()
         let sun = Core.sunDirection()
         let haze = Core.worldCfg.weather == "haze"
-        let fogNear = haze ? 520.0 : 1250.0
-        let fogFar = haze ? 4200.0 : 8200.0
-        let region = Core.REGIONS[Core.homeRegion()] ?? Core.REGIONS["forest"]!
-        // shadow camera follows player, snapped
+        let gov = game.governor
+        let midR = gov.midR
+        let fogNear = midR * (haze ? 0.2 : 0.48)
+        let fogFar = midR * (haze ? 0.78 : 1.16)
+        // region fog / water tint blend (web updateRegionFx)
+        let px = game.player.pos.x, pz = game.player.pos.z
+        let reg = Core.regionAt(px, pz)
+        let radial = Core.regionWeights(px, pz)["radial"] ?? 0
+        let b = Core.biome(), bc = Core.biomeCol()
+        let rc = Core.REGIONS[reg] ?? Core.REGIONS["forest"]!
+        let fogLin = simd_mix(
+            simd_mix(lin3(tod.fog), lin3(rc.fog),
+                     SIMD3(repeating: Float(min(1, radial * 0.6)))),
+            lin3(tod.hor), SIMD3(repeating: 0.42))
+        let deepLin = simd_mix(lin3(bc.deep), lin3(rc.deep),
+                               SIMD3(repeating: Float(min(1, radial * 0.75))))
+        let shallowLin = simd_mix(lin3(bc.shallow), lin3(rc.shallow),
+                                  SIMD3(repeating: Float(min(1, radial * 0.75))))
+        // shadow camera follows player, sun-direction offset, texel-snapped
         let focus = game.player.pos
-        let shadowR = 950.0
-        let sunPos = focus + sun * 2600
-        let shadowView = lookAt(eye: sunPos, target: focus, up: SIMD3(0, 1, 0))
+        let shadowR = max(1.0, gov.shadowBox)
+        let sx = (focus.x / 8).rounded() * 8, sz = (focus.z / 8).rounded() * 8
+        let fc = SIMD3(sx, focus.y, sz)
+        let sunPos = fc + sun * 2800
+        let shadowView = lookAt(eye: sunPos, target: fc, up: SIMD3(0, 1, 0))
         let shadowProj = simd_float4x4(columns: (
             SIMD4(Float(1 / shadowR), 0, 0, 0),
             SIMD4(0, Float(1 / shadowR), 0, 0),
-            SIMD4(0, 0, Float(-1 / 5200), 0),
-            SIMD4(0, 0, Float(-0.5), 1)))
-        let tune = game.governor.tuneStep
+            SIMD4(0, 0, Float(-2.0 / 5500.0), 0),
+            SIMD4(0, 0, Float(-(5600 + 100) / (5600 - 100)), 1)))
         return Uniforms(
             vp: vp, shadowVP: shadowProj * shadowView, invVP: simd_inverse(vp),
             camPos: SIMD3<Float>(Float(camPos.x), Float(camPos.y), Float(camPos.z)),
             time: Float(game.elapsed),
             sunDir: SIMD3<Float>(Float(sun.x), Float(sun.y), Float(sun.z)),
             exposure: Float(tod.exp),
-            sunColor: col3(tod.sun) * Float(tod.sunI),
+            sunColor: lin3(tod.sun) * Float(tod.sunI),
             fogNear: Float(fogNear),
-            fogColor: col3(tod.fog), fogFar: Float(fogFar),
-            hemiSky: col3(tod.mid) * Float(tod.hemi),
-            shadowOn: tune >= 3 ? 0 : 1,
-            hemiGround: col3(0x4a5a42) * Float(tod.hemi * 0.7),
-            waterY: Float(Core.biome().water),
-            skyTop: col3(tod.top), skyMidA: 0,
-            skyMid: col3(tod.mid), skyHorA: 0,
-            skyHor: col3(tod.hor), haze: haze ? 0.85 : 0.45,
-            deepCol: col3(region.deep), shallowColA: 0,
-            shallowCol: col3(region.shallow), pad: 0)
+            fogColor: fogLin, fogFar: Float(fogFar),
+            hemiSky: lin3(0xcfe4fa) * Float(tod.hemi),
+            shadowOn: gov.shadowOn ? 1 : 0,
+            hemiGround: lin3(0x5a6a4e) * Float(tod.hemi),
+            waterY: Float(b.water),
+            skyTop: lin3(tod.top), skyMidA: 0,
+            skyMid: lin3(tod.mid), skyHorA: 0,
+            skyHor: lin3(tod.hor), haze: haze ? 0.85 : 0.45,
+            deepCol: deepLin, shallowColA: 0,
+            shallowCol: shallowLin, pad: 0,
+            skySun: lin3(tod.sun), pad2: 0)
+    }
+    /// Streaming focus (web streamTerrain): menu looks at the menu valley
+    /// centre; flight preloads up to 1000u ahead of heading/velocity.
+    func streamFocus() -> (Double, Double) {
+        if game.screen == .menu { return (-300, 320) }
+        let p = game.player.pos
+        var fx = p.x, fz = p.z
+        if game.screen == .flying || game.screen == .pause {
+            let f = game.player.fwd()
+            let speed = max(0, game.player.speed)
+            let look = min(1000.0, speed * 2.2)
+            fx += f.x * look; fz += f.z * look
+        }
+        return (fx, fz)
     }
     /// Install <=2 finished chunks/frame; dispatch missing chunks to the
     /// concurrent queue (far terrain covers gaps). Generation never blocks
-    /// the render thread.
+    /// the render thread. Mirrors web v2.9.4 streamTerrain LOD/hysteresis.
     func budgetTerrainBuilds() {
         readyLock.lock()
         let ready = readyChunks; readyChunks = []
         readyLock.unlock()
         var installed = 0
-        for (key, verts, wk) in ready {
-            pendingChunks.remove(key)
-            if wk == worldKey && installed < 4 {
-                installChunk(key: key, verts: verts); installed += 1
+        for r in ready {
+            pendingChunks.remove("\(r.key):\(r.seg)")
+            if r.wk == worldKey && r.gen == terrainGen && installed < 3 {
+                installChunk(r); installed += 1
             }
         }
-        let cx = Int(floor(camPos.x / 1600)), cz = Int(floor(camPos.z / 1600))
-        let radius = game.governor.tuneStep >= 2 ? 2 : 3
-        var missing: [(Int, Int, Int)] = []
-        for dx in -radius...radius { for dz in -radius...radius {
-            let key = "\(cx + dx)_\(cz + dz)"
-            if terrainChunks[key] == nil && !pendingChunks.contains(key) {
-                missing.append((dx * dx + dz * dz, cx + dx, cz + dz))
+        let gov = game.governor
+        let nearR = gov.nearR, midR = gov.midR
+        let nearSeg = gov.nearSeg, midSeg = gov.midSeg
+        let (fx, fz) = streamFocus()
+        let ccx = Int((fx / 800).rounded()), ccz = Int((fz / 800).rounded())
+        let reach = Int(ceil(midR / 800))
+        var wanted = Set<String>()
+        var requests: [(Double, Int, Int, Int, Bool)] = []
+        for i in -reach...reach {
+            for j in -reach...reach {
+                let gx = ccx + i, gz = ccz + j
+                let cx = Double(gx) * 800, cz = Double(gz) * 800
+                if abs(cx) > Core.WORLD || abs(cz) > Core.WORLD { continue }
+                let d = hypot(cx - fx, cz - fz)
+                if d > midR + 320 { continue }
+                let key = "\(gx)_\(gz)"
+                wanted.insert(key)
+                let cur = terrainChunks[key]
+                let isNear: Bool
+                if let cur, cur.isNear { isNear = d <= nearR * 1.22 }
+                else { isNear = d <= nearR * 0.92 }
+                let seg = isNear ? nearSeg : midSeg
+                if let cur {
+                    if cur.seg == seg {
+                        if cur.isNear != isNear {
+                            terrainChunks[key]!.isNear = isNear
+                        }
+                        continue
+                    }
+                }
+                let pkey = "\(key):\(seg)"
+                if !pendingChunks.contains(pkey) {
+                    requests.append((d, gx, gz, seg, isNear))
+                }
             }
-        } }
-        for m in missing.sorted(by: { $0.0 < $1.0 }).prefix(6) {
-            let key = "\(m.1)_\(m.2)"
-            pendingChunks.insert(key)
-            let craters = Core.craters, wk = worldKey
-            let (mx, mz) = (m.1, m.2)
-            chunkQueue.async { [weak self] in
-                let verts = Renderer.chunkVerts(cx: mx, cz: mz, craters: craters)
-                guard let self else { return }
-                self.readyLock.lock()
-                self.readyChunks.append((key, verts, wk))
-                self.readyLock.unlock()
+        }
+        // retention hysteresis: keep built chunks around the player
+        let px = game.player.pos.x, pz = game.player.pos.z
+        let retainR = midR + 800 * 1.15
+        for (k, ch) in terrainChunks where !wanted.contains(k) {
+            if hypot(ch.cx - px, ch.cz - pz) > retainR {
+                terrainChunks.removeValue(forKey: k)
+            }
+        }
+        let slots = min(3, max(0, 9 - pendingChunks.count))
+        if slots > 0 {
+            requests.sort { $0.0 < $1.0 }
+            for m in requests.prefix(slots) {
+                pendingChunks.insert("\(m.1)_\(m.2):\(m.3)")
+                let craters = Core.craters, wk = worldKey, gen = terrainGen
+                let (mx, mz, mseg, mnear) = (m.1, m.2, m.3, m.4)
+                chunkQueue.async { [weak self] in
+                    let verts = Renderer.chunkVerts(gcx: mx, gcz: mz, seg: mseg,
+                                                    craters: craters)
+                    guard let self else { return }
+                    let r = ReadyChunk(
+                        key: "\(mx)_\(mz)", verts: verts, wk: wk, gen: gen,
+                        seg: mseg, isNear: mnear,
+                        cx: Double(mx) * 800, cz: Double(mz) * 800)
+                    self.readyLock.lock()
+                    self.readyChunks.append(r)
+                    self.readyLock.unlock()
+                }
             }
         }
     }
     func drawTerrain(_ enc: MTLRenderCommandEncoder, shadow: Bool) {
-        let cx = Int(floor(camPos.x / 1600)), cz = Int(floor(camPos.z / 1600))
-        let radius = shadow ? 1 : (game.governor.tuneStep >= 2 ? 2 : 3)
         if !shadow, let far = farTerrain {
             enc.setVertexBuffer(far.0, offset: 0, index: 0)
             enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: far.1)
             drawCalls += 1; triangles += far.1 / 3
         }
-        for dx in -radius...radius {
-            for dz in -radius...radius {
-                guard let chunk = terrainChunks["\(cx + dx)_\(cz + dz)"]
-                else { continue }
-                enc.setVertexBuffer(chunk.0, offset: 0, index: 0)
+        let gov = game.governor
+        if shadow {
+            let fx = game.player.pos.x, fz = game.player.pos.z
+            let sr = gov.shadowBox + 900
+            for (_, ch) in terrainChunks {
+                if hypot(ch.cx - fx, ch.cz - fz) > sr { continue }
+                enc.setVertexBuffer(ch.buf, offset: 0, index: 0)
                 enc.drawPrimitives(type: .triangle, vertexStart: 0,
-                                   vertexCount: chunk.1)
-                drawCalls += 1; triangles += chunk.1 / 3
+                                   vertexCount: ch.count)
+                drawCalls += 1; triangles += ch.count / 3
             }
+            return
+        }
+        for (_, ch) in terrainChunks {
+            enc.setVertexBuffer(ch.buf, offset: 0, index: 0)
+            enc.drawPrimitives(type: .triangle, vertexStart: 0,
+                               vertexCount: ch.count)
+            drawCalls += 1; triangles += ch.count / 3
         }
     }
     func collectInstances() -> [String: [Instance]] {
         var out: [String: [Instance]] = [:]
         func add(_ key: String, _ inst: Instance) { out[key, default: []].append(inst) }
-        let viewR = game.governor.tuneStep >= 2 ? 2600.0 : 3800.0
-        // props near camera (chunked 800u, frustum-ish distance cull)
-        let ccx = Int(floor(camPos.x / 800)), ccz = Int(floor(camPos.z / 800))
-        let cr = Int(viewR / 800) + 1
+        let gov = game.governor
+        let treeScale = gov.treeScale
+        // buildings / tower are always resident (web buildingMeshes)
+        for p in game.buildings {
+            if game.destroyedProps.contains(p.id) { continue }
+            if p.kind == "building" {
+                add("building", Instance(
+                    model: mat4Yaw(p.rotY, SIMD3(p.x, p.y, p.z),
+                                   p.w, p.top - p.y, p.w * 0.85),
+                    color: col3(p.color), kind: 1))
+            } else if p.kind == "tower" {
+                add("tower", Instance(
+                    model: mat4Yaw(0, SIMD3(p.x, p.y, p.z), 1, 1, 1),
+                    color: SIMD3(1, 1, 1), kind: 2))
+            }
+        }
+        // props streamed in a circle around the streaming focus
+        let viewR = gov.nearR + 620
+        let (fx, fz) = streamFocus()
+        let ccx = Int((fx / 800).rounded()), ccz = Int((fz / 800).rounded())
+        let cr = Int(ceil(viewR / 800))
+        var seen: [Int64: [String: Int]] = [:]
         for gx in (ccx - cr)...(ccx + cr) {
             for gz in (ccz - cr)...(ccz + cr) {
-                for p in game.propsByChunk[Game.chunkKey(gx, gz)] ?? [] {
+                let cxm = Double(gx) * 800, czm = Double(gz) * 800
+                let dcx = cxm - fx, dcz = czm - fz
+                if dcx * dcx + dcz * dcz > viewR * viewR { continue }
+                let key = Game.chunkKey(gx, gz)
+                guard let list = game.propsByChunk[key] else { continue }
+                let counts = game.chunkTreeCounts[key]
+                for p in list {
                     if game.destroyedProps.contains(p.id) { continue }
-                    let dx = p.x - camPos.x, dz = p.z - camPos.z
-                    if dx * dx + dz * dz > viewR * viewR { continue }
-                    if p.kind == "building" {
-                        add("building", Instance(
-                            model: mat4Yaw(p.rotY, SIMD3(p.x, p.y, p.z),
-                                           p.w, p.top - p.y, p.w * 0.85),
-                            color: col3(p.color), kind: 1))
-                    } else if p.kind == "tower" {
-                        add("tower", Instance(
-                            model: mat4Yaw(0, SIMD3(p.x, p.y, p.z), 1, 1, 1),
-                            color: SIMD3(1, 1, 1), kind: 0))
-                    } else {
+                    switch p.kind {
+                    case "building", "tower":
+                        continue
+                    case "pine", "fir", "round", "cactus", "dead":
+                        let total = counts?[p.kind] ?? 0
+                        let limit = max(1, Int(Double(total) * treeScale))
+                        let n = seen[key]?[p.kind] ?? 0
+                        if n >= limit { continue }
+                        if seen[key] == nil { seen[key] = [:] }
+                        seen[key]![p.kind] = n + 1
                         add(p.kind, Instance(
-                            model: mat4Yaw(p.rotY, SIMD3(p.x, p.y - 1, p.z),
+                            model: mat4Yaw(p.rotY, SIMD3(p.x, p.y, p.z),
+                                           p.scale, p.scale, p.scale),
+                            color: col3(p.color), kind: 4))
+                    case "rock":
+                        if treeScale <= 0.32 { continue }
+                        add("rock", Instance(
+                            model: mat4Yaw(p.rotY, SIMD3(p.x, p.y, p.z),
+                                           p.scale, p.scale * 0.72, p.scale),
+                            color: col3(p.color), kind: 4))
+                    case "mesa":
+                        add("mesa", Instance(
+                            model: mat4Yaw(p.rotY, SIMD3(p.x, p.y, p.z),
+                                           p.scale, p.w, p.d),
+                            color: col3(p.color), kind: 4))
+                    default:
+                        add(p.kind, Instance(
+                            model: mat4Yaw(p.rotY, SIMD3(p.x, p.y, p.z),
                                            p.scale, p.scale, p.scale),
                             color: col3(p.color), kind: 0))
                     }
@@ -1224,12 +1491,24 @@ extension Renderer {
             add("rubble", Instance(model: mat4(q, rb.pos, rb.scale),
                                    color: col3(0x6e5a44), kind: 0))
         }
-        // clouds
-        for c in game.clouds {
-            if hypot(c.pos.x - camPos.x, c.pos.z - camPos.z) > 6500 { continue }
+        // clouds: web cloudData drift, count = tier clouds
+        let elapsed = game.elapsed
+        for c in game.clouds.prefix(gov.cloudCount) {
+            var cx = (c.pos.x + elapsed * c.drift + 7900)
+                .truncatingRemainder(dividingBy: 15800)
+            if cx < 0 { cx += 15800 }
+            cx -= 7900
+            let cy = c.pos.y + sin(elapsed * 0.05 + c.seed * 40) * 6
+            let d = hypot(cx - camPos.x, cy - camPos.y) + hypot(c.pos.z - camPos.z, 0)
+            let d3 = simd_length(SIMD3(cx, cy, c.pos.z) - camPos)
+            if d3 > 7200 || d3 < c.scale * 0.55 { continue }
+            let fade = Core.smoothstep(c.scale * 0.55, c.scale * 1.7, d3)
+                * (1 - Core.smoothstep(4000, 7200, d3))
+            let _ = d
             add("cloud", Instance(
-                model: mat4Yaw(0, c.pos, c.scale, c.scale * 0.32, c.scale),
-                color: SIMD3(1, 1, 1), kind: 0))
+                model: mat4Yaw(0, SIMD3(cx, cy, c.pos.z),
+                               c.scale, c.scale * 0.32, c.scale),
+                color: SIMD3(repeating: Float(fade)), kind: 0))
         }
         return out
     }

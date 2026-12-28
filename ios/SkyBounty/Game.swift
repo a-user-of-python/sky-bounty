@@ -4,7 +4,7 @@ import Combine
 
 enum Screen: Equatable {
     case menu, missions, hangar, upgrades, bounties, stats, objectives
-    case settings, help, pause, perf, summary, flying
+    case settings, help, pause, summary, flying
 }
 struct Marker: Identifiable {
     let id = UUID()
@@ -156,12 +156,16 @@ final class DynTree {
     }
 }
 struct Prop {
-    var id: Int; var kind: String // pine|cactus|snag|tree|rock|mesa|building
+    var id: Int; var kind: String // pine|fir|round|cactus|dead|rock|mesa|building
     var x: Double; var z: Double; var y: Double
     var scale: Double; var rotY: Double; var color: Int
-    var w: Double = 0; var top: Double = 0 // buildings collision
+    var w: Double = 0; var top: Double = 0 // buildings collision / rock sy / mesa height
+    var d: Double = 0 // mesa depth scale
 }
-struct Cloud { var pos: SIMD3<Double>; var scale: Double; var drift: Double }
+struct Cloud {
+    var pos: SIMD3<Double>; var scale: Double; var drift: Double
+    var seed: Double = 0
+}
 final class WaterPatch {
     var cx: Double; var cz: Double; var cells = 28; var cell: Double = 20
     var h: [Double]; var v: [Double]; var alpha: [Double]
@@ -198,8 +202,8 @@ final class Game: ObservableObject {
     @Published var summaryBody: String = ""
     @Published var summaryRows: [(String, String)] = []
     @Published var canNextMission: Bool = false
-    @Published var perfMenu: Bool = false
     @Published var focusIndex: Int = 0
+    @Published var padName: String = ""
     var input = InputState()
     var markers: [Marker] = []
     var lead: SIMD3<Double>? = nil
@@ -217,6 +221,9 @@ final class Game: ObservableObject {
     var waterPatches: [WaterPatch] = []
     var clouds: [Cloud] = []
     var propsByChunk: [Int64: [Prop]] = [:]
+    var scatteredChunks: Set<Int64> = []
+    var scatterJobs: [Int64: ScatterJob] = [:]
+    var chunkTreeCounts: [Int64: [String: Int]] = [:]
     static func chunkKey(_ gx: Int, _ gz: Int) -> Int64 { (Int64(gx + 512) << 32) | Int64(gz + 512) }
     var buildings: [Prop] = []
     var villagePositions: [(x: Double, z: Double)] = []
@@ -267,8 +274,13 @@ final class Game: ObservableObject {
         save = SaveManager.load()
         governor = Governor(nativeHz: 120)
         syncSettings()
-        rebuildWorld(biome: "forest", seed: 777, time: "golden", weather: "clear")
-        resetPlayerAt(-900, Core.safeAlt(-900, 900, 230), 900, heading: -0.78)
+        // Web initial world is forest / seed 42 / golden (free flight uses 777).
+        rebuildWorld(biome: "forest", seed: 42, time: "golden", weather: "clear")
+        resetPlayerAt(-300, max(360, Core.heightAt(-300, 320) + 250), 320, heading: 0.8)
+        if ProcessInfo.processInfo.arguments.contains("-autofly") {
+            startFreeFlight()
+            ms?.startElapsed = elapsed
+        }
     }
     func syncSettings() {
         Core.aiScale = save.settings.aiScale
@@ -352,7 +364,8 @@ final class Game: ObservableObject {
         particles = []; pickups = []; rings = []; rubble = []; dynTrees = []
         waterPatches = []; transport = nil
         lockEnemy = nil; lockGround = nil; lockProgress = 0
-        propsByChunk = [:]; buildings = []; villagePositions = []
+        propsByChunk = [:]; scatteredChunks = []; scatterJobs = [:]
+        chunkTreeCounts = [:]; buildings = []; villagePositions = []
         let b = Core.biome()
         // towns / villages (JS positions formula)
         if biome == "city" {
@@ -377,48 +390,273 @@ final class Game: ObservableObject {
         let tfg = Core.footprintGround(tp.x, tp.z, 30, 30, 0)
         addProp(Prop(id: nid(), kind: "tower", x: tp.x, z: tp.z, y: tfg.min - 3,
                      scale: 1, rotY: 0, color: 0xffe2b0, w: 28, top: tfg.min + 286))
-        // vegetation / rocks scatter by region density
-        let step = 95.0
-        var gx = -7600.0
-        while gx < 7600 {
-            var gz = -7600.0
-            while gz < 7600 {
-                let r = Core.rand(gx * 0.731 + gz * 1.197 + seed * 3.7)
-                let x = gx + r * 70, z = gz + Core.rand(gx * 1.31 + gz * 0.57 + seed) * 70
-                if hypot(x, z) < 7600 {
-                    let reg = Core.regionAt(x, z)
-                    let rc = Core.REGIONS[reg] ?? Core.REGIONS["forest"]!
-                    let h = Core.heightAt(x, z)
-                    let density = rc.density * (biome == "desert" ? 0.5 : 1)
-                    if h > b.water + 2.5 && h < 420 && r < 0.62 * density {
-                        let kind = reg == "desert" ? "cactus"
-                            : reg == "swamp" ? (r < 0.2 ? "snag" : "tree")
-                            : reg == "snow" || reg == "forest" ? "pine" : "tree"
-                        let col = rc.treeCol[Int(r * 97) % 3]
-                        addProp(Prop(id: nid(), kind: kind, x: x, z: z, y: h,
-                                     scale: 13 + r * 17, rotY: r * 6.28, color: col))
-                    } else if r > 0.965 && h > b.water + 1 {
-                        let mesa = reg == "desert" && r > 0.99
-                        addProp(Prop(id: nid(), kind: mesa ? "mesa" : "rock",
-                                     x: x, z: z, y: h - 2,
-                                     scale: mesa ? 90 + r * 120 : 8 + r * 22,
-                                     rotY: r * 6.28, color: rc.rock))
-                    }
-                }
-                gz += step
-            }
-            gx += step
-        }
-        // clouds: soft billboards
-        clouds = (0..<90).map { i in
-            let a = Core.rand(seed + Double(i) * 7.3) * Double.pi * 2
-            let rr = 600 + Core.rand(seed + Double(i) * 3.9) * 6800
-            return Cloud(pos: SIMD3(cos(a) * rr, 620 + Core.rand(Double(i) * 5.1) * 380,
-                                    sin(a) * rr),
-                         scale: 260 + Core.rand(Double(i) * 9.7) * 520,
-                         drift: 2 + Core.rand(Double(i)) * 4)
+        // Vegetation / rocks / mesas scatter per 800u chunk on demand
+        // (ensureScatterChunk, exact web startScatter parity).
+        // Clouds: 150 soft billboards (web cloudData formula).
+        clouds = (0..<150).map { ci in
+            let i = Double(ci)
+            return Cloud(
+                pos: SIMD3((Core.rand(i * 3.3 + seed) - 0.5) * 15000,
+                           740 + Core.rand(i * 6.7) * 380,
+                           (Core.rand(i * 4.9 + seed) - 0.5) * 15000),
+                scale: 120 + Core.rand(i * 8.1) * 200,
+                drift: 5 + Core.rand(i * 11.7) * 9,
+                seed: Core.rand(i * 13.9))
         }
         lastRegion = nil
+    }
+    // MARK: - per-chunk scatter (1:1 JS startScatter / stepScatter / finalize)
+    private func scatterId(_ gx: Int, _ gz: Int, _ index: Int) -> Int {
+        let a = Int64(gx & 0xFFFF), b = Int64(gz & 0xFFFF)
+        return Int((a << 40) | (b << 24) | Int64(index & 0xFFFFFF))
+    }
+    private static func hsl(_ h0: Double, _ s: Double, _ l: Double) -> Int {
+        let h = ((h0.truncatingRemainder(dividingBy: 1)) + 1)
+            .truncatingRemainder(dividingBy: 1)
+        func hue(_ p: Double, _ q: Double, _ t0: Double) -> Double {
+            var t = t0
+            if t < 0 { t += 1 }; if t > 1 { t -= 1 }
+            if t < 1 / 6 { return p + (q - p) * 6 * t }
+            if t < 1 / 2 { return q }
+            if t < 2 / 3 { return p + (q - p) * (2 / 3 - t) * 6 }
+            return p
+        }
+        let r: Double, g: Double, b: Double
+        if s == 0 { r = l; g = l; b = l } else {
+            let q = l < 0.5 ? l * (1 + s) : l + s - l * s
+            let p = 2 * l - q
+            r = hue(p, q, h + 1 / 3); g = hue(p, q, h); b = hue(p, q, h - 1 / 3)
+        }
+        func c(_ v: Double) -> Int { Int(max(0, min(255, (v * 255).rounded()))) }
+        return (c(r) << 16) | (c(g) << 8) | c(b)
+    }
+    private func treeColor(kind: String, reg: String, tint: Double) -> Int {
+        if kind == "cactus" {
+            return Game.hsl(0.33 + tint * 0.04, 0.42, 0.3 + tint * 0.13)
+        }
+        if kind == "dead" {
+            return Game.hsl(0.08, 0.14, 0.62 + tint * 0.2)
+        }
+        let tc = (Core.REGIONS[reg] ?? Core.REGIONS["forest"]!).treeCol
+        let a = Core.hex(tc[0]), b = Core.hex(tc[1]), c = Core.hex(tc[2])
+        let lo = tint < 0.5 ? a : b, hi = tint < 0.5 ? b : c
+        let f = Float((tint * 2).truncatingRemainder(dividingBy: 1))
+        let m = lo + (hi - lo) * f
+        return (Int((m.x * 255).rounded()) << 16)
+            | (Int((m.y * 255).rounded()) << 8) | Int((m.z * 255).rounded())
+    }
+    /// Sliced state for one web scatter chunk (startScatter/stepScatter).
+    final class ScatterJob {
+        let key: Int64, gcx: Int, gcz: Int
+        let cx: Double, cz: Double
+        let seedBase: Double, target: Int, centerRegion: String
+        let biome: Core.Biome, cfg: Core.WorldCfg
+        var accepted = 0, attempts = 0, phase = 0
+        var rn = 0, rg = 0, mn = 0, mg = 0
+        var props: [Prop] = []
+        let rockTarget: Int
+        init(gcx: Int, gcz: Int) {
+            self.gcx = gcx; self.gcz = gcz
+            key = Game.chunkKey(gcx, gcz)
+            cx = Double(gcx) * 800; cz = Double(gcz) * 800
+            biome = Core.biome(); cfg = Core.worldCfg
+            centerRegion = Core.regionAt(cx, cz)
+            let perChunk = (biome.tree * pow(800.0 / 4700.0, 2)).rounded()
+            target = max(6, Int((perChunk
+                * (Core.REGIONS[centerRegion]?.density ?? 0.8)).rounded()))
+            seedBase = cfg.seed * 7919 + cx * 0.731 + cz * 1.317
+            rockTarget = centerRegion == "desert" ? 22
+                : centerRegion == "snow" ? 18 : 12
+        }
+    }
+    /// Advance one scatter job; budgetSec <= 0 runs to completion.
+    private func stepScatterJob(_ j: ScatterJob, budgetSec: Double) -> Bool {
+        let t0 = CFAbsoluteTimeGetCurrent()
+        let cx = j.cx, cz = j.cz, seedBase = j.seedBase
+        let b = j.biome, cfg = j.cfg
+        if j.phase == 0 {
+            while j.accepted < j.target && j.attempts < j.target * 6 + 80 {
+                j.attempts += 1
+                let attempts = j.attempts
+                let a = Double(attempts)
+                let px = cx + (Core.rand(seedBase + a * 3.71) - 0.5) * 800
+                let pz = cz + (Core.rand(seedBase + a * 5.93) - 0.5) * 800
+                let reg = Core.regionAt(px, pz)
+                let snowW = Core.regionWeights(px, pz)["snow"] ?? 0
+                let ph = Core.heightAt(px, pz)
+                let minH = reg == "swamp" ? b.water + 0.6 : b.water + 4
+                if ph >= minH && ph <= b.snow + 120 - snowW * 160
+                    && !(cfg.biome == "city"
+                        && hypot(px - Core.CITY.x, pz - Core.CITY.z) < Core.CITY.r * 0.98)
+                    && hypot(px + 900, pz - 900) >= 190
+                    && hypot(px - Core.towerPos.x, pz - Core.towerPos.z) >= 80
+                    && abs(Core.heightAt(px + 18, pz) - ph) <= 26 {
+                    let cluster = Core.vnoise(px * 0.0011 + cfg.seed * 3,
+                                              pz * 0.0011 + cfg.seed * 5)
+                    let gate: Double = reg == "forest" ? 0.3 : reg == "swamp" ? 0.42
+                        : reg == "plains" ? 0.5 : 0.12
+                    var pass = !(cluster < gate && Core.rand(seedBase + a * 1.31) > 0.14)
+                    if pass && reg == "plains" {
+                        let wx = ((px.truncatingRemainder(dividingBy: 300) + 300)
+                            .truncatingRemainder(dividingBy: 300) + 300)
+                            .truncatingRemainder(dividingBy: 300)
+                        let wz = ((pz.truncatingRemainder(dividingBy: 300) + 300)
+                            .truncatingRemainder(dividingBy: 300) + 300)
+                            .truncatingRemainder(dividingBy: 300)
+                        let ex = min(abs(wx), 300 - abs(wx))
+                        let ez = min(abs(wz), 300 - abs(wz))
+                        if min(ex, ez) > 30 && Core.rand(seedBase + a * 1.97) > 0.22 {
+                            pass = false
+                        }
+                    }
+                    if pass {
+                        let kr = Core.rand(seedBase + a * 2.17)
+                        let kind: String
+                        switch reg {
+                        case "desert": kind = kr < 0.66 ? "cactus" : kr < 0.8 ? "dead" : "round"
+                        case "swamp": kind = kr < 0.44 ? "dead" : kr < 0.84 ? "round" : "pine"
+                        case "snow": kind = kr < 0.6 ? "fir" : "pine"
+                        case "plains": kind = kr < 0.85 ? "round" : "pine"
+                        case "coast": kind = kr < 0.5 ? "round" : kr < 0.85 ? "pine" : "fir"
+                        default: kind = kr < 0.54 ? "pine" : kr < 0.84 ? "fir" : "round"
+                        }
+                        let sc = (kind == "cactus" ? 0.8 : 0.75)
+                            + Core.rand(seedBase + a * 1.73) * 1.3
+                        let rot = Core.rand(seedBase + a * 2.9) * Double.pi * 2
+                        let tint = Core.rand(seedBase + a * 4.3)
+                        j.props.append(Prop(
+                            id: scatterId(j.gcx, j.gcz, attempts), kind: kind,
+                            x: px, z: pz, y: ph - 0.4, scale: sc, rotY: rot,
+                            color: treeColor(kind: kind, reg: reg, tint: tint)))
+                        j.accepted += 1
+                    }
+                }
+                if budgetSec > 0 && (attempts & 3) == 0
+                    && CFAbsoluteTimeGetCurrent() - t0 >= budgetSec { return false }
+            }
+            j.phase = 1
+            if budgetSec > 0 && CFAbsoluteTimeGetCurrent() - t0 >= budgetSec {
+                return false
+            }
+        }
+        if j.phase == 1 {
+            while j.rn < j.rockTarget && j.rg < 160 {
+                j.rg += 1
+                let rg = j.rg, a = Double(rg)
+                let rx = cx + (Core.rand(seedBase + a * 7.1) - 0.5) * 800
+                let rz = cz + (Core.rand(seedBase + a * 8.3) - 0.5) * 800
+                let rh = Core.heightAt(rx, rz)
+                if rh >= b.water + 1
+                    && !(cfg.biome == "city"
+                         && hypot(rx - Core.CITY.x, rz - Core.CITY.z) < Core.CITY.r) {
+                    let s2 = (0.5 + Core.rand(seedBase + a * 2.9) * 2.1)
+                        * ((j.centerRegion == "desert" || j.centerRegion == "snow") ? 1.7 : 1)
+                    let col = Game.hsl(0.07 + Core.rand(seedBase + a * 4) * 0.04,
+                                       0.18 + Core.rand(seedBase + a * 5) * 0.2,
+                                       0.34 + Core.rand(seedBase + a * 6) * 0.24)
+                    j.props.append(Prop(
+                        id: scatterId(j.gcx, j.gcz, 100000 + rg),
+                        kind: "rock", x: rx, z: rz, y: rh - 1.5,
+                        scale: s2 * 14, rotY: Core.rand(seedBase + a * 2) * 3,
+                        color: col, w: 0.72))
+                    j.rn += 1
+                }
+                if budgetSec > 0 && (rg & 15) == 0
+                    && CFAbsoluteTimeGetCurrent() - t0 >= budgetSec { return false }
+            }
+            j.phase = 2
+            if budgetSec > 0 && CFAbsoluteTimeGetCurrent() - t0 >= budgetSec {
+                return false
+            }
+        }
+        if j.phase == 2 {
+            if j.centerRegion == "desert" {
+                while j.mn < 3 && j.mg < 60 {
+                    j.mg += 1
+                    let mg = j.mg, a = Double(mg)
+                    let mx = cx + (Core.rand(seedBase + a * 11.3) - 0.5) * 800
+                    let mz = cz + (Core.rand(seedBase + a * 12.7) - 0.5) * 800
+                    let mh = Core.heightAt(mx, mz)
+                    if mh >= b.water + 8 {
+                        let ms = 55 + Core.rand(seedBase + a * 3.3) * 95
+                        let mhgt = 34 + Core.rand(seedBase + a * 5) * 52
+                        let msz = ms * (0.7 + Core.rand(seedBase + a * 6) * 0.6)
+                        let col = Game.hsl(0.055, 0.42,
+                                           0.4 + Core.rand(seedBase + a * 7) * 0.14)
+                        j.props.append(Prop(
+                            id: scatterId(j.gcx, j.gcz, 200000 + mg),
+                            kind: "mesa", x: mx, z: mz, y: mh - 7,
+                            scale: ms, rotY: Core.rand(seedBase + a * 4) * .pi,
+                            color: col, w: mhgt, d: msz))
+                        j.mn += 1
+                    }
+                    if budgetSec > 0 && (mg & 15) == 0
+                        && CFAbsoluteTimeGetCurrent() - t0 >= budgetSec { return false }
+                }
+            }
+            j.phase = 3
+        }
+        return true
+    }
+    private func commitScatterJob(_ j: ScatterJob) {
+        scatterJobs[j.key] = nil
+        guard !scatteredChunks.contains(j.key) else { return }
+        scatteredChunks.insert(j.key)
+        if !j.props.isEmpty {
+            propsByChunk[j.key, default: []].append(contentsOf: j.props)
+        }
+        var counts: [String: Int] = [:]
+        for p in j.props { counts[p.kind, default: 0] += 1 }
+        chunkTreeCounts[j.key] = counts
+    }
+    /// Generate one web chunk's trees/rocks/mesas synchronously (chunk
+    /// center = gx*800, gz*800, spanning ±400). Deterministic, idempotent.
+    @discardableResult
+    func ensureScatterChunk(_ gcx: Int, _ gcz: Int) -> Bool {
+        let key = Game.chunkKey(gcx, gcz)
+        if scatteredChunks.contains(key) { return false }
+        let j = scatterJobs[key] ?? ScatterJob(gcx: gcx, gcz: gcz)
+        while !stepScatterJob(j, budgetSec: 0) {}
+        commitScatterJob(j)
+        return true
+    }
+    /// Time-budgeted streaming scatter around (focusX, focusZ): nearest
+    /// chunks first, matching web queueFrameJob budget slices.
+    func pumpScatter(focusX: Double, focusZ: Double, radius: Double,
+                     budgetMs: Double) {
+        let ccx = Int((focusX / 800).rounded())
+        let ccz = Int((focusZ / 800).rounded())
+        let reach = Int(ceil(radius / 800)) + 1
+        var todo: [(Double, Int, Int)] = []
+        for dx in -reach...reach {
+            for dz in -reach...reach {
+                let gx = ccx + dx, gz = ccz + dz
+                let key = Game.chunkKey(gx, gz)
+                if scatteredChunks.contains(key) { continue }
+                let cx = Double(gx) * 800, cz = Double(gz) * 800
+                if abs(cx) > Core.WORLD || abs(cz) > Core.WORLD { continue }
+                let d = hypot(cx - focusX, cz - focusZ)
+                if d > radius { continue }
+                todo.append((d, gx, gz))
+            }
+        }
+        if todo.isEmpty { return }
+        todo.sort { $0.0 < $1.0 }
+        let deadline = CFAbsoluteTimeGetCurrent() + max(0.0005, budgetMs / 1000)
+        for (_, gx, gz) in todo {
+            let key = Game.chunkKey(gx, gz)
+            if scatteredChunks.contains(key) { continue }
+            let j = scatterJobs[key] ?? {
+                let nj = ScatterJob(gcx: gx, gcz: gz)
+                scatterJobs[key] = nj
+                return nj
+            }()
+            let remain = deadline - CFAbsoluteTimeGetCurrent()
+            if stepScatterJob(j, budgetSec: remain) {
+                commitScatterJob(j)
+            }
+            if CFAbsoluteTimeGetCurrent() >= deadline { break }
+        }
     }
     func buildingFloorAt(_ x: Double, _ z: Double) -> Double {
         var floor = -1e9
@@ -434,7 +672,9 @@ final class Game: ObservableObject {
         Core.worldCfg.biome == "city" ? (Core.CITY.x, Core.CITY.z) : (520, -320)
     }
         func addProp(_ p: Prop) {
-        let key = Game.chunkKey(Int(floor(p.x / 800)), Int(floor(p.z / 800)))
+        // Chunks are centered on multiples of 800 (web CHUNK grid).
+        let key = Game.chunkKey(Int((p.x / 800).rounded()),
+                                Int((p.z / 800).rounded()))
         propsByChunk[key, default: []].append(p)
         if p.kind == "building" || p.kind == "tower" { buildings.append(p) }
     }
@@ -842,16 +1082,19 @@ extension Game {
                          cal.component(.month, from: now), cal.component(.day, from: now))
         var seed = 0
         for c in key.unicodeScalars { seed = seed &* 31 &+ Int(c.value) }
+        // JS bitwise ops coerce to int32: match `seed>>3` / `seed>>5` exactly.
+        let seed32 = Int(Int32(truncatingIfNeeded: seed))
         let types = ["drones", "strike", "rings", "escort", "defense", "ace", "lowalt", "finale"]
         let type = types[abs(seed) % types.count]
-        let ci = abs(seed >> 3) % 5
+        let ci = abs(seed32 >> 3) % 5
         let ch = DataTables.CHAPTERS[ci]
+        let brief = DataTables.MISSION_TYPES.first { $0.type == type }?.brief ?? type
         return MissionDef(id: "daily", num: 0, chapter: ci, index: 5, type: type,
                           name: "Daily Contract", short: "Daily Contract",
                           desc: "Today's seeded contract over \(ch.name).",
-                          brief: type, biome: ch.biome,
+                          brief: brief, biome: ch.biome,
                           seed: Double(abs(seed) % 90000 + 5000),
-                          time: DataTables.TIMES[abs(seed >> 5) % DataTables.TIMES.count],
+                          time: DataTables.TIMES[abs(seed32 >> 5) % DataTables.TIMES.count],
                           weather: "clear",
                           reward: DataTables.ECONOMY["dailyReward"] ?? 1400,
                           count: 6, scale: 1.15, spread: nil, aceId: nil,
@@ -987,7 +1230,7 @@ extension Game {
         mission = nil; freeFlight = false; ms = nil
         enemies = []; groundTargets = []; bullets = []; missiles = []
         rings = []; transport = nil
-        rebuildWorld(biome: "forest", seed: 777, time: "golden", weather: "clear")
+        rebuildWorld(biome: "forest", seed: 42, time: "golden", weather: "clear")
         resetPlayerAt(-300, max(360, Core.heightAt(-300, 320) + 250), 320, heading: 0.8)
         AudioEngine.shared.engine(speedRatio: 0, boosting: false, active: false)
         AudioEngine.shared.updateMusic(flying: false)
@@ -995,7 +1238,7 @@ extension Game {
         objectWillChange.send()
     }
     func pause() { if screen == .flying { screen = .pause } }
-    func resume() { if screen == .pause || screen == .perf { screen = .flying; perfMenu = false } }
+    func resume() { if screen == .pause { screen = .flying } }
     func restart() {
         if freeFlight { startFreeFlight() }
         else if ms?.type == "endless" { startEndless() }
@@ -1074,15 +1317,6 @@ extension Game {
     func toggleNGPlus() {
         save.ngPlus.toggle(); autosaveNow(); objectWillChange.send()
     }
-    func autoTune() {
-        governor.autoTune(); perfMenu = false
-        if screen == .perf { screen = .flying }
-        showToast("Auto-tuned for this phone (step \(governor.tuneStep))")
-    }
-    func dismissPerf() {
-        governor.dismiss(); perfMenu = false
-        if screen == .perf { screen = .flying }
-    }
     func padMenu(dx: Int, dy: Int, confirm: Bool, back: Bool) {
         if screen == .flying { return }
         if dy != 0 { focusIndex = max(0, focusIndex + dy) }
@@ -1090,7 +1324,6 @@ extension Game {
         if back {
             switch screen {
             case .pause: resume()
-            case .perf: dismissPerf()
             case .summary: quitToMenu()
             case .menu: break
             default: screen = .menu
@@ -1099,11 +1332,13 @@ extension Game {
         if confirm {
             switch screen {
             case .menu:
+                // Web v2.9.4 order: Missions, Daily, Endless, Free Flight,
+                // Hangar, Upgrades, Bounty Board, Pilot Record, Settings, Help.
                 switch focusIndex {
-                case 0: startFreeFlight()
-                case 1: screen = .missions
-                case 2: startDaily()
-                case 3: startEndless()
+                case 0: screen = .missions
+                case 1: startDaily()
+                case 2: startEndless()
+                case 3: startFreeFlight()
                 case 4: screen = .hangar
                 case 5: screen = .upgrades
                 case 6: screen = .bounties
@@ -1125,7 +1360,6 @@ extension Game {
                 if canNextMission && focusIndex == 0 { nextMission() }
                 else if focusIndex <= 1 { restart() }
                 else { quitToMenu() }
-            case .perf: autoTune()
             default: break
             }
         }
@@ -1203,12 +1437,13 @@ extension Game {
     }
     func blastTreesAt(_ bx: Double, _ bz: Double, _ radius: Double, _ power: Double) {
         var blasted = 0
-        let cx = Int(floor(bx / 800)), cz = Int(floor(bz / 800))
+        let cx = Int((bx / 800).rounded()), cz = Int((bz / 800).rounded())
         for gx in (cx - 1)...(cx + 1) {
             for gz in (cz - 1)...(cz + 1) {
+                _ = ensureScatterChunk(gx, gz)
                 for p in propsByChunk[Game.chunkKey(gx, gz)] ?? [] {
                     if blasted >= 14 || dynTrees.count >= 30 { return }
-                    guard ["pine", "tree", "cactus", "snag"].contains(p.kind),
+                    guard ["pine", "fir", "round", "cactus", "dead"].contains(p.kind),
                           !destroyedProps.contains(p.id) else { continue }
                     let d = hypot(p.x - bx, p.z - bz)
                     if d > radius { continue }

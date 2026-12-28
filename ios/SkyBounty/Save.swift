@@ -101,12 +101,7 @@ struct Settings: Codable, Equatable {
     var hudOpacity: String = "100"
     var controlHintShown: Bool = false
     var hullRegen: Bool = false
-    var fpsOverlay: Bool = true
-    var fpsDiag291: Bool = true
     var gunCooldown: Bool = true
-    /// Not in JS SET defaults; sanitizeSettings adds/clamps it (0-3),
-    /// so web save codes carry it. Kept for round-trip fidelity.
-    var perfTuneStep: Int = 0
 
     static let defaultRealism: [String: String] = [
         "stall": "auto", "gloc": "auto", "energy": "auto",
@@ -128,8 +123,7 @@ struct Settings: Codable, Equatable {
          touchControls: String = "auto", padPrompts: String = "auto",
          hudScale: String = "auto", hudOpacity: String = "100",
          controlHintShown: Bool = false, hullRegen: Bool = false,
-         fpsOverlay: Bool = true, fpsDiag291: Bool = true,
-         gunCooldown: Bool = true, perfTuneStep: Int = 0) {
+         gunCooldown: Bool = true) {
         self.quality = quality
         self.deviceTier = deviceTier
         self.difficulty = difficulty
@@ -153,10 +147,7 @@ struct Settings: Codable, Equatable {
         self.hudOpacity = hudOpacity
         self.controlHintShown = controlHintShown
         self.hullRegen = hullRegen
-        self.fpsOverlay = fpsOverlay
-        self.fpsDiag291 = fpsDiag291
         self.gunCooldown = gunCooldown
-        self.perfTuneStep = perfTuneStep
     }
 
     enum CodingKeys: String, CodingKey {
@@ -164,8 +155,10 @@ struct Settings: Codable, Equatable {
         case touchSens, padSens, invertY, fpsCap, muted, autoLevel, music
         case aimAssist, rumble, padDeadzone, controlUi, touchControls
         case padPrompts, hudScale, hudOpacity, controlHintShown, hullRegen
-        case fpsOverlay, fpsDiag291, gunCooldown, perfTuneStep
+        case gunCooldown
     }
+    /// v2.9.4 drops perfTuneStep on save; read it only for migration.
+    private enum LegacyKeys: String, CodingKey { case perfTuneStep }
 
     /// Missing keys fill from SET defaults (web save compat: v1 saves
     /// and pre-toggle saves). Range/enum validation is sanitize's job,
@@ -201,18 +194,18 @@ struct Settings: Codable, Equatable {
         controlHintShown = flexBool(c, .controlHintShown, false)
         // Pre-toggle saves have no hullRegen key and land on Off.
         hullRegen = flexBool(c, .hullRegen, false)
-        fpsOverlay = flexBool(c, .fpsOverlay, true)
-        // v2.9.1 migration (applySaveData): a save written before the
-        // diagnostic flag existed gets the FPS counter turned ON once.
-        // Detect that here (flag absent but overlay key present) so
-        // sanitize can apply the same one-time force-on as the web.
-        if c.contains(.fpsDiag291) {
-            fpsDiag291 = flexBool(c, .fpsDiag291, true)
-        } else {
-            fpsDiag291 = !c.contains(.fpsOverlay)
-        }
+        // v2.9.2: FPS counter removed — old keys are ignored/dropped.
         gunCooldown = flexBool(c, .gunCooldown, true)
-        perfTuneStep = flexInt(c, .perfTuneStep, 0)
+        // v2.9.4: performance pop-up removed. If its auto-tune had stepped
+        // quality/tier/cap down in an older save, restore Auto defaults
+        // once — silent adaptive quality handles it now.
+        var oldTuneStep = 0.0
+        if let lc = try? decoder.container(keyedBy: LegacyKeys.self) {
+            oldTuneStep = flexDouble(lc, .perfTuneStep, 0)
+        }
+        if oldTuneStep > 0 {
+            quality = "auto"; deviceTier = "auto"; fpsCap = "auto"
+        }
     }
 }
 
@@ -498,13 +491,6 @@ enum SaveManager {
         // hullRegen / gunCooldown / music: explicit choices preserved,
         // missing keys already landed on their defaults at decode
         // (JS hullRegen===true, gunCooldown!==false, music!==false).
-        // v2.9.1 diagnostic migration (applySaveData): FPS counter
-        // turns ON once for saves that predate the flag; the Settings
-        // toggle persists from then on.
-        if !set.fpsDiag291 {
-            set.fpsOverlay = true
-            set.fpsDiag291 = true
-        }
         var realism = Settings.defaultRealism
         for (k, v) in set.realism { realism[k] = v }
         for k in ["stall", "gloc", "energy", "missiles", "damage"] {
@@ -517,7 +503,6 @@ enum SaveManager {
         if !["easy", "normal", "hard", "ace", "custom"].contains(set.difficulty) {
             set.difficulty = "normal"
         }
-        set.perfTuneStep = max(0, min(3, set.perfTuneStep))
         return set
     }
 }

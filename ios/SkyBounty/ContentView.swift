@@ -14,7 +14,7 @@ import UIKit
 // Contract (Game.swift / Flight.swift / DataTables.swift):
 //   Game: ObservableObject, @Published screen/hud/save/toast/objective/
 //   objectiveSub/summaryTitle/summaryBody/summaryRows/canNextMission/
-//   perfMenu, var input: InputState, action methods + padMenu(dx:dy:confirm:back:).
+//   var input: InputState, action methods + padMenu(dx:dy:confirm:back:).
 //   Renderer(mtkView:game:) is the MTKViewDelegate and owns the sim tick;
 //   this file's Coordinator polls GCController/GCKeyboard into game.input.
 //   Screen navigation between menu pages sets game.screen directly.
@@ -58,8 +58,7 @@ struct ContentView: View {
             ZStack {
                 MetalView(game: game)
                     .ignoresSafeArea()
-                if game.screen == .flying || game.screen == .pause
-                    || game.screen == .perf || game.perfMenu {
+                if game.screen == .flying || game.screen == .pause {
                     hudLayer(size: geo.size)
                 }
                 topBar
@@ -115,29 +114,48 @@ struct ContentView: View {
     private var topBar: some View {
         VStack {
             HStack(spacing: 8) {
-                chip(label: "Cash", value: SB.money(game.save.cash))
-                chip(label: "Rank", value: DataTables.rankFor(xp: game.save.xp).name)
-                chip(label: "Jet",
-                     value: DataTables.jetById(game.save.jet)?.name ?? game.save.jet)
-                Spacer()
+                // Web #topbar .meta: cash/rank/sound live in menus and pause;
+                // body.flying hides them. Jet chip stays hidden (web).
+                if game.screen != .flying {
+                    chip(label: "Cash", value: SB.money(game.save.cash))
+                    chip(label: "Rank", value: DataTables.rankFor(xp: game.save.xp).name)
+                }
+                Spacer(minLength: 0)
                 if game.input.padActive {
-                    Text("PAD")
+                    Text("PAD · \(game.padName.isEmpty ? "Controller" : game.padName)")
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(SB.green)
-                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .lineLimit(1)
+                        .padding(.horizontal, 11).padding(.vertical, 7)
                         .background(SB.panelSoft, in: RoundedRectangle(cornerRadius: 10))
                         .overlay(RoundedRectangle(cornerRadius: 10)
-                            .stroke(SB.green.opacity(0.55), lineWidth: 1))
+                            .stroke(SB.green.opacity(0.7), lineWidth: 1))
+                }
+                if game.screen != .flying {
+                    Button {
+                        game.save.settings.muted.toggle()
+                        game.applySettings()
+                    } label: {
+                        Text("Sound: \(game.save.settings.muted ? "Off" : "On")")
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(Color.white)
+                            .padding(.horizontal, 12).frame(minHeight: 44)
+                            .background(SB.panelSoft,
+                                        in: RoundedRectangle(cornerRadius: 10))
+                            .overlay(RoundedRectangle(cornerRadius: 10)
+                                .stroke(Color.white.opacity(0.35), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
                 }
                 if game.screen == .flying {
                     Button { game.pause() } label: {
                         Text("II").font(.headline.weight(.heavy))
                             .foregroundStyle(SB.textHi)
-                            .padding(.horizontal, 14).padding(.vertical, 7)
-                            .background(SB.panelSoft, in: RoundedRectangle(cornerRadius: 10))
-                            .overlay(RoundedRectangle(cornerRadius: 10)
-                                .stroke(SB.stroke, lineWidth: 1))
+                            .frame(width: 48, height: 48)
+                            .background(SB.panelSoft, in: Circle())
+                            .overlay(Circle().stroke(SB.stroke, lineWidth: 1))
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Pause")
                 }
             }
@@ -189,13 +207,8 @@ struct ContentView: View {
             PauseScreen(game: game, size: size,
                         openSettings: { returnScreen = .pause; game.screen = .settings },
                         openObjectives: { returnScreen = .pause; game.screen = .objectives })
-        case .perf:
-            PerfScreen(game: game, size: size)
         case .summary:
             SummaryScreen(game: game, size: size)
-        }
-        if game.perfMenu && game.screen != .perf {
-            PerfScreen(game: game, size: size)
         }
     }
 
@@ -274,10 +287,6 @@ struct ContentView: View {
                 .padding(.bottom, 14)
             }
             .allowsHitTesting(false)
-
-            if game.save.settings.fpsOverlay {
-                fpsDiag(hud)
-            }
 
             if game.screen == .flying && !game.input.padActive {
                 TouchControls(game: game, size: size)
@@ -449,68 +458,6 @@ struct ContentView: View {
         .frame(width: width, height: 7)
     }
 
-    /// Big FPS diagnostic counter, top-right (web #fps-diag, v2.9.1).
-    private func fpsDiag(_ hud: HudSnapshot) -> some View {
-        VStack {
-            HStack {
-                Spacer()
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(spacing: 0) {
-                        Text(hud.fps > 0 ? "\(Int(hud.fps.rounded()))" : "--")
-                            .font(.system(size: 40, weight: .heavy, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(SB.textHi)
-                        Text("FPS").font(.caption.weight(.heavy)).tracking(2)
-                            .foregroundStyle(SB.muted)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        diagLine("frame", hud.frameMs > 0
-                                 ? String(format: "%.1f ms", hud.frameMs) : "-- ms",
-                                 "1% low", hud.onePercentLow > 0
-                                 ? "\(Int(hud.onePercentLow.rounded())) fps" : "measuring…")
-                        diagLine("display", hud.displayHz > 0
-                                 ? "~\(Int(hud.displayHz.rounded())) Hz" : "~-- Hz",
-                                 "tier", hud.tier.isEmpty ? "--" : hud.tier)
-                        diagLine("cpu", String(format: "%.1f ms", hud.cpuMs),
-                                 "gpu", String(format: "%.1f ms", hud.gpuMs))
-                        diagLine("sim", String(format: "%.1f ms", hud.simMs),
-                                 "draws", "\(hud.drawCalls) · \(hud.triangles / 1000)k tri")
-                        if !hud.capReason.isEmpty {
-                            Text(hud.capReason)
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(SB.gold)
-                        }
-                        if !hud.governorState.isEmpty {
-                            Text("governor \(hud.governorState)")
-                                .font(.footnote).foregroundStyle(SB.mutedHi)
-                        }
-                    }
-                }
-                .padding(.horizontal, 15).padding(.vertical, 10)
-                .background(Color(red: 0.016, green: 0.039, blue: 0.078).opacity(0.92),
-                            in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14)
-                    .stroke(Color.white.opacity(0.75), lineWidth: 1.5))
-                .shadow(color: .black.opacity(0.55), radius: 10, y: 4)
-            }
-            .padding(.trailing, 12)
-            .padding(.top, 52)
-            Spacer()
-        }
-        .allowsHitTesting(false)
-    }
-
-    private func diagLine(_ k1: String, _ v1: String,
-                          _ k2: String, _ v2: String) -> some View {
-        HStack(spacing: 5) {
-            Text(k1).foregroundStyle(SB.muted)
-            Text(v1).foregroundStyle(SB.textHi).monospacedDigit()
-            Text("·").foregroundStyle(SB.muted)
-            Text(k2).foregroundStyle(SB.muted)
-            Text(v2).foregroundStyle(SB.textHi).monospacedDigit()
-        }
-        .font(.footnote.weight(.semibold))
-    }
 }
 
 struct CornerBracket: Shape {
@@ -528,6 +475,7 @@ struct CornerBracket: Shape {
 struct Panel<Content: View>: View {
     let size: CGSize
     var wide = false
+    var left = false
     @ViewBuilder var content: Content
     var body: some View {
         ScrollView {
@@ -535,12 +483,13 @@ struct Panel<Content: View>: View {
                 .padding(22)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(width: min(size.width - 28, wide ? 760 : 560),
+        .frame(width: min(size.width - 28, wide ? 760 : left ? 580 : 640),
                height: min(size.height - 84, 720))
         .background(SB.panel, in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(SB.strokeGold, lineWidth: 1))
         .shadow(color: .black.opacity(0.55), radius: 24, y: 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity,
+               alignment: left ? .leading : .center)
         .padding(.top, 44)
     }
 }
@@ -991,77 +940,124 @@ struct HoldButton: View {
 struct MenuScreen: View {
     @ObservedObject var game: Game
     let size: CGSize
+    @State private var confirmReset = false
+    @State private var showLoadCode = false
+    @State private var loadText = ""
+
     var body: some View {
-        Panel(size: size) {
+        Panel(size: size, left: true) {
             VStack(alignment: .leading, spacing: 2) {
                 (Text("SKY ").foregroundStyle(SB.textHi)
                  + Text("BOUNTY").foregroundStyle(SB.gold))
                     .font(.system(size: 44, weight: .heavy, design: .rounded))
-                    .tracking(1)
+                    .tracking(1.76)   // .04em at 44px (web h1)
                 Text("Sixty-five contracts across six chapters — coast, forest, desert, "
                      + "frozen peaks, a city under siege, and the Shattered Frontier. "
                      + "Earn cash, buy jets, collect bounties.")
                     .font(.subheadline).foregroundStyle(SB.mutedHi)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            BigButton(title: "Free Flight",
-                      sub: game.save.settings.peacefulFree
-                        ? "Peaceful — no hostiles, ring challenges and low gates"
-                        : "Open sky, roaming drones, tracked bounties") {
-                game.startFreeFlight()
-            }
-            BigButton(title: "Missions",
-                      sub: "\(missionsDone) / \(DataTables.MISSIONS.count) done · "
-                           + "\(totalStars) ★ · 6 chapters",
-                      primary: true) {
+            // Web v2.9.4 main menu order and refreshMenu() subtitles.
+            BigButton(title: "Missions", sub: missionsSub, primary: true) {
                 game.screen = .missions
             }
-            BigButton(title: "Daily Contract",
-                      sub: "One seeded challenge a day, bonus cash") {
+            BigButton(title: "Daily Contract", sub: dailySub) {
                 game.startDaily()
             }
             BigButton(title: "Endless Bounty",
-                      sub: game.save.bestWave > 0
-                        ? "Escalating waves — best wave \(game.save.bestWave), "
-                          + "score \(game.save.bestScore)"
-                        : "Escalating waves — how long can you last?") {
+                      sub: "Escalating waves · best wave \(game.save.bestWave)"
+                           + " · best score \(game.save.bestScore)") {
                 game.startEndless()
             }
-            BigButton(title: "Hangar",
-                      sub: "\(DataTables.JETS.count) jets · flying "
-                           + (DataTables.jetById(game.save.jet)?.name ?? game.save.jet)) {
+            BigButton(title: "Free Flight", sub: freeFlightSub) {
+                game.startFreeFlight()
+            }
+            BigButton(title: "Hangar", sub: hangarSub) {
                 game.screen = .hangar
             }
             BigButton(title: "Upgrades",
                       sub: "Engine, armor, missiles, cannon, radar, flares") {
                 game.screen = .upgrades
             }
-            BigButton(title: "Bounty Board",
-                      sub: "\(bountiesClaimed) / \(DataTables.BOUNTIES.count) claimed"
-                           + (trackedName.map { " · tracking \($0)" } ?? "")) {
+            BigButton(title: "Bounty Board", sub: bountySub) {
                 game.screen = .bounties
             }
-            BigButton(title: "Pilot Record",
-                      sub: "\(DataTables.rankFor(xp: game.save.xp).name) · "
-                           + "\(Int(game.save.xp.rounded())) XP · skins and stats") {
+            BigButton(title: "Pilot Record", sub: statsSub) {
                 game.screen = .stats
             }
             BigButton(title: "Settings",
                       sub: "Quality, difficulty, sensitivity, sound & music") {
                 game.screen = .settings
             }
-            BigButton(title: "Controls & Help",
-                      sub: "Touch, keyboard, gamepad") {
+            BigButton(title: "Controls, Controller & Fullscreen",
+                      sub: "Touch, keyboard, gamepad, Add to Home Screen") {
                 game.screen = .help
             }
-            AiControls(game: game, showPeaceful: true)
-            Text(game.input.padActive
-                 ? "Controller connected — A select · B back · either stick moves · Menu settings/pause."
-                 : "No controller detected — press any button on your controller to connect it. Touch and keyboard work too.")
-                .font(.footnote).foregroundStyle(SB.muted)
+            Text("W A S D / arrows pitch & bank   Shift afterburner   Space cannon\n"
+                 + "F hold focus aim · G missile · V flares   Q/E throttle   P pause\n"
+                 + "On touch: left stick flies, buttons fire. Bank to turn — pull "
+                 + "through the vapor cone at full speed.")
+                .font(.footnote).foregroundStyle(SB.mutedHi)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Sky Bounty v3.0 native")
-                .font(.footnote).foregroundStyle(SB.muted)
+                .padding(.top, 4)
+            // Row buttons: Fullscreen / Copy save / Load save / Reset progress.
+            HStack(spacing: 10) {
+                SmallButton(title: "⛶ Fullscreen") {
+                    game.showToast("Already fullscreen — running in the native app.")
+                }
+                SmallButton(title: "Copy save code") {
+                    UIPasteboard.general.string = game.exportCode()
+                    game.showToast("Save code copied")
+                }
+                SmallButton(title: "Load save code") { showLoadCode = true }
+                SmallButton(title: "Reset progress", danger: true) {
+                    confirmReset = true
+                }
+            }
+            .padding(.top, 4)
+            AiControls(game: game, showPeaceful: true)
+            if game.input.padActive {
+                Text("A Select   B Back   LB RB Section   Menu Settings   Sticks Move")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(SB.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(game.input.padActive && !game.padName.isEmpty
+                 ? "Controller connected: \(game.padName) — A select · B back · "
+                   + "either stick moves · Menu settings/pause. Native app."
+                 : "No controller detected — plug in a USB controller or pair one in "
+                   + "iOS Settings → Bluetooth, then press any button. Touch works too. "
+                   + "Native app.")
+                .font(.footnote.weight(game.input.padActive ? .bold : .semibold))
+                .foregroundStyle(game.input.padActive ? SB.green : SB.mutedHi)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Progress saves automatically on this device where storage is allowed. "
+                 + "Save codes remain as backup/transfer.")
+                .font(.footnote).foregroundStyle(SB.mutedHi)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Sky Bounty v\(DataTables.APP_VERSION)")
+                .font(.footnote.weight(.bold)).foregroundStyle(SB.muted)
+                .tracking(0.5)
+        }
+        .confirmationDialog("Reset all progress?",
+                            isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Reset progress", role: .destructive) { game.resetSave() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Cash, jets, upgrades, missions, bounties and stars all go back "
+                 + "to a fresh save. This cannot be undone.")
+        }
+        .alert("Load save code", isPresented: $showLoadCode) {
+            TextField("Paste save code", text: $loadText)
+            Button("Load") {
+                let ok = game.importCode(
+                    loadText.trimmingCharacters(in: .whitespacesAndNewlines))
+                game.showToast(ok ? "Save loaded" : "That code didn't load.")
+                if ok { loadText = "" }
+            }
+            Button("Cancel", role: .cancel) { loadText = "" }
+        } message: {
+            Text("Paste a save code exported from the web build or another device.")
         }
     }
 
@@ -1072,8 +1068,48 @@ struct MenuScreen: View {
     private var bountiesClaimed: Int {
         game.save.bountiesClaimed.values.filter { $0 }.count
     }
-    private var trackedName: String? {
-        game.save.trackedBounty.flatMap { DataTables.bountyById($0)?.name }
+    private var missionsSub: String {
+        if let next = DataTables.MISSIONS.first(where: {
+            game.save.missionsDone[$0.id] != true
+        }) {
+            return "\(missionsDone) / \(DataTables.MISSIONS.count) complete"
+                + " · next: \(next.short) (\(DataTables.CHAPTERS[next.chapter].name))"
+        }
+        return "\(missionsDone) / \(DataTables.MISSIONS.count) complete"
+            + " · all clear, replay for cash"
+    }
+    private var dailySub: String {
+        let dd = game.dailyDef()
+        let chapter = DataTables.CHAPTERS[dd.chapter].name
+        let bonus = SB.money(DataTables.ECONOMY["dailyBonus"] ?? 1100)
+        let claimed = game.save.dailyDone != nil && game.save.dailyDone == dd.dailyKey
+        return "\(chapter) · \(dd.brief)"
+            + (claimed ? " · bonus claimed" : " · +\(bonus) bonus today")
+    }
+    private var freeFlightSub: String {
+        if game.save.settings.peacefulFree {
+            return "Peaceful — no hostiles, ring challenges and low gates"
+        }
+        return "Open sky · up to \(Core.freeCap()) hostiles at AI "
+            + "\(Int(game.save.settings.aiScale))% · tracked bounties"
+    }
+    private var hangarSub: String {
+        let owned = DataTables.JETS.filter { game.save.owned[$0.id] == true }.count
+        let name = DataTables.jetById(game.save.jet)?.name ?? game.save.jet
+        return "\(owned) / \(DataTables.JETS.count) jets owned · flying the \(name)"
+    }
+    private var bountySub: String {
+        "\(bountiesClaimed) / \(DataTables.BOUNTIES.count) claimed"
+            + (game.save.trackedBounty != nil ? " · tracking an ace" : "")
+    }
+    private var statsSub: String {
+        let rank = DataTables.rankFor(xp: game.save.xp).name
+        let skins = DataTables.SKINS.filter { skin in
+            totalStars >= skin.stars
+                && (skin.bountyUnlock == nil
+                    || game.save.bountiesClaimed[skin.bountyUnlock!] == true)
+        }.count
+        return "\(rank) · \(totalStars) stars · \(skins)/\(DataTables.SKINS.count) skins"
     }
 }
 
@@ -1471,6 +1507,18 @@ struct SettingsScreen: View {
                 game.save.settings.quality = value
                 game.applySettings()
             }
+            SegRow(name: "Device tier",
+                   desc: "Auto detects your chip (currently: \(game.governor.tier)) "
+                         + "and budgets resolution, shadows, streaming radius, trees, "
+                         + "particles and tick rates for it. iPhone 7 targets a smooth "
+                         + "30; other tiers follow your display rate.",
+                   options: [("auto", "Auto"), ("iphone7", "iPhone 7"),
+                             ("mid", "Mid"), ("pro", "Pro")],
+                   selected: game.save.settings.deviceTier) { value in
+                game.save.settings.deviceTier = value
+                game.governor.autoScale = 1
+                game.applySettings()
+            }
             SegRow(name: "Frame rate cap",
                    desc: "Auto is uncapped and follows your display — 120 fps on a "
                          + "120Hz screen. Lower caps reduce heat and battery use.",
@@ -1509,12 +1557,6 @@ struct SettingsScreen: View {
                             + "Cannon upgrades add heat capacity and cooling. "
                             + "Off: unlimited fire.",
                       isOn: settingBinding(\.gunCooldown))
-            ToggleRow(name: "FPS counter",
-                      desc: "Big diagnostic readout in flight: FPS, frame time, "
-                            + "1% low, display estimate, the active cap and why, tier "
-                            + "and governor state. Screenshot it if flying feels "
-                            + "capped or stuttery.",
-                      isOn: settingBinding(\.fpsOverlay))
             BackButton { game.screen = back }
         }
     }
@@ -1573,7 +1615,7 @@ struct HelpScreen: View {
     let back: Screen
     var body: some View {
         Panel(size: size, wide: true) {
-            PanelTitle(title: "Controls & Help",
+            PanelTitle(title: "Controls & Controller",
                        sub: "Touch, keyboard and gamepad all fly the same jet. "
                             + "Use a controller and the touch controls hide themselves; "
                             + "touch the screen and they come straight back.")
@@ -1599,8 +1641,11 @@ struct HelpText: View {
                     + "LT Focus Aim (hold) · RT cannon (hold — fires with or without "
                     + "Focus Aim) · D-pad up/down throttle · Menu pause · "
                     + "View/Create objectives. Menus: A activates, B goes back, "
-                    + "either stick or the D-pad moves selection. Pair in iOS "
-                    + "Settings → Bluetooth, then press any button.")
+                    + "either stick or the D-pad moves selection.\n"
+                    + "Wired USB controller: plug it straight into the iPhone's USB-C "
+                    + "or Lightning port (adapter if needed) — no Bluetooth pairing is "
+                    + "required. Press any button and it connects.\n"
+                    + "Wireless: pair in iOS Settings → Bluetooth, then press any button.")
             section("Keyboard",
                     "W A S D or arrows pitch & bank · Shift afterburner · Ctrl brake · "
                     + "Space cannon · F hold = Focus Aim · G or Enter missile · "
@@ -1628,9 +1673,13 @@ struct HelpText: View {
                     + "missiles dig craters, shot-down planes tumble and crater where "
                     + "they land, and a crater dug below water level floods if it "
                     + "connects to the sea, a lake or the river. Frame rate follows "
-                    + "your display up to 120 fps (Settings → Frame rate cap); the big "
-                    + "FPS counter (Settings → FPS counter) shows exactly what is "
-                    + "capping it, if anything is.")
+                    + "your display up to 120 fps (Settings → Frame rate cap). "
+                    + "v2.9: device tiers (Settings → Device tier) scale resolution, "
+                    + "shadows, streaming distance and effects; Low Power Mode steps "
+                    + "quality down to a smooth 60 instead of stuttering. v2.9.2: the "
+                    + "diagnostic FPS counter is gone. v2.9.4: the performance pop-up "
+                    + "is gone too — quality adapts silently and never interrupts a "
+                    + "flight (manual graphics controls stay in Settings).")
         }
     }
 
@@ -1676,56 +1725,6 @@ struct PauseScreen: View {
                  + "F Focus Aim · G missile · P pause")
                 .font(.footnote).foregroundStyle(SB.muted)
         }
-    }
-}
-
-struct PerfScreen: View {
-    @ObservedObject var game: Game
-    let size: CGSize
-    var body: some View {
-        Panel(size: size) {
-            PanelTitle(title: "Performance",
-                       sub: "Frame rate dropped below 70% of this display's refresh "
-                            + "rate. Auto-tune applies the next tuned profile and resumes.")
-            let hud = game.hud
-            VStack(spacing: 8) {
-                perfRow("Frame rate",
-                        hud.fps > 0 ? "\(Int(hud.fps.rounded())) fps" : "--")
-                perfRow("1% low",
-                        hud.onePercentLow > 0
-                            ? "\(Int(hud.onePercentLow.rounded())) fps" : "measuring…")
-                perfRow("Target",
-                        hud.displayHz > 0 ? "\(Int(hud.displayHz.rounded())) Hz" : "--")
-                perfRow("Frame time",
-                        hud.frameMs > 0 ? String(format: "%.1f ms", hud.frameMs) : "--")
-                if !hud.capReason.isEmpty { perfRow("Cap", hud.capReason) }
-                if !hud.tier.isEmpty { perfRow("Tier", hud.tier) }
-                if !hud.governorState.isEmpty {
-                    perfRow("Governor", hud.governorState)
-                }
-            }
-            BigButton(title: "Auto-tune for this device",
-                      sub: "Apply the next tuned profile and resume",
-                      primary: true) {
-                game.autoTune()
-            }
-            BigButton(title: "Keep current settings",
-                      sub: "Resume — don't ask again unless it gets much worse") {
-                game.dismissPerf()
-            }
-        }
-    }
-
-    private func perfRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label).font(.headline.weight(.semibold)).foregroundStyle(SB.text)
-            Spacer()
-            Text(value).font(.headline.weight(.heavy)).monospacedDigit()
-                .foregroundStyle(SB.gold)
-        }
-        .padding(.horizontal, 15).padding(.vertical, 11)
-        .background(SB.card, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(SB.stroke, lineWidth: 1))
     }
 }
 
@@ -1809,10 +1808,37 @@ struct MetalView: UIViewRepresentable {
         private var navNextAt: CFTimeInterval = 0
         private var keyboardDriving = false
         private var hadPad = false
+        private var activeController: GCController?
+        private var observers: [NSObjectProtocol] = []
 
         init(game: Game) { self.game = game }
+        deinit {
+            for o in observers { NotificationCenter.default.removeObserver(o) }
+            link?.invalidate()
+        }
 
         func start() {
+            // Wired USB-C/Lightning controllers connect through GameController
+            // automatically (no MFi pairing); wireless ones use discovery.
+            // Observe connect/disconnect so the active pad is tracked live.
+            let nc = NotificationCenter.default
+            observers.append(nc.addObserver(
+                forName: .GCControllerDidConnect, object: nil, queue: .main
+            ) { [weak self] note in
+                guard let c = note.object as? GCController else { return }
+                self?.attach(c)
+            })
+            observers.append(nc.addObserver(
+                forName: .GCControllerDidDisconnect, object: nil, queue: .main
+            ) { [weak self] note in
+                guard let self, let c = note.object as? GCController else { return }
+                if self.activeController === c { self.activeController = nil }
+                if GCController.controllers().allSatisfy({ $0.extendedGamepad == nil
+                    && $0.microGamepad == nil }) {
+                    self.padGone()
+                }
+            })
+            for c in GCController.controllers() { attach(c) }
             GCController.startWirelessControllerDiscovery(completionHandler: nil)
             let link = CADisplayLink(target: self, selector: #selector(poll))
             link.preferredFrameRateRange = CAFrameRateRange(minimum: 80,
@@ -1820,6 +1846,40 @@ struct MetalView: UIViewRepresentable {
                                                            preferred: 120)
             link.add(to: .main, forMode: .common)
             self.link = link
+        }
+
+        private func attach(_ c: GCController) {
+            guard c.extendedGamepad != nil || c.microGamepad != nil else { return }
+            if activeController == nil {
+                activeController = c
+            } else if activeController?.extendedGamepad == nil,
+                      c.extendedGamepad != nil {
+                activeController = c
+            }
+            c.playerIndex = .index1
+        }
+
+        private func shortPadName(_ raw: String) -> String {
+            let lower = raw.lowercased()
+            if lower.contains("gamesir") { return "GameSir" }
+            if lower.contains("xbox") { return "Xbox" }
+            if lower.contains("dualsense") { return "DualSense" }
+            if lower.contains("dualshock") || lower.contains("playstation") {
+                return "PlayStation"
+            }
+            if lower.contains("backbone") { return "Backbone" }
+            if lower.contains("8bitdo") { return "8BitDo" }
+            return raw.isEmpty ? "Controller" : raw
+        }
+
+        private func padGone() {
+            guard hadPad || game.input.padActive else { return }
+            hadPad = false
+            if game.input.padActive {
+                game.input.padActive = false
+                clearFlightInputs()
+            }
+            if !game.padName.isEmpty { game.padName = "" }
         }
 
         private func edge(_ key: String, _ now: Bool) -> Bool {
@@ -1836,18 +1896,29 @@ struct MetalView: UIViewRepresentable {
         // MARK: Gamepad
 
         private func pollPad() {
-            guard let pad = GCController.controllers()
-                .compactMap({ $0.extendedGamepad }).first else {
-                if hadPad {
-                    hadPad = false
-                    if game.input.padActive {
-                        game.input.padActive = false
-                        clearFlightInputs()
-                    }
-                }
+            // Prefer extendedGamepad (GameSir/Xbox/DualSense/Backbone); fall
+            // back to microGamepad (Siri Remote) so something still works.
+            let all = GCController.controllers()
+            let chosen: GCController?
+            if let a = activeController, all.contains(where: { $0 === a }),
+               a.extendedGamepad != nil || a.microGamepad != nil {
+                chosen = a
+            } else {
+                chosen = all.first(where: { $0.extendedGamepad != nil })
+                    ?? all.first(where: { $0.microGamepad != nil })
+            }
+            guard let controller = chosen else {
+                padGone()
                 return
             }
+            activeController = controller
+            if controller.playerIndex != .index1 { controller.playerIndex = .index1 }
             hadPad = true
+            guard let pad = controller.extendedGamepad else {
+                pollMicroPad(controller)
+                return
+            }
+            let wire = shortPadName(controller.vendorName ?? "Controller")
             let (lx, ly) = deadzoned(pad.leftThumbstick.xAxis.value,
                                      pad.leftThumbstick.yAxis.value)
             let (rx, ry) = deadzoned(pad.rightThumbstick.xAxis.value,
@@ -1867,8 +1938,9 @@ struct MetalView: UIViewRepresentable {
             let activity = buttons.contains { $0.1 }
                 || hypot(lx, ly) > 0.35 || hypot(rx, ry) > 0.35
             if activity {
-                game.input.padActive = true
-                game.input.touchActive = false
+                if !game.input.padActive { game.input.padActive = true }
+                if game.input.touchActive { game.input.touchActive = false }
+                if game.padName != wire { game.padName = wire }
             }
             let flying = game.screen == .flying
             if flying {
@@ -1965,6 +2037,58 @@ struct MetalView: UIViewRepresentable {
                 }
                 _ = edge("x", pad.buttonX.isPressed)
                 _ = edge("y", pad.buttonY.isPressed)
+            }
+        }
+
+        /// Micro gamepad fallback (e.g. Siri Remote): dpad flies, A fires,
+        /// X launches a missile, Menu pauses; menus use dpad/A/Menu.
+        private func pollMicroPad(_ controller: GCController) {
+            guard let m = controller.microGamepad else { return }
+            let wire = shortPadName(controller.vendorName ?? "Controller")
+            let lx = Double(m.dpad.xAxis.value), ly = Double(m.dpad.yAxis.value)
+            let a = m.buttonA.isPressed
+            let x = m.buttonX.isPressed
+            let menu = m.buttonMenu.isPressed
+            let activity = a || x || menu || abs(lx) > 0.35 || abs(ly) > 0.35
+            if activity {
+                if !game.input.padActive { game.input.padActive = true }
+                if game.input.touchActive { game.input.touchActive = false }
+                if game.padName != wire { game.padName = wire }
+            }
+            let flying = game.screen == .flying
+            if flying {
+                if game.input.padActive {
+                    game.input.roll = lx
+                    game.input.pitch = ly
+                    game.input.fire = a
+                }
+                if edge("mrb", x) { game.input.missilePressed = true }
+                if edge("mm", menu) { game.input.pausePressed = true }
+                _ = edge("ma", a)
+                navDirX = 0; navDirY = 0
+            } else {
+                if edge("mdu", ly > 0.55) {
+                    game.padMenu(dx: 0, dy: -1, confirm: false, back: false)
+                }
+                if edge("mdd", ly < -0.55) {
+                    game.padMenu(dx: 0, dy: 1, confirm: false, back: false)
+                }
+                if edge("mdl", lx < -0.55) {
+                    game.padMenu(dx: -1, dy: 0, confirm: false, back: false)
+                }
+                if edge("mdr", lx > 0.55) {
+                    game.padMenu(dx: 1, dy: 0, confirm: false, back: false)
+                }
+                if edge("ma", a) {
+                    game.padMenu(dx: 0, dy: 0, confirm: true, back: false)
+                }
+                if edge("mx", x) {
+                    game.padMenu(dx: 0, dy: 0, confirm: false, back: true)
+                }
+                if edge("mm", menu) {
+                    if game.screen == .pause { game.resume() }
+                    else if game.screen != .settings { game.screen = .settings }
+                }
             }
         }
 
