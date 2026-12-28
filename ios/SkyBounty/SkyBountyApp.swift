@@ -13,7 +13,14 @@ struct SkyBountyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            LegacyWebShellView() /* v2.9.5: web shell is the shipping game; native port excluded */
+            LegacyWebShellView() /* web shell is the shipping game; native port excluded */
+                /* v2.9.6 black-bar fix: without ignoresSafeArea SwiftUI
+                   insets the web view by the landscape safe area
+                   (Dynamic Island side), letterboxing the game with
+                   black bars left/right. The page already pads its UI
+                   with env(safe-area-inset-*) and viewport-fit=cover,
+                   so the canvas can safely run edge to edge. */
+                .ignoresSafeArea()
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)
         }

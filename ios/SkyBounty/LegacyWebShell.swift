@@ -6,7 +6,7 @@ import UIKit
 import QuartzCore
 
 /// Web shell entry point: WKWebView loading bundled game.html (web
-/// v2.9.5) with native controller + haptics bridges. Native Swift/Metal
+/// v2.9.6) with native controller + haptics bridges. Native Swift/Metal
 /// port sources remain in the repo, excluded from the build target.
 ///
 /// 120Hz reality (researched 2026-12-27): WKWebView pins
@@ -72,6 +72,14 @@ struct LegacyWebShellView: UIViewRepresentable {
         web.scrollView.isScrollEnabled = false
         web.scrollView.bounces = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
+        /* v2.9.6 black-bar fix (belt + braces with ignoresSafeArea in
+           the app scene): no scroll-view insets, no safe-area layout
+           margins, fill whatever frame SwiftUI gives us. */
+        web.scrollView.contentInset = .zero
+        web.scrollView.scrollIndicatorInsets = .zero
+        web.scrollView.insetsLayoutMarginsFromSafeArea = false
+        web.insetsLayoutMarginsFromSafeArea = false
+        web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         if #available(iOS 16.4, *) { web.isInspectable = false }
 
         context.coordinator.webView = web
