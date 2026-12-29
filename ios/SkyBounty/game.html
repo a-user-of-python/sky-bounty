@@ -794,7 +794,7 @@
     <div class="list" id="fp-sam-upgrades"></div>
     <p class="controls-note"><b>RT</b> fire unguided / autopilot missile (tank: fire selected weapon) ·
       <b>RB</b> guided missile — you steer it · <b>LB</b> tank: swap rounds/missiles ·
-      <b>LT</b> hold: vehicle sight · left stick drive / traverse, right stick aim.
+      <b>LT</b> hold: vehicle sight (camera aligns behind the turret) · left stick drive + move cannon/turret · right stick free camera (stays where you leave it).
       Keyboard: WASD drive/aim, Space fire, G guided, V swap, F sight.</p>
     <div class="row-btns"><button class="btn" data-back>← Back</button></div>
   </div>
@@ -971,7 +971,7 @@
         The world around you stays resident in a circular render distance
         with a fog ring at its edge, terrain streams in nearest-first
         ahead of your heading, and turning around no longer shows empty
-        country while chunks load. <b>v2.9.5:</b> streaming now prioritizes the country in front of your nose and re-aims the preload ring the moment you turn, so a fast turn fills in ahead of you first instead of behind you. <b>v2.9.6:</b> the shell now fills the whole screen edge to edge (no black bars), and Sandbox mode adds a randomly generated map every entry — any jet and any upgrade level free inside the sandbox only; nothing earned or changed there ever touches your real save. <b>v2.9.7:</b> an experimental <b>Enhanced Graphics</b> toggle in Settings (off by default) adds richer painted terrain detail, 3D-feeling normal-mapped ground and denser vegetation, bushes and rocks, with adaptive quality still holding your frame rate. Enemies now read your hull: hurt pilots get finished off, healthy pilots get kept at arm's length while drones regroup (scaled by AI Scale). Every drone/jet model locks on at its own speed and range and only fires missiles once locked — the HUD warns while they are locking and when you are locked; flares, terrain masking and breaking their nose angle break the lock. Six new drone models join the standard drone: fast fragile <b>Darts</b>, slow armoured <b>Bulwarks</b>, long-range <b>Snipers</b> with a long lock and heavy shot, weak little <b>Swarmlings</b> that hunt in packs in Free Flight, <b>Jammers</b> that slow your lock and fuzz your radar, and missile <b>Lancers</b> with a quick short-range lock. <b>v2.9.8:</b> Free Flight and Endless now escalate the longer you survive — every 8 kills raises the threat tier: more hostiles at once, faster reinforcements, harder drone mixes, pincer and high-altitude dive formations, jammer/lancer and bulwark/sniper combos, ace reinforcements and fresh SAM support. The director also reads how you are doing: dominating pilots get pressed harder, hurt pilots get breathing room instead of a death spiral. <b>v3.0.1:</b> SAM/tank bug fixes — ground vehicles no longer flare (SAM has no flare option at all), RT autopilot and RB guided missiles are fully separate (autopilot climbs, avoids terrain and homes on your lock target; guided steering accepts either stick and no second launch can hijack it), the SAM/tank deploy on flat clear ground with a terrain-proof camera, and enemy planes can no longer dive under the ground in Free Play. <b>v3.0 — Free Play:</b> a new main-menu mode, separate from Free Flight. Fight from the ground as a <b>tank</b> (drive, limited rounds, reload spots, LB swaps rounds/missiles) or a stationary <b>SAM</b> (missiles only, near-unlimited but regen-limited — spam and you sit empty). Two friendly AI jets cover you and respawn a minute after going down; enemy planes and tanks keep coming in escalating waves. <b>RB</b> launches a guided missile you steer yourself, <b>RT</b> fires unguided/autopilot, <b>LT</b> opens your vehicle sight. Tank and SAM each have their own upgrade tree in Free Play.</td></tr>
+        country while chunks load. <b>v2.9.5:</b> streaming now prioritizes the country in front of your nose and re-aims the preload ring the moment you turn, so a fast turn fills in ahead of you first instead of behind you. <b>v2.9.6:</b> the shell now fills the whole screen edge to edge (no black bars), and Sandbox mode adds a randomly generated map every entry — any jet and any upgrade level free inside the sandbox only; nothing earned or changed there ever touches your real save. <b>v2.9.7:</b> an experimental <b>Enhanced Graphics</b> toggle in Settings (off by default) adds richer painted terrain detail, 3D-feeling normal-mapped ground and denser vegetation, bushes and rocks, with adaptive quality still holding your frame rate. Enemies now read your hull: hurt pilots get finished off, healthy pilots get kept at arm's length while drones regroup (scaled by AI Scale). Every drone/jet model locks on at its own speed and range and only fires missiles once locked — the HUD warns while they are locking and when you are locked; flares, terrain masking and breaking their nose angle break the lock. Six new drone models join the standard drone: fast fragile <b>Darts</b>, slow armoured <b>Bulwarks</b>, long-range <b>Snipers</b> with a long lock and heavy shot, weak little <b>Swarmlings</b> that hunt in packs in Free Flight, <b>Jammers</b> that slow your lock and fuzz your radar, and missile <b>Lancers</b> with a quick short-range lock. <b>v2.9.8:</b> Free Flight and Endless now escalate the longer you survive — every 8 kills raises the threat tier: more hostiles at once, faster reinforcements, harder drone mixes, pincer and high-altitude dive formations, jammer/lancer and bulwark/sniper combos, ace reinforcements and fresh SAM support. The director also reads how you are doing: dominating pilots get pressed harder, hurt pilots get breathing room instead of a death spiral. <b>v3.0.1:</b> SAM/tank bug fixes — ground vehicles no longer flare (SAM has no flare option at all), RT autopilot and RB guided missiles are fully separate (autopilot climbs, avoids terrain and homes on your lock target; guided steering accepts either stick and no second launch can hijack it), the SAM/tank deploy on flat clear ground with a terrain-proof camera, and enemy planes can no longer dive under the ground in Free Play. Ground war map: structured biome zones (forest/plains/coast/swamp/desert/snow) with a dense real forest, dirt paths linking clearings and reload rings, deployment pads that are never in the trees, trees rooted into slopes with no floating tips, cratered ground the tank actually rides over, a free 360 over-shoulder camera (right stick, never snaps back; left stick drives and moves the cannon/turret, LT sight aligns behind it), tank/SAM 25% bigger, and integer ammo readouts (rounds labelled RND, not flares). <b>v3.0 — Free Play:</b> a new main-menu mode, separate from Free Flight. Fight from the ground as a <b>tank</b> (drive, limited rounds, reload spots, LB swaps rounds/missiles) or a stationary <b>SAM</b> (missiles only, near-unlimited but regen-limited — spam and you sit empty). Two friendly AI jets cover you and respawn a minute after going down; enemy planes and tanks keep coming in escalating waves. <b>RB</b> launches a guided missile you steer yourself, <b>RT</b> fires unguided/autopilot, <b>LT</b> opens your vehicle sight. Tank and SAM each have their own upgrade tree in Free Play.</td></tr>
       <tr id="help-row-fullscreen"><td>Fullscreen</td><td>The <b>⛶ Fullscreen</b> button (main menu, pause, Settings,
         or the <b>U</b> key) uses the browser's fullscreen where supported and locks to
         landscape where allowed. iPhone Safari can't fullscreen a page element: there the
@@ -1958,7 +1958,7 @@ function vnoise(x,z){
 var CITY={x:650,z:-100,r:430};
 var BIOMES={
  coast:{amp:215,water:13,tree:3600,snow:330,grass:0x5f9a4a,dry:0xa8b06a,rock:0x7d7268,sand:0xd6c28e,deep:0x14506e,shallow:0x3d93b8,treeCol:[0x2f6b35,0x4a8a3d,0x6aa84f]},
- forest:{amp:305,water:16,tree:7800,snow:340,grass:0x4c8440,dry:0x8fa75c,rock:0x74685c,sand:0xb8a678,deep:0x174f66,shallow:0x3f8fae,treeCol:[0x245c2e,0x356b35,0x4d7d3a]},
+ forest:{amp:305,water:16,tree:10200,snow:340,grass:0x4c8440,dry:0x8fa75c,rock:0x74685c,sand:0xb8a678,deep:0x174f66,shallow:0x3f8fae,treeCol:[0x245c2e,0x356b35,0x4d7d3a]},
  desert:{amp:250,water:3,tree:950,snow:9999,grass:0xb59a5e,dry:0xd0aa6a,rock:0xa06a48,sand:0xe0bc82,deep:0x1a6a7a,shallow:0x4fb3a8,treeCol:[0x6a7d3a,0x7d8a42,0x5c7038]},
  frozen:{amp:440,water:18,tree:4200,snow:150,grass:0x7d968a,dry:0xaebfb4,rock:0x6a7078,sand:0xdfe8ec,deep:0x2a5a78,shallow:0x9fc8dc,treeCol:[0x2c5548,0x3d6b58,0x8fb3a4]},
  city:{amp:200,water:12,tree:1500,snow:360,grass:0x5d8f4c,dry:0x9aa75e,rock:0x7d7166,sand:0xb8a678,deep:0x1a5474,shallow:0x4390b4,treeCol:[0x356b35,0x4a8a3d,0x6aa84f]}
@@ -1994,28 +1994,154 @@ function biome(){return BIOMES[worldCfg.biome]||BIOMES.forest;}
 var REGION_ORDER=["forest","desert","swamp","snow","plains","coast"];
 var REGIONS={
  forest:{name:"Pine Forest",grass:0x3f7d38,dry:0x7d9a52,rock:0x6e6257,sand:0xa99a72,
-   fog:0xc4d6c2,deep:0x174f66,shallow:0x3f8fae,density:1.7,
+   fog:0xc4d6c2,deep:0x174f66,shallow:0x3f8fae,density:2.25,
    treeCol:[0x1f5529,0x2f6b32,0x47803c]},
  desert:{name:"Red Desert",grass:0xc49a5e,dry:0xdcb274,rock:0xa5633f,sand:0xe6c184,
    fog:0xe3cda4,deep:0x1a6a7a,shallow:0x4fb3a8,density:0.22,
    treeCol:[0x5f7d3a,0x74904a,0x4c6b34]},
  swamp:{name:"Murkwater Swamp",grass:0x4a6b3a,dry:0x6b7d44,rock:0x5c5648,sand:0x8a7d5c,
-   fog:0xaebfa0,deep:0x2c4a34,shallow:0x5d7d52,density:0.85,
+   fog:0xaebfa0,deep:0x2c4a34,shallow:0x5d7d52,density:1.05,
    treeCol:[0x3d5c34,0x556b3a,0x6b7d4a]},
  snow:{name:"Snow Peaks",grass:0x8fa8a0,dry:0xc2d2cc,rock:0x646c76,sand:0xe4edf2,
    fog:0xd6e2ec,deep:0x2a5a78,shallow:0x9fc8dc,density:0.55,
    treeCol:[0x2c5548,0x3d6b58,0x7fa393]},
  plains:{name:"Farmland Plains",grass:0x6fa344,dry:0xc2b264,rock:0x7d7264,sand:0xcbb27e,
-   fog:0xd2dcbc,deep:0x1a5a74,shallow:0x4598b4,density:0.42,
+   fog:0xd2dcbc,deep:0x1a5a74,shallow:0x4598b4,density:0.55,
    treeCol:[0x3d7d34,0x5c9440,0x86b354]},
  coast:{name:"Coast & Lakes",grass:0x5f9a4a,dry:0xa8b06a,rock:0x7d7268,sand:0xdcc48e,
-   fog:0xc7d8ea,deep:0x14506e,shallow:0x3d93b8,density:0.9,
+   fog:0xc7d8ea,deep:0x14506e,shallow:0x3d93b8,density:1.1,
    treeCol:[0x2f6b35,0x4a8a3d,0x6aa84f]},
  city:{name:"Meridian City",grass:0x5d8f4c,dry:0x9aa75e,rock:0x7d7166,sand:0xb8a678,
    fog:0xc9d2dc,deep:0x1a5474,shallow:0x4390b4,density:0.5,
    treeCol:[0x356b35,0x4a8a3d,0x6aa84f]}
 };
 var REGION_W={forest:0,desert:0,swamp:0,snow:0,plains:0,coast:0,city:0,radial:0};
+/* ================= structured ground map layout =================
+   Free Play country is DATA, not just a seed: biome zones, dirt paths
+   (polylines) and clearings (deployment pads / reload rings) are
+   declared here in world coordinates. A hand-drawn map later only has
+   to replace this table (zones/paths/clearings) — height flattening,
+   path colour, tree exclusion and spawn placement all read it.
+   Forest method (game-forest research): density-map scatter with
+   clustered cores + clearings, path/clearing exclusion masks so trees
+   line the paths instead of blocking them, layered undergrowth pass,
+   instanced draws with quality-tier thinning. */
+var MAP_LAYOUT={
+  version:1,
+  zones:[
+    {biome:"forest",x:-1500,z:1500,r:1750},
+    {biome:"plains",x:700,z:1000,r:1450},
+    {biome:"coast",x:-1750,z:-750,r:1550},
+    {biome:"swamp",x:1000,z:-1050,r:1350},
+    {biome:"desert",x:2550,z:250,r:1550},
+    {biome:"snow",x:1850,z:2350,r:1650},
+    {biome:"forest",x:-2600,z:2600,r:1500},
+    {biome:"plains",x:-300,z:-1900,r:1400}
+  ],
+  paths:[
+    {name:"valley loop",width:36,points:[
+      [-700,700],[-520,520],[-350,350],[-60,470],[250,650],[580,470],
+      [900,200],[720,-60],[500,-250],[140,-420],[-200,-500],
+      [-560,-330],[-900,-100],[-1040,220],[-940,520],[-700,700]]},
+    {name:"tower spur",width:32,points:[[500,-250],[520,-320]]},
+    {name:"airfield spur",width:32,points:[[-700,700],[-820,810],[-900,900]]},
+    {name:"forest road",width:30,points:[
+      [-700,700],[-900,1050],[-1100,1400],[-1350,1750],[-1500,2150]]},
+    {name:"coast road",width:30,points:[
+      [-900,-100],[-1250,-380],[-1550,-650],[-1850,-900]]},
+    {name:"desert road",width:30,points:[
+      [900,200],[1350,240],[1800,260],[2250,260],[2550,250]]},
+    {name:"snow road",width:30,points:[
+      [580,470],[900,900],[1250,1400],[1550,1900],[1850,2350]]},
+    {name:"swamp road",width:30,points:[
+      [500,-250],[700,-650],[900,-950],[1000,-1250]]}
+  ],
+  clearings:[
+    {name:"deployment pad",x:-700,z:700,r:115,deploy:true},
+    {name:"east pad",x:250,z:650,r:105,deploy:true},
+    {name:"south pad",x:500,z:-250,r:105,deploy:true},
+    {name:"reload west",x:-350,z:350,r:88},
+    {name:"reload north-west",x:-900,z:-100,r:88},
+    {name:"tower pad",x:520,z:-320,r:100},
+    {name:"airfield",x:-900,z:900,r:150}
+  ]
+};
+var _layoutSegs=null,_layoutHeights=null,_layoutHeightKey="",
+    _layoutBusy=false;
+var _pathInfo={dist:1e9,nx:0,nz:0,profileH:0,width:36};
+var _clearInfo={dist:1e9,radius:0,profileH:0,inside:false};
+function layoutSegments(){
+  if(_layoutSegs)return _layoutSegs;
+  _layoutSegs=[];
+  MAP_LAYOUT.paths.forEach(function(path){
+    for(var i=0;i<path.points.length-1;i++){
+      var a=path.points[i],b=path.points[i+1];
+      _layoutSegs.push({ax:a[0],az:a[1],bx:b[0],bz:b[1],
+        ai:i,path:path,width:path.width||34,
+        minX:Math.min(a[0],b[0])-90,maxX:Math.max(a[0],b[0])+90,
+        minZ:Math.min(a[1],b[1])-90,maxZ:Math.max(a[1],b[1])+90});
+    }
+  });
+  return _layoutSegs;
+}
+function layoutProfileHeights(){
+  var key=worldCfg.seed+"|"+worldCfg.biome+"|"+MAP_LAYOUT.version;
+  if(_layoutHeights&&_layoutHeightKey===key)return _layoutHeights;
+  _layoutBusy=true;
+  var heights={paths:[],clearings:[]};
+  MAP_LAYOUT.paths.forEach(function(path){
+    heights.paths.push(path.points.map(function(pt){
+      return baseHeightAt(pt[0],pt[1]);}));
+  });
+  MAP_LAYOUT.clearings.forEach(function(c){
+    heights.clearings.push(baseHeightAt(c.x,c.z));});
+  _layoutBusy=false;
+  _layoutHeights=heights;_layoutHeightKey=key;
+  return heights;
+}
+function pathInfoAt(x,z){
+  var info=_pathInfo;info.dist=1e9;info.nx=x;info.nz=z;
+  if(!worldCfg.layout)return info;
+  var segs=layoutSegments(),heights=null;
+  for(var i=0;i<segs.length;i++){
+    var sg=segs[i];
+    if(x<sg.minX||x>sg.maxX||z<sg.minZ||z>sg.maxZ)continue;
+    var dx=sg.bx-sg.ax,dz=sg.bz-sg.az;
+    var len2=dx*dx+dz*dz||1;
+    var t=Math.max(0,Math.min(1,((x-sg.ax)*dx+(z-sg.az)*dz)/len2));
+    var nx=sg.ax+dx*t,nz=sg.az+dz*t;
+    var d=Math.hypot(x-nx,z-nz);
+    if(d<info.dist){
+      info.dist=d;info.nx=nx;info.nz=nz;info.width=sg.width;
+      if(!heights)heights=layoutProfileHeights();
+      var pi=MAP_LAYOUT.paths.indexOf(sg.path);
+      var ph=heights.paths[pi];
+      info.profileH=ph[sg.ai]+(ph[sg.ai+1]-ph[sg.ai])*t;
+    }
+  }
+  return info;
+}
+function clearingInfoAt(x,z){
+  var info=_clearInfo;info.dist=1e9;info.radius=0;info.inside=false;
+  if(!worldCfg.layout)return info;
+  var heights=null;
+  for(var i=0;i<MAP_LAYOUT.clearings.length;i++){
+    var c=MAP_LAYOUT.clearings[i];
+    var d=Math.hypot(x-c.x,z-c.z);
+    if(d<info.dist){
+      info.dist=d;info.radius=c.r;info.inside=d<c.r;
+      if(!heights)heights=layoutProfileHeights();
+      info.profileH=heights.clearings[i];
+    }
+  }
+  return info;
+}
+function layoutTreeBlocked(x,z,margin){
+  if(!worldCfg.layout)return false;
+  if(pathInfoAt(x,z).dist<(margin||30))return true;
+  var ci=clearingInfoAt(x,z);
+  return ci.dist<ci.radius+8;
+}
 var _rwMemoX=NaN,_rwMemoZ=NaN,_rwMemoSeed=-1,_rwMemoSb=null;
 function homeRegion(){
   return {coast:"coast",forest:"forest",desert:"desert",frozen:"snow",
@@ -2025,11 +2151,26 @@ function regionWeights(x,z){
   /* memo: heightAt(x,z) and terrainColorAt(x,z) ask back-to-back for
      every streamed vertex. Callers must not hold the result across a
      call with different coordinates (it is one shared object). */
+  var layoutKey=worldCfg.layout?"layout":null;
   if(x===_rwMemoX&&z===_rwMemoZ&&worldCfg.seed===_rwMemoSeed&&
-     (worldCfg.sandbox||null)===_rwMemoSb)return REGION_W;
-  _rwMemoX=x;_rwMemoZ=z;_rwMemoSeed=worldCfg.seed;_rwMemoSb=worldCfg.sandbox||null;
+     ((worldCfg.sandbox||layoutKey)||null)===_rwMemoSb)return REGION_W;
+  _rwMemoX=x;_rwMemoZ=z;_rwMemoSeed=worldCfg.seed;
+  _rwMemoSb=(worldCfg.sandbox||layoutKey)||null;
   var w=REGION_W;
   w.forest=w.desert=w.swamp=w.snow=w.plains=w.coast=w.city=0;
+  if(worldCfg.layout){
+    /* structured biome zones: smooth inverse-distance blend between
+       declared zone centres, so driving a path crosses real biomes */
+    var total=0;
+    MAP_LAYOUT.zones.forEach(function(zone){
+      var d=Math.hypot(x-zone.x,z-zone.z)/zone.r;
+      var zw=Math.pow(Math.max(0,1-d),2)+0.015;
+      w[zone.biome]+=zw;total+=zw;
+    });
+    for(var zk in w)if(zk!=="radial")w[zk]/=total;
+    w.radial=1;
+    return w;
+  }
   var hx=worldCfg.biome==="city"?CITY.x:0,hz=worldCfg.biome==="city"?CITY.z:0;
   var d=Math.hypot(x-hx,z-hz);
   var radial=smoothstep(1500,2950,d);
@@ -2068,6 +2209,8 @@ function regionColors(){
       fog:new THREE.Color(r.fog),deep:new THREE.Color(r.deep),
       shallow:new THREE.Color(r.shallow)};}
   REGION_COLS.tmp=new THREE.Color();REGION_COLS.field=new THREE.Color();
+  REGION_COLS.path=new THREE.Color(0x8a6f4d);
+  REGION_COLS.pathEdge=new THREE.Color(0x6e5838);
   REGION_COLS.fields=[0x77a83e,0xc9b458,0x5d9440,0xa8a04e,0x86b354,0xb58a4a]
     .map(function(h){return new THREE.Color(h);});
   return REGION_COLS;
@@ -2136,6 +2279,20 @@ function baseHeightAt(x,z){ /* pristine seeded terrain, no deformation */
   var od=Math.hypot(x+900,z-900);
   var of=1-smoothstep(200,560,od);
   h=h*(1-of)+Math.max(b.water+10,26)*of;
+  if(worldCfg.layout&&!_layoutBusy){
+    /* graded dirt paths + flat clearings from the layout table:
+       blend toward the declared profile height near a path/pad */
+    var ci=clearingInfoAt(x,z);
+    if(ci.dist<ci.radius){
+      var ct=(1-smoothstep(ci.radius*0.62,ci.radius,ci.dist))*0.9;
+      h=h*(1-ct)+ci.profileH*ct;
+    }
+    var pi=pathInfoAt(x,z);
+    if(pi.dist<74){
+      var pt=(1-smoothstep(17,74,pi.dist))*0.84;
+      h=h*(1-pt)+pi.profileH*pt;
+    }
+  }
   return h;
 }
 /* ================= destructible terrain =================
@@ -2337,7 +2494,13 @@ function addCrater(x,z,tier,scale){
   var job={x:x,z:z,tier:tier,r:t.r*scale*(0.9+Math.random()*0.25),
     depth:t.depth*scale,rim:t.rim*scale,scorch:t.scorch};
   groundImpactFx(x,z,tier,scale);
-  if(tier==="bullet"){if(pockQueue.length<320)pockQueue.push(job);}
+  if(typeof isGround==="function"&&isGround()&&player&&
+     Math.hypot(x-player.pos.x,z-player.pos.z)<340){
+    /* dented ground under the tank is solid immediately, not next
+       frame-budget slice: apply now so the hitbox matches the visual */
+    applyCrater(job);
+  }
+  else if(tier==="bullet"){if(pockQueue.length<320)pockQueue.push(job);}
   else deformQueue.push(job);
   return job;
 }
@@ -3255,10 +3418,10 @@ function treeGeometry(kind){
     return THREE.BufferGeometryUtils.mergeGeometries(parts);
   }
   var trunkH=kind==="round"?5.6:4.6;
-  var trunk=new THREE.CylinderGeometry(0.34,0.78,trunkH,6,1,true);
-  trunk.translate(0,trunkH/2,0);
-  parts.push(coloredGeo(jitterGeo(trunk,0.12,7),0x5a4230));
-  var flare=new THREE.ConeGeometry(1.35,1.9,6,1,true);flare.translate(0,0.8,0);
+  var trunk=new THREE.CylinderGeometry(0.34,0.82,trunkH,6,1,true);
+  trunk=jitterGeo(trunk,0.12,7);trunk.translate(0,trunkH/2,0);
+  parts.push(coloredGeo(trunk,0x5a4230));
+  var flare=new THREE.ConeGeometry(1.65,2.3,7,1,true);flare.translate(0,0.9,0);
   parts.push(coloredGeo(flare,0x4a3826));
   if(kind==="pine"||kind==="fir"){
     var layers=kind==="pine"
@@ -3267,14 +3430,18 @@ function treeGeometry(kind){
     for(var br=0;br<2;br++)
       parts.push(branchGeo(0,3.6+br*1.5,0,3.4-br*0.6,0.16,1.05,br*2.2+0.4,0x4a3826));
     layers.forEach(function(p2,li){
+      /* jitter BEFORE translate: jitter scales y about the origin,
+         so jittering a translated cone shifted whole layers up/down
+         and left floating tips/gaps between progressive tops */
       var cone=new THREE.ConeGeometry(p2[0],p2[1],8,1,true);
-      cone.translate((rand(li*7.1+kind.length)-0.5)*0.7,p2[2],
-        (rand(li*9.3)-0.5)*0.7);
+      cone=jitterGeo(cone,0.15,li*3+2);
+      cone.translate((rand(li*7.1+kind.length)-0.5)*0.5,p2[2],
+        (rand(li*9.3)-0.5)*0.5);
       var shade=[0xdcdcdc,0xffffff,0xececec,0xf6f6f6][li%4];
-      parts.push(coloredGeo(jitterGeo(cone,0.17,li*3+2),shade));
+      parts.push(coloredGeo(cone,shade));
     });
-    var spike=new THREE.ConeGeometry(0.8,2.6,6,1,true);
-    spike.translate(0,layers[layers.length-1][2]+3.4,0);
+    var spike=new THREE.ConeGeometry(0.95,3.2,6,1,true);
+    spike.translate(0,layers[layers.length-1][2]+2.9,0);
     parts.push(coloredGeo(spike,0xffffff));
   }else{ /* round broadleaf */
     for(var rb=0;rb<3;rb++)
@@ -3284,9 +3451,10 @@ function treeGeometry(kind){
       [0.8,12.6,-2.6,3.7],[-1.8,7.8,3.4,3.3]];
     blobs.forEach(function(bl,bi){
       var blob=new THREE.IcosahedronGeometry(bl[3],0);
+      blob=jitterGeo(blob,0.22,bi*5+1);
       blob.scale(1,0.84,1);blob.translate(bl[0],bl[1],bl[2]);
       var shade2=[0xffffff,0xe2e2e2,0xf2f2f2,0xd8d8d8,0xececec][bi%5];
-      parts.push(coloredGeo(jitterGeo(blob,0.24,bi*5+1),shade2));
+      parts.push(coloredGeo(blob,shade2));
     });
   }
   return THREE.BufferGeometryUtils.mergeGeometries(parts);
@@ -3610,6 +3778,17 @@ function terrainColorAt(x,z,h,slope,b,tmpC,cGrass,cDry,cRock,cSnow,cSand,cDeep){
       tmpC.g=Math.min(1,tmpC.g*1.09);tmpC.r*=0.94; /* lush valley floor */
     }
     if(det2>0.72&&slope<20)tmpC.multiplyScalar(1.06); /* dry sunlit patch */
+  }
+  if(worldCfg.layout&&h>b.water+1){
+    var lpi=pathInfoAt(x,z);
+    if(lpi.dist<lpi.width*0.72){
+      var pathAmt=1-smoothstep(lpi.width*0.34,lpi.width*0.72,lpi.dist);
+      tmpC.lerp(rc.path,pathAmt*0.88);
+      if(lpi.dist>lpi.width*0.3)tmpC.lerp(rc.pathEdge,pathAmt*0.35);
+    }
+    var lci=clearingInfoAt(x,z);
+    if(lci.inside)tmpC.lerp(rc.path,
+      (1-smoothstep(lci.radius*0.55,lci.radius,lci.dist))*0.32);
   }
   var jitter=0.92+vnoise(x*0.05,z*0.05)*0.16;
   tmpC.multiplyScalar(jitter);
@@ -4007,7 +4186,9 @@ function startScatter(chunk,instant){
   var perChunk=Math.round(b.tree*Math.pow(CHUNK/4700,2));
   var target=Math.max(6,Math.round(perChunk*
     (REGIONS[centerRegion]?REGIONS[centerRegion].density:0.8)*
-    (SET.enhancedGraphics?1.55:1))); /* v2.9.7 denser forest when enhanced */
+    (worldCfg.layout?(centerRegion==="forest"?1.95:1.45):1)*
+    (SET.enhancedGraphics?(worldCfg.layout?1.25:1.55):1)));
+  /* dense real forest in Free Play; adaptive quality thins count */
   chunk.scatterState={
     seedBase:worldCfg.seed*7919+chunk.cx*0.731+chunk.cz*1.317,
     centerRegion:centerRegion,target:target,
@@ -4039,13 +4220,14 @@ function stepScatter(chunk,budgetMs){
       var snowW=regionWeights(px,pz).snow||0;
       var ph=heightAt(px,pz);
       var minH=reg==="swamp"?b.water+0.6:b.water+4;
-      if(ph>=minH&&ph<=b.snow+120-snowW*160&&
+      if(!layoutTreeBlocked(px,pz,30)&&
+         ph>=minH&&ph<=b.snow+120-snowW*160&&
          !(worldCfg.biome==="city"&&Math.hypot(px-CITY.x,pz-CITY.z)<CITY.r*0.98)&&
          Math.hypot(px+900,pz-900)>=190&&
          Math.hypot(px-towerPos.x,pz-towerPos.z)>=80&&
          Math.abs(heightAt(px+18,pz)-ph)<=26){
         var cluster=vnoise(px*0.0011+worldCfg.seed*3,pz*0.0011+worldCfg.seed*5);
-        var gate=reg==="forest"?0.3:reg==="swamp"?0.42:reg==="plains"?0.5:0.12;
+        var gate=reg==="forest"?(worldCfg.layout?0.15:0.3):reg==="swamp"?0.42:reg==="plains"?0.5:0.12;
         var pass=!(cluster<gate&&rand(seedBase+attempts*1.31)>0.14);
         if(pass&&reg==="plains"){
           var ex=Math.min(Math.abs(((px%300)+300)%300),300-Math.abs(((px%300)+300)%300));
@@ -4060,8 +4242,12 @@ function stepScatter(chunk,budgetMs){
           else if(reg==="plains")kind=kr<0.85?"round":"pine";
           else if(reg==="coast")kind=kr<0.5?"round":kr<0.85?"pine":"fir";
           else kind=kr<0.54?"pine":kr<0.84?"fir":"round";
-          st.lists[kind].push(px,ph-0.4,pz,
-            (kind==="cactus"?0.8:0.75)+rand(seedBase+attempts*1.73)*1.3,
+          /* rooted: sink to the lowest ground under the footprint
+             so no trunk floats on the downhill side of a slope */
+          var groundMin=Math.min(ph,heightAt(px-6,pz),heightAt(px+6,pz),
+            heightAt(px,pz-6),heightAt(px,pz+6));
+          st.lists[kind].push(px,groundMin-0.7,pz,
+            (kind==="cactus"?0.8:0.65)+rand(seedBase+attempts*1.73)*1.55,
             rand(seedBase+attempts*2.9)*Math.PI*2,
             rand(seedBase+attempts*4.3),REG_CODE[reg]||0);
           st.accepted++;
@@ -4102,7 +4288,7 @@ function stepFinalizeScatter(chunk,st,budgetMs,t0){
     st.finGroups=[["pine",st.lists.pine.concat(st.lists.fir)],
       ["round",st.lists.round],["cactus",st.lists.cactus],
       ["dead",st.lists.dead],["rocks",null],["mesas",null]];
-    if(SET.enhancedGraphics)st.finGroups.push(["enhancedProps",null]);
+    if(SET.enhancedGraphics||worldCfg.layout)st.finGroups.push(["enhancedProps",null]);
     st.finIdx=0;st.finI=0;st.finMesh=null;
   }
   while(st.finIdx<st.finGroups.length){
@@ -4185,7 +4371,7 @@ function stepScatterRocks(chunk,st,budgetMs,t0,m4,q,e,v,sc,col){
     var rx=cx+(rand(seedBase+rg*7.1)-0.5)*CHUNK;
     var rz=cz+(rand(seedBase+rg*8.3)-0.5)*CHUNK;
     var rh=heightAt(rx,rz);
-    if(rh>=b.water+1&&
+    if(!layoutTreeBlocked(rx,rz,24)&&rh>=b.water+1&&
        !(worldCfg.biome==="city"&&Math.hypot(rx-CITY.x,rz-CITY.z)<CITY.r)){
       var s2=(0.5+rand(seedBase+rg*2.9)*2.1)*
         (st.centerRegion==="desert"||st.centerRegion==="snow"?1.7:1);
@@ -4267,7 +4453,8 @@ function stepScatterEnhancedProps(chunk,st,budgetMs,t0,m4,q,e,v,sc,col){
   var b=biome(),cx=chunk.cx,cz=chunk.cz,seedBase=st.seedBase;
   if(!st.finMesh){
     var base={forest:96,coast:88,plains:92,swamp:74,snow:46,desert:38,city:30};
-    var target=base[st.centerRegion]!=null?base[st.centerRegion]:70;
+    var target=Math.round((base[st.centerRegion]!=null?base[st.centerRegion]:70)*
+      (worldCfg.layout?1.7:1));
     st.finMesh=new THREE.InstancedMesh(enhancedPropGeometry(),treeMat,target);
     st.finMesh.userData.sharedGeo=true;
     st.finMesh.userData.isEnhancedProp=true;
@@ -4281,7 +4468,8 @@ function stepScatterEnhancedProps(chunk,st,budgetMs,t0,m4,q,e,v,sc,col){
     var pz=cz+(rand(seedBase+pg*11.17+500)-0.5)*CHUNK;
     var ph=heightAt(px,pz);
     var reg=regionAt(px,pz);
-    if(ph>=b.water+1.5&&ph<=b.snow+90&&
+    if(!layoutTreeBlocked(px,pz,24)&&
+       ph>=b.water+1.5&&ph<=b.snow+90&&
        !(worldCfg.biome==="city"&&Math.hypot(px-CITY.x,pz-CITY.z)<CITY.r*0.98)&&
        Math.hypot(px+900,pz-900)>=150&&
        Math.hypot(px-towerPos.x,pz-towerPos.z)>=64&&
@@ -4290,7 +4478,7 @@ function stepScatterEnhancedProps(chunk,st,budgetMs,t0,m4,q,e,v,sc,col){
       if(cluster>0.24||rand(seedBase+pg*1.53+500)>0.72){
         var s3=0.65+rand(seedBase+pg*2.71+500)*1.5;
         e.set(0,rand(seedBase+pg*3.37+500)*Math.PI*2,0);q.setFromEuler(e);
-        m4.compose(v.set(px,ph-0.35,pz),q,sc.set(s3,s3*(0.8+rand(seedBase+pg*4.1+500)*0.5),s3));
+        m4.compose(v.set(px,Math.min(ph,heightAt(px-4,pz),heightAt(px,pz-4))-0.6,pz),q,sc.set(s3,s3*(0.8+rand(seedBase+pg*4.1+500)*0.5),s3));
         mesh.setMatrixAt(st.pn,m4);
         var tint=rand(seedBase+pg*5.3+500);
         if(reg==="desert")col.setHSL(0.11+tint*0.04,0.42,0.34+tint*0.16);
@@ -4985,7 +5173,7 @@ function makeTown(cx0,cz0,cr,count,hMin,hMax,keyPrefix,seedOff){
 function rebuildWorld(cfg,focusX,focusZ,preserve){
   worldCfg={biome:cfg.biome||"forest",seed:cfg.seed||42,
     time:cfg.time||"day",weather:cfg.weather||"clear",
-    sandbox:cfg.sandbox||null};
+    sandbox:cfg.sandbox||null,layout:!!cfg.layout};
   var b=biome();
   if(worldCfg.biome==="city")towerPos.set(CITY.x,0,CITY.z);
   else towerPos.set(520,0,-320);
@@ -6983,13 +7171,17 @@ function spawnFriendly(slot){
   mesh.position.copy(f.pos);friendlies.push(f);return f;
 }
 function spawnEnemyTank(x,z,scale){
-  var mesh=buildTankModel(true);
+  if(worldCfg.layout){
+    var pi=pathInfoAt(x,z);
+    if(pi.dist>36&&pi.dist<1e8){x=pi.nx;z=pi.nz;}
+  }
+  var mesh=buildTankModel(true);mesh.scale.setScalar(1.25);
   var y=heightAt(x,z);
   mesh.position.set(x,y,z);scene.add(mesh);
   var hp=Math.round(210*diff().hp*(scale||1));
   var g={kind:"tank",model:"tank",mesh:mesh,
     pos:new THREE.Vector3(x,y+3,z),hp:hp,maxHp:hp,
-    fireCd:2+Math.random()*2,name:"Enemy Tank",radius:9,dead:false,
+    fireCd:2+Math.random()*2,name:"Enemy Tank",radius:11,dead:false,
     hasMissiles:false,mslDmg:0,lockProfile:GROUND_LOCK_PROFILES.turret,
     lockProgress:0,lockState:"none",mslCd:9,heading:Math.random()*6.28,
     speed:13+Math.random()*5};
@@ -7000,32 +7192,22 @@ function spawnEnemyTank(x,z,scale){
    slope (vehicle-sized), terrain rise in the camera ring, and distance.
    SAM (stationary, big footprint) is scored strictest. */
 function findGroundSpawn(kind){
-  var cx=-700,cz=700,best=null,bestScore=1e12;
-  var fp=kind==="sam"?30:20;
-  for(var r=0;r<=1500;r+=100){
-    var steps=r===0?1:Math.max(8,Math.round(r/70));
-    for(var i=0;i<steps;i++){
-      var a=(i/steps)*Math.PI*2+r*0.013;
-      var x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
-      if(Math.hypot(x,z)>BOUND_R-700)continue;
+  /* deploy only inside a declared clearing: flat, graded, and
+     tree-free by layout exclusion — never in the forest */
+  var best=null,bestScore=1e12;
+  var fp=kind==="sam"?38:26;
+  MAP_LAYOUT.clearings.forEach(function(c){
+    if(!c.deploy)return;
+    for(var dx=-54;dx<=54;dx+=18)for(var dz=-54;dz<=54;dz+=18){
+      var x=c.x+dx,z=c.z+dz;
       var fg=footprintGround(x,z,fp,fp,0);
-      if(fg.min<biome().water+7)continue;      /* dry land only */
-      var ringMax=-1e9,ringMin=1e9;
-      for(var k=0;k<8;k++){
-        var ra=k*Math.PI/4;
-        var rh=heightAt(x+Math.cos(ra)*46,z+Math.sin(ra)*46);
-        if(rh>ringMax)ringMax=rh;
-        if(rh<ringMin)ringMin=rh;
-      }
-      /* plain, not peak or pit: penalise terrain rising into the
-         camera ring AND a prominent hilltop dropping away around it */
-      var score=fg.slope*6+Math.max(0,ringMax-fg.center)*2.2+
-        Math.max(0,fg.center-ringMin)*1.6+r*0.012;
+      if(fg.min<biome().water+7)continue;
+      var score=fg.slope*6+Math.hypot(dx,dz)*0.05+
+        Math.hypot(c.x+700,c.z-700)*0.02;
       if(score<bestScore){bestScore=score;best={x:x,z:z};}
     }
-    if(best&&r>=400&&bestScore<26)break; /* good flat spot found */
-  }
-  return best||{x:cx,z:cz};
+  });
+  return best||{x:-700,z:700};
 }
 function startFreePlay(kind){
   kind=kind||fpPick||"tank";fpPick=kind;
@@ -7036,10 +7218,10 @@ function startFreePlay(kind){
   if(!preserve)clearSessionTerrain();
   showLoading("Free Play",kind==="sam"?"Deploying the SAM site":"Rolling out the tank",function(){
     clearEntities();freeFlight=true;mission=null;sandboxMode=false;
-    rebuildWorld({biome:"forest",seed:777,time:"golden",weather:"clear"},
+    rebuildWorld({biome:"forest",seed:777,time:"golden",weather:"clear",layout:true},
       undefined,undefined,preserve);
     missionState={kills:0,groundKills:0,ringsDone:0,timer:0,timeLimit:0,
-      towerHp:650,towerMax:650,wave:0,spawnT:2,earned:0,phase:0,finished:false,
+      towerHp:650,earned:0,phase:0,finished:false,
       type:"freeplay",vehicle:kind,weapon:null,startElapsed:elapsed,need:0,
       escTier:0,tankT:14};
     var st=groundStats(kind,kind==="sam"?S.samUpgrades:S.tankUpgrades);
@@ -7047,6 +7229,7 @@ function startFreePlay(kind){
     var sx=spawnPt.x,sz=spawnPt.z,sy=heightAt(sx,sz);
     if(player&&player.mesh)scene.remove(player.mesh);
     var mesh=kind==="sam"?buildSamModel():buildTankModel(false);
+    mesh.scale.setScalar(1.25); /* v3.0.1: tank/SAM 25% bigger */
     scene.add(mesh);
     player={mesh:mesh,pos:new THREE.Vector3(sx,sy+3,sz),
       quat:new THREE.Quaternion(),renderPos:new THREE.Vector3(sx,sy+3,sz),
@@ -7061,7 +7244,8 @@ function startFreePlay(kind){
       weapon:kind==="sam"?"missiles":"rounds",
       rounds:st.maxRounds||0,maxRounds:st.maxRounds||0,
       missiles:st.maxMissiles,maxMissiles:st.maxMissiles,
-      regenAcc:0,fireCd:0,driveSpeed:0,spots:[],spotMsgT:0};
+      regenAcc:0,fireCd:0,driveSpeed:0,spots:[],spotMsgT:0,
+      camYaw:-0.78,camPitch:0.22};
     mesh.position.set(sx,sy,sz);mesh.rotation.y=gv.heading;
     camQ.copy(player.quat);
     /* reload spots (tank): glowing pads; stay to refill */
@@ -7098,8 +7282,8 @@ function aimDir(out){
 }
 function muzzlePos(out){
   aimDir(V2);
-  out.copy(player.pos).addScaledVector(V2,gv.kind==="sam"?10:13);
-  out.y+=gv.kind==="sam"?7:3.2;return out;
+  out.copy(player.pos).addScaledVector(V2,gv.kind==="sam"?13:16);
+  out.y+=gv.kind==="sam"?8.5:4;return out;
 }
 function groundSwitchWeapon(){
   if(!isGround()||gv.kind!=="tank")return;
@@ -7107,7 +7291,7 @@ function groundSwitchWeapon(){
   sfx("click");haptic("confirm");
   toast("Tank weapon: "+(gv.weapon==="rounds"?
     "main cannon rounds ("+Math.floor(gv.rounds)+"/"+gv.maxRounds+")":
-    "missiles ("+gv.missiles+"/"+gv.maxMissiles+") — RB guided, RT autopilot"));
+    "missiles ("+Math.floor(gv.missiles)+"/"+gv.maxMissiles+") — RB guided, RT autopilot"));
   updateHUD(true);
 }
 function groundLaunchMissile(guided){
@@ -7122,13 +7306,13 @@ function groundLaunchMissile(guided){
   }
   if(gv.kind==="tank"&&gv.weapon!=="missiles"&&guided){
     gv.weapon="missiles";toast("Tank weapon: missiles");}
-  if(gv.missiles<=0){
+  if(gv.missiles<1){
     sfx("dry");haptic("lock");
     toast(gv.kind==="sam"?"SAM empty — missiles regenerating, you are exposed":
       "No tank missiles — reload at a green ring");
     gv.fireCd=0.4;return;
   }
-  gv.missiles--;player.missiles=gv.missiles;
+  gv.missiles-=1;player.missiles=Math.floor(gv.missiles);
   gv.fireCd=gv.kind==="sam"?gv.stats.fireCd:0.8;
   var from=muzzlePos(new THREE.Vector3());
   var dmg=gv.stats.missileDmg;
@@ -7183,14 +7367,52 @@ function groundFireCannon(){
   shake=Math.min(1,shake+0.22);haptic("cannon");sfx("shot");
   updateHUD(true);
 }
+/* v3.0.1 terrain hitbox for ground vehicles: sample the footprint
+   (centre + front/back/left/right) on heightAt(), which includes
+   crater deformation, so dented ground is real ground — the vehicle
+   rides into and out of craters, pitching/rolling with the slope,
+   instead of floating over or sinking through the dent. */
+function groundPose(x,z,heading,halfLen,halfWid){
+  var fx=-Math.sin(heading),fz=-Math.cos(heading);
+  var rx=Math.cos(heading),rz=-Math.sin(heading);
+  var hc=heightAt(x,z);
+  var hf=heightAt(x+fx*halfLen,z+fz*halfLen);
+  var hb=heightAt(x-fx*halfLen,z-fz*halfLen);
+  var hr=heightAt(x+rx*halfWid,z+rz*halfWid);
+  var hl=heightAt(x-rx*halfWid,z-rz*halfWid);
+  var y=hc*0.36+(hf+hb+hr+hl)*0.16;
+  function clampA(v){return Math.max(-0.48,Math.min(0.48,v));}
+  return{y:y,pitch:clampA(Math.atan2(hf-hb,2*halfLen)),
+    roll:clampA(Math.atan2(hr-hl,2*halfWid))};
+}
 function updateGroundVehicle(dt){
   var st=gv.stats;
   if(player.invuln>0)player.invuln-=dt;
   gv.fireCd-=dt;player.fireCd=gv.fireCd;player.mslCd=gv.fireCd;
-  var steer=(input.roll||0)+(input.padRoll||0)+(input.stickActive?input.stickX:0);
-  var fwd=(input.pitch||0)+(input.padPitch||0)+(input.stickActive?input.stickY:0);
-  steer=THREE.MathUtils.clamp(steer,-1,1);
-  fwd=THREE.MathUtils.clamp(fwd,-1,1);
+  function strongestG(a,b,c){
+    var v=a;if(Math.abs(b)>Math.abs(v))v=b;
+    if(Math.abs(c)>Math.abs(v))v=c;
+    return THREE.MathUtils.clamp(v,-1,1);}
+  var steer=strongestG(input.roll||0,input.padRoll||0,
+    input.stickActive?input.stickX:0);
+  var fwd=strongestG(input.pitch||0,input.padPitch||0,
+    input.stickActive?input.stickY:0);
+  /* free 360 camera: right stick orbits, release = stays there.
+     No snap back to origin/turret, ever (jets keep their recenter).
+     LT sight smoothly aligns the camera behind the turret. */
+  if(!(guidedMissile&&guidedMissile.life>0)){
+    var lx=Math.abs(input.lookX||0)>0.08?input.lookX:0;
+    var ly=Math.abs(input.lookY||0)>0.08?input.lookY:0;
+    gv.camYaw-=lx*2.5*dt;
+    gv.camPitch=THREE.MathUtils.clamp(gv.camPitch+ly*1.7*dt,-0.12,0.95);
+    if(input.focusAim){
+      var cdy=gv.turretYaw-gv.camYaw;
+      while(cdy>Math.PI)cdy-=Math.PI*2;while(cdy<-Math.PI)cdy+=Math.PI*2;
+      gv.camYaw+=cdy*Math.min(1,dt*4.5);
+      gv.camPitch+=(THREE.MathUtils.clamp(gv.turretPitch,0.05,0.8)-
+        gv.camPitch)*Math.min(1,dt*4.5);
+    }
+  }
   if(guidedMissile&&guidedMissile.life>0){
     /* you ARE the missile: left stick steers, vehicle holds position */
     fwd=0;
@@ -7210,45 +7432,55 @@ function updateGroundVehicle(dt){
     gv.turretPitch=THREE.MathUtils.clamp(
       gv.turretPitch+fwd*0.85*dt,0.02,1.25);
   }
-  if(gv.kind==="tank"){
-    /* right stick / look aims the turret relative to hull */
-    var aimYaw=gv.heading-(input.lookX||0)*1.9;
-    var aimPitch=0.16+(input.lookY||0)*0.85+(input.focusAim?0.1:0);
+  if(gv.kind==="tank"&&!(guidedMissile&&guidedMissile.life>0)){
+    /* left stick moves the cannon: X traverses the turret (faster
+       than the hull steer, so you can swing the gun while driving),
+       Y raises/lowers it. LT + lock tracks the target instead. */
     if(lockTarget&&input.focusAim){
       V1.copy(lockTarget.pos).sub(player.pos);
-      aimYaw=Math.atan2(-V1.x,-V1.z);
-      aimPitch=Math.asin(THREE.MathUtils.clamp(
+      var aimYaw=Math.atan2(-V1.x,-V1.z);
+      var aimPitch=Math.asin(THREE.MathUtils.clamp(
         V1.y/Math.max(1,V1.length()),-0.2,0.95));
+      var dy=aimYaw-gv.turretYaw;
+      while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;
+      gv.turretYaw+=THREE.MathUtils.clamp(dy,-st.turretRate*dt,st.turretRate*dt);
+      gv.turretPitch+=(THREE.MathUtils.clamp(aimPitch,-0.05,1.15)-gv.turretPitch)*
+        Math.min(1,dt*5);
+    }else{
+      gv.turretYaw-=steer*st.turretRate*dt;
+      var targetPitch=0.16+fwd*0.62;
+      gv.turretPitch+=(THREE.MathUtils.clamp(targetPitch,-0.05,1.05)-
+        gv.turretPitch)*Math.min(1,dt*6);
     }
-    var dy=aimYaw-gv.turretYaw;
-    while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;
-    gv.turretYaw+=THREE.MathUtils.clamp(dy,-st.turretRate*dt,st.turretRate*dt);
-    gv.turretPitch+=(THREE.MathUtils.clamp(aimPitch,-0.05,1.15)-gv.turretPitch)*
-      Math.min(1,dt*5);
   }else if(lockTarget&&input.focusAim){
     V1.copy(lockTarget.pos).sub(player.pos);
     var ty=Math.atan2(-V1.x,-V1.z),dy2=ty-gv.turretYaw;
     while(dy2>Math.PI)dy2-=Math.PI*2;while(dy2<-Math.PI)dy2+=Math.PI*2;
     gv.turretYaw+=THREE.MathUtils.clamp(dy2,-st.turretRate*dt,st.turretRate*dt);
   }
-  player.pos.y=heightAt(player.pos.x,player.pos.z)+3;
+  var pose=groundPose(player.pos.x,player.pos.z,
+    gv.kind==="tank"?gv.heading:0,gv.kind==="sam"?11:9.5,6.5);
+  player.pos.y=pose.y+4;
   player.renderPos.copy(player.pos);
   player.quat.setFromEuler(new THREE.Euler(-gv.turretPitch,gv.turretYaw,0,"YXZ"));
   player.renderQuat.copy(player.quat);
-  player.mesh.position.set(player.pos.x,player.pos.y-3,player.pos.z);
+  player.mesh.position.set(player.pos.x,pose.y-0.3,player.pos.z);
+  player.mesh.rotation.order="YXZ";
   player.mesh.rotation.y=gv.kind==="tank"?gv.heading:0;
+  player.mesh.rotation.x=pose.pitch;
+  player.mesh.rotation.z=pose.roll;
   var head=player.mesh.userData.head;
   if(head){
     head.rotation.y=gv.turretYaw-(gv.kind==="tank"?gv.heading:0);
     if(player.mesh.userData.barrel)
-      player.mesh.userData.barrel.rotation.x=-gv.turretPitch;
+      player.mesh.userData.barrel.rotation.x=gv.turretPitch; /* +x raises a -z barrel */
     if(player.mesh.userData.rack)
       player.mesh.userData.rack.rotation.x=-Math.max(0,gv.turretPitch-0.55)*0.5;
   }
   /* ammo economy */
   if(gv.kind==="sam"){
     var r=samRegenStep(gv.missiles,gv.regenAcc,dt,st.regenSec,gv.maxMissiles);
-    gv.missiles=r.missiles;gv.regenAcc=r.acc;player.missiles=gv.missiles;
+    gv.missiles=r.missiles;gv.regenAcc=r.acc;player.missiles=Math.floor(gv.missiles);
   }else{
     gv.spotMsgT-=dt;
     var inSpot=null;
@@ -7256,16 +7488,16 @@ function updateGroundVehicle(dt){
       sp.mesh.rotation.z+=dt*0.6;
       if(Math.hypot(player.pos.x-sp.x,player.pos.z-sp.z)<52)inSpot=sp;});
     if(inSpot){
-      var before=Math.floor(gv.rounds)+gv.missiles;
+      var before=Math.floor(gv.rounds)+Math.floor(gv.missiles);
       var rr2=tankReloadStep(gv.rounds,gv.missiles,dt,st.reloadRate,
         gv.maxRounds,gv.maxMissiles);
       gv.rounds=rr2.rounds;gv.missiles=rr2.missiles;
-      player.missiles=gv.missiles;
-      if(Math.floor(gv.rounds)+gv.missiles>before&&gv.spotMsgT<=0){
+      player.missiles=Math.floor(gv.missiles);
+      if(Math.floor(gv.rounds)+Math.floor(gv.missiles)>before&&gv.spotMsgT<=0){
         gv.spotMsgT=1.2;
         toast(rr2.full?"Fully reloaded":"Reloading… rounds "+
           Math.floor(gv.rounds)+"/"+gv.maxRounds+" · missiles "+
-          gv.missiles+"/"+gv.maxMissiles+" — stay for more");
+          Math.floor(gv.missiles)+"/"+gv.maxMissiles+" — stay for more");
       }
       if(Math.abs(gv.driveSpeed)<3&&player.hull<player.maxHull)
         player.hull=Math.min(player.maxHull,player.hull+6*dt);
@@ -9077,9 +9309,12 @@ function updateEnemies(dt){
         g.pos.x+=-Math.sin(g.heading)*g.speed*dt;
         g.pos.z+=-Math.cos(g.heading)*g.speed*dt;
       }
-      g.pos.y=footprintGround(g.pos.x,g.pos.z,8,8,g.heading).max+3;
-      g.mesh.position.set(g.pos.x,heightAt(g.pos.x,g.pos.z),g.pos.z);
+      var gpose=groundPose(g.pos.x,g.pos.z,g.heading,9.5,6.5);
+      g.pos.y=gpose.y+4;
+      g.mesh.position.set(g.pos.x,gpose.y-0.3,g.pos.z);
+      g.mesh.rotation.order="YXZ";
       g.mesh.rotation.y=g.heading;
+      g.mesh.rotation.x=gpose.pitch;g.mesh.rotation.z=gpose.roll;
       if(g.mesh.userData.head)g.mesh.userData.head.rotation.y=dh;
       if(g.fireCd<=0&&d<980){
         g.fireCd=2.6+Math.random()*1.6;
@@ -9631,7 +9866,7 @@ function updateLtUi(){
     html='<div class="lt-title">TANK · GUNNER SIGHT</div>'+
       "Weapon: <b>"+(gv.weapon==="rounds"?"MAIN CANNON":"MISSILES")+"</b> (LB swaps)<br>"+
       "Rounds "+Math.floor(gv.rounds)+"/"+gv.maxRounds+
-      " · Missiles "+gv.missiles+"/"+gv.maxMissiles+"<br>"+
+      " · Missiles "+Math.floor(gv.missiles)+"/"+gv.maxMissiles+"<br>"+
       '<div class="lt-bar"><i style="width:'+
       Math.round(gv.rounds/gv.maxRounds*100)+'%"></i></div>'+
       lock+"<br>Reload ring: "+(nd<52?"<b>INSIDE — stay to refill</b>":
@@ -9640,7 +9875,7 @@ function updateLtUi(){
     var regenPct=gv.missiles>=gv.maxMissiles?100:
       Math.round(gv.regenAcc*100);
     html='<div class="lt-title">SAM · RADAR SIGHT</div>'+
-      "Missiles <b>"+gv.missiles+"/"+gv.maxMissiles+"</b>"+
+      "Missiles <b>"+Math.floor(gv.missiles)+"/"+gv.maxMissiles+"</b>"+
       (gv.missiles<=0?" · <b>EMPTY — exposed while regenerating</b>":"")+"<br>"+
       '<div class="lt-bar"><i style="width:'+
       Math.round(gv.missiles/gv.maxMissiles*100)+'%"></i></div>'+
@@ -9667,7 +9902,7 @@ function updateHUD(force){
   if(isGround()){
     setText("g-speed",String(Math.round(Math.abs(gv.driveSpeed)*3.6)));
     setText("g-alt",gv.kind==="sam"?"SAM":"TANK");
-    setText("g-msl",String(gv.missiles));
+    setText("g-msl",String(Math.floor(gv.missiles)));
     setText("g-flare",gv.kind==="tank"?String(Math.floor(gv.rounds)):"—");
     setText("g-flare-u",gv.kind==="tank"?"RND":"—");
     setText("g-thr",gv.kind==="tank"?(gv.weapon==="rounds"?"RND":"MSL"):"MSL");
@@ -10092,11 +10327,16 @@ function updateCamera(dt){
     placeSun();return;
   }
   if(isGround()&&mode==="flying"){
-    var gyaw=gv.turretYaw+(input.lookX||0)*0.9;
-    var backG=input.focusAim?15:30;
-    V1.set(player.pos.x+Math.sin(gyaw)*backG,
-      player.pos.y+(input.focusAim?8:14),
-      player.pos.z+Math.cos(gyaw)*backG);
+    /* free 360 over-shoulder camera: gv.camYaw/camPitch persist
+       (right stick orbits, no snap back). Crosshair stays fixed at
+       screen centre; LT aligns this view behind the turret. */
+    var gyaw=gv.camYaw;
+    var backG=input.focusAim?20:38;
+    var shoulder=input.focusAim?4:7.5;
+    var rightX=Math.cos(gyaw),rightZ=-Math.sin(gyaw);
+    V1.set(player.pos.x+Math.sin(gyaw)*backG+rightX*shoulder,
+      player.pos.y+(input.focusAim?10:15)+Math.sin(gv.camPitch)*backG*0.55,
+      player.pos.z+Math.cos(gyaw)*backG+rightZ*shoulder);
     /* v3.0.1 camera collision: raise the desired position above any
        terrain on the player->camera segment, so a hill behind the
        vehicle can never swallow the camera */
@@ -10115,8 +10355,10 @@ function updateCamera(dt){
       camera.position.y+=Math.cos(elapsed*39)*shake*0.4;
       shake*=Math.pow(0.02,dt);
     }
-    aimDir(V2);
-    V3.copy(player.pos).addScaledVector(V2,120);V3.y+=4;
+    V2.set(-Math.sin(gyaw)*Math.cos(gv.camPitch),Math.sin(gv.camPitch),
+      -Math.cos(gyaw)*Math.cos(gv.camPitch));
+    V3.copy(player.pos).addScaledVector(V2,170);
+    V3.x+=rightX*shoulder;V3.z+=rightZ*shoulder;V3.y+=5;
     camera.up.set(0,1,0);camera.lookAt(V3);
     var gfov=input.focusAim?48:66;
     if(Math.abs(camera.fov-gfov)>0.1){camera.fov+=(gfov-camera.fov)*Math.min(1,dt*4);
@@ -12756,6 +12998,9 @@ window.SKYBOUNTY={state:function(){return S;},mode:function(){return mode;},
   guidedMissile:function(){return guidedMissile;},
   groundSwitchWeapon:groundSwitchWeapon,
   groundLaunchMissile:groundLaunchMissile,findGroundSpawn:findGroundSpawn,
+  mapLayout:function(){return MAP_LAYOUT;},pathInfoAt:pathInfoAt,
+  clearingInfoAt:clearingInfoAt,layoutTreeBlocked:layoutTreeBlocked,
+  groundPose:groundPose,
   deployFlares:deployFlares,isGround:isGround,
   currentEscalation:currentEscalation,escCap:escCap,
   applyEnhancedGraphics:applyEnhancedGraphics,
