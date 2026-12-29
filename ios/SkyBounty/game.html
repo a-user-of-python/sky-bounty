@@ -1780,6 +1780,7 @@ function setAiScale(v){
   persistSettings();
 }
 function freshState(){return{schema:2,cash:ECONOMY.startingCash,owned:{kestrel:true},jet:"kestrel",
+  econResetV302:true, /* born after the v3.0.2 one-time economy reset */
   upgrades:{engine:0,armor:0,missiles:0,cannon:0,radar:0,flares:0},
   tankUpgrades:{tracks:0,armor:0,cannon:0,autoloader:0,optics:0,rack:0},
   samUpgrades:{radar:0,launcher:0,warhead:0,armor:0,guidance:0,magazine:0},
@@ -6614,8 +6615,12 @@ function syncBulletPool(pool,mesh){
     mesh.count=n;mesh.visible=n>0;
     if(n>0)mesh.instanceMatrix.needsUpdate=true;
 }
-function fireBullet(pool,from,dir,speed,dmg,life){
+function fireBullet(pool,from,dir,speed,dmg,life,owner){
   for(var i=0;i<pool.length;i++){var b=pool[i];if(b.life>0)continue;
+    /* v3.0.2 kill credit: owner decides who gets paid. Friendly AI
+       shares the player bullet pool, so without this their kills
+       paid the player. Default player (jet/tank cannon callers). */
+    b.owner=owner||"player";
     b.life=life;b.dmg=dmg;b.drop=0;b.vel.copy(dir).multiplyScalar(speed);
     b.mesh.position.copy(from);b.prev.copy(from);b.mesh.visible=true;
     b.mesh.quaternion.setFromUnitVectors(AXIS_Y,dir);
@@ -7681,7 +7686,7 @@ function updateFriendlies(dt){
         var dir=V2.clone();
         dir.x+=(Math.random()-0.5)*0.035;dir.y+=(Math.random()-0.5)*0.035;
         dir.normalize();
-        fireBullet(bullets,f.pos.clone(),dir,620,7,2.4);
+        fireBullet(bullets,f.pos.clone(),dir,620,7,2.4,"friendly");
       }else f.fireCd=0.2;
     }
   });
@@ -8453,7 +8458,7 @@ function damagePlayer(dmg,sourcePos){
   }
   updateHUD(true);
 }
-function killEnemy(e){
+function killEnemy(e,creditPlayer){
   e.dead=true;explode(e.pos,e.kind==="ace");
   /* repair drops: aces always, drones sometimes — damage matters, but
      there is always a way back that is not magic regen */
@@ -8461,11 +8466,15 @@ function killEnemy(e){
   else if(Math.random()<(e.model==="bulwark"?0.55:e.model==="swarm"?0.08:0.22))spawnRepairPickup(e.pos,20);
   spawnWreck(e,e.kind==="ace"?"plane":"drone");
   if(missionState)missionState.kills++;
-  S.kills++;earnXP(e.xp||(e.kind==="ace"?120:25));
+  /* v3.0.2: only the player's own kills earn. Friendly AI (and
+     terrain/collision deaths) still clear the objective and count
+     for mission/wave progress, but pay no cash, XP (rank-up cash),
+     bounty or kill stat. */
+  if(creditPlayer){S.kills++;earnXP(e.xp||(e.kind==="ace"?120:25));}
   if(missionState&&missionState.type==="endless")
     missionState.score+=(e.score||(e.kind==="ace"?500:100));
   if(lockTarget===e){lockTarget=null;lockProgress=0;}
-  if(e.bounty&&!S.bountiesClaimed[e.bounty.id]){
+  if(creditPlayer&&e.bounty&&!S.bountiesClaimed[e.bounty.id]){
     S.bountiesClaimed[e.bounty.id]=true;
     if(S.trackedBounty===e.bounty.id)S.trackedBounty=null;
     earnCash(e.bounty.payout,"Bounty claimed: "+e.bounty.name);
@@ -8479,15 +8488,15 @@ function killEnemy(e){
       toast("Title earned: "+e.bounty.title);
     }
     if(e.bounty.skinId)toast("Paint unlocked — equip it in Pilot Record");
-  }else if(e.kind==="ace"){
+  }else if(creditPlayer&&e.kind==="ace"){
     earnCash(ECONOMY.killCash.aceRepeat,"Ace down");
-  }else{
+  }else if(creditPlayer){
     earnCash(Math.round(ECONOMY.killCash.drone*(e.cashMult||1)),
       (e.name||"Drone")+" down");
   }
   checkMissionProgress();
 }
-function killGround(g){
+function killGround(g,creditPlayer){
   g.dead=true;explode(g.pos,g.kind==="depot");
   addCrater(g.pos.x,g.pos.z,g.kind==="depot"?"depot":"ground");
   spawnSmokeColumn(g.pos,g.kind==="depot"?30:20);
@@ -8496,10 +8505,11 @@ function killGround(g){
   spawnParticles(g.pos,0xff8c42,40,20,2.2,7,6);
   scene.remove(g.mesh);
   if(missionState)missionState.groundKills++;
-  S.kills++;earnXP(30);
+  if(creditPlayer){S.kills++;earnXP(30);}
   if(missionState&&missionState.type==="endless")missionState.score+=150;
   if(lockTarget===g){lockTarget=null;lockProgress=0;}
-  earnCash(ECONOMY.killCash[g.kind]||110,g.name+" destroyed");
+  if(creditPlayer)
+    earnCash(ECONOMY.killCash[g.kind]||110,g.name+" destroyed");
   checkMissionProgress();
 }
 var hitmarkT=null,dmgNumIdx=0;
@@ -8531,7 +8541,8 @@ function damageTarget(t,dmg,hitPos,fromPlayer){
   spawnParticles(hitPos||t.pos,0xffd98a,26,20,0.5,3.2,-4);
   if(fromPlayer)showHitFeedback(dmg,hitPos||t.pos,t.hp<=0);
   if(t.hp<=0){
-    if(t.kind==="drone"||t.kind==="ace")killEnemy(t);else killGround(t);
+    if(t.kind==="drone"||t.kind==="ace")killEnemy(t,!!fromPlayer);
+    else killGround(t,!!fromPlayer);
   }
 }
 function checkMissionProgress(){
@@ -8988,11 +8999,13 @@ function updateBullets(dt){
     for(j=0;j<enemies.length&&!hit;j++){var e=enemies[j];if(e.dead)continue;
       var er=e.radius+2.6;
       if(segHitDist2(b.prev,p,e.pos)<er*er){
-        S.stats.hits++;damageTarget(e,b.dmg,p,true);hit=true;}}
+        var fromP=b.owner==="player";
+        if(fromP)S.stats.hits++;damageTarget(e,b.dmg,p,fromP);hit=true;}}
     for(j=0;j<groundTargets.length&&!hit;j++){var g=groundTargets[j];if(g.dead)continue;
       var gr=g.radius+2.6;
       if(segHitDist2(b.prev,p,g.pos)<gr*gr){
-        S.stats.hits++;damageTarget(g,b.dmg,p,true);hit=true;}}
+        var fromP2=b.owner==="player";
+        if(fromP2)S.stats.hits++;damageTarget(g,b.dmg,p,fromP2);hit=true;}}
     if(!hit){
       var bh=segmentGroundHit(b.prev,p);
       if(bh){
@@ -9080,7 +9093,7 @@ function enemyShoot(e,targetPos,spread,dmg,speed){
   V1.x+=(Math.random()-0.5)*spread;V1.y+=(Math.random()-0.5)*spread;V1.z+=(Math.random()-0.5)*spread;
   V1.normalize();
   V3.copy(e.pos).addScaledVector(V1,5);
-  fireBullet(enemyBullets,V3,V1.clone(),speed,dmg,2.6);
+  fireBullet(enemyBullets,V3,V1.clone(),speed,dmg,2.6,"enemy");
   sfx("eshot");
 }
 /* ================= enemy engagement AI =================
@@ -11505,6 +11518,22 @@ function sanitizeSaveData(data){
   d.stats={shots:Math.round(num(d.stats.shots,0,0,1e9)),
     hits:Math.round(num(d.stats.hits,0,0,1e9)),
     flightTime:num(d.stats.flightTime,0,0,1e9)};
+  /* v3.0.2 ONE-TIME economy reset: first launch of this update
+     zeroes cash and every upgrade track (jet/tank/SAM); prices,
+     owned jets, missions and XP are untouched. The persisted flag
+     means it can never run again — future cash/upgrades are safe.
+     Fresh saves are born flagged (freshState), so only pre-v3.0.2
+     saves (flag missing/false) reset. Importing an old save code
+     resets too; importing a post-reset code keeps its economy. */
+  d.econResetV302=(data.econResetV302===true);
+  if(!d.econResetV302){
+    d.cash=0;
+    Object.keys(d.upgrades).forEach(function(k){d.upgrades[k]=0;});
+    Object.keys(d.tankUpgrades).forEach(function(k){d.tankUpgrades[k]=0;});
+    Object.keys(d.samUpgrades).forEach(function(k){d.samUpgrades[k]=0;});
+    d.econResetV302=true;
+    d._econResetApplied=true; /* transient: caller persists + toasts */
+  }
   d.schema=2;
   return d;
 }
@@ -11532,7 +11561,10 @@ function loadCode(code){
   var data=parseSaveCode(code);
   if(!data)return false;
   applySaveData(data,true);
+  var resetApplied=!!S._econResetApplied;
+  if(resetApplied)delete S._econResetApplied;
   autosaveNow();          /* importing a code also writes the autosave */
+  if(resetApplied)toast("v3.0.2 economy reset applied: cash and upgrades reset (one time only)");
   return true;
 }
 function storageGet(){
@@ -11582,6 +11614,11 @@ function loadAutosave(){
   if(!data)return false;
   applySaveData(data,false);
   autosaveOk=true;
+  if(S._econResetApplied){
+    delete S._econResetApplied;
+    window._econResetNotice=true;
+    autosaveNow(); /* flag persisted now, not whenever autosave fires */
+  }
   return true;
 }
 
@@ -13026,6 +13063,8 @@ function init(){
   $("btn-mute").textContent="Sound: "+(muted?"Off":"On");
   refreshMenu();renderPadPrompts();updateSaveNote();
   showScreen("scr-menu");updateTopBar();syncChrome();updateFullscreenUI();
+  if(window._econResetNotice){window._econResetNotice=false;
+    toast("v3.0.2: one-time economy reset — cash and upgrades reset, prices unchanged");}
   requestAnimationFrame(frame);
   setTimeout(checkForUpdate,1500);
 }
